@@ -125,15 +125,24 @@ def home():
 # Pawilon trzech głosów (Dawid K. s35108, 2026).
 # Ćwiczenie 6 z katalogu kursu „Dzieło pozostaje, oceny się zmieniają”
 # (MBCT, decentracja) w środowisku realistycznym nr 10 „Pawilon nad wodą”.
-# Cała scena jest generowana kodem (vizshape), bez plików zewnętrznych.
+# Pawilon jest generowany kodem (vizshape). Dzieło: marmurowe popiersie
+# „Marble Bust 01” (Rico Cilliers, Poly Haven, CC0) z katalogu assets/;
+# gdy pliku brak, wczytywane jest zapasowe dzieło generatywne.
 # Dzieło jest statyczne: zmieniają się tylko opinie, nigdy samo dzieło.
 # Kamera nie jest przesuwana przez program; brak migotania, zmiany są powolne.
 import math
+import os
 import random
 
 WATER_Y = -0.35        # poziom wody; podłoga pawilonu jest na wysokości 0
 ART_Z = 3.2            # odległość dzieła od punktu widzenia (m)
 ART_Y = 1.5            # środek dzieła, mniej więcej na wysokości oczu
+COKOL_H = 1.0         # wysokość cokołu pod popiersiem (m)
+BUST_HEIGHT = 0.85     # docelowa wysokość popiersia po skalowaniu (m)
+BUST_YAW = 0.0         # obrót popiersia wokół osi pionowej, tak by patrzyło na widza
+# Ścieżka względna, liczona od położenia skryptu (działa w każdym klonie).
+KATALOG = os.path.dirname(os.path.abspath(__file__))
+BUST_PATH = os.path.join(KATALOG, 'assets', 'marble_bust_01', 'marble_bust_01_1k.gltf')
 
 KOLORY = {
     'ochra':   [.85, .62, .25],
@@ -190,9 +199,51 @@ def zbuduj_swiat(parent):
             dodaj(vizshape.addCylinder(height=3.0, radius=.09), parent, KOLORY['kamien'], pos=[x, 1.5, z])
     dach = dodaj(vizshape.addBox(size=[7.2, .12, 7.2]), parent, [.72, .71, .68], pos=[0, 3.06, 1.5])
     dach.disable(viz.LIGHTING)      # spód dachu nie jest oświetlony; bez tego był czarny
-    # Cokół i dzieło.
-    dodaj(vizshape.addBox(size=[.7, .8, .7]), parent, KOLORY['kamien'], pos=[0, .4, ART_Z])
-    zbuduj_dzielo(parent)
+    # Cokół i dzieło: popiersie z assets/ albo zapasowa abstrakcja generatywna.
+    if not zbuduj_popiersie(parent):
+        dodaj(vizshape.addBox(size=[.7, .8, .7]), parent, KOLORY['kamien'], pos=[0, .4, ART_Z])
+        zbuduj_dzielo(parent)
+
+DZIELO = {'popiersie': False}   # które dzieło zostało wczytane (dobór opinii)
+
+def zbuduj_popiersie(parent):
+    # Wczytuje model, skaluje go do BUST_HEIGHT i stawia na cokole.
+    # Zwraca False, gdy pliku nie ma albo model jest pusty.
+    if not os.path.exists(BUST_PATH):
+        print('Brak modelu popiersia, dzieło zapasowe:', BUST_PATH)
+        return False
+    model = viz.addChild(BUST_PATH)
+    box = model.getBoundingBox()
+    if box.height <= 0:
+        model.remove()
+        print('Model popiersia pusty, dzieło zapasowe')
+        return False
+    dodaj(vizshape.addBox(size=[.55, COKOL_H, .55]), parent, [.36, .37, .40], pos=[0, COKOL_H / 2, ART_Z])
+    s = BUST_HEIGHT / box.height
+    cx, cy, cz = box.center
+    uchwyt = viz.addGroup(parent=parent)
+    uchwyt.setPosition([0, COKOL_H, ART_Z])
+    uchwyt.setEuler([BUST_YAW, 0, 0])
+    model.setParent(uchwyt)
+    model.setScale([s, s, s])
+    model.setPosition([-cx * s, -box.ymin * s, -cz * s])
+    # Materiał PBR z glTF bez mapy otoczenia renderował się prawie na czarno.
+    # Bez oświetlenia widać oryginalną teksturę skanu (zawiera już cieniowanie).
+    model.disable(viz.LIGHTING, op=viz.OP_OVERRIDE)
+    # Loader glTF kładł mapę normalnych na jednostkę 0 (granatowy odcień).
+    # Wymuszamy teksturę koloru marmuru (diffuse) na jednostce 0.
+    diff = viz.addTexture(os.path.join(os.path.dirname(BUST_PATH), 'textures', 'marble_bust_01_diff_1k.jpg'))
+    model.texture(diff, unit=0, op=viz.OP_OVERRIDE)
+    if not DZIELO['popiersie']:
+        for u in range(3):     # diagnostyka: jakie tekstury są na jednostkach 0-2
+            try:
+                t = model.getTexture(unit=u)
+                print('Tekstura jednostka', u, ':', t.getFilename() if t else None)
+            except Exception as exc:
+                print('Tekstura jednostka', u, ': brak odczytu', exc)
+        print('Popiersie wczytane / Bust loaded:', os.path.relpath(BUST_PATH, KATALOG), 'skala %.3f' % s)
+    DZIELO['popiersie'] = True
+    return True
 
 def zbuduj_wzgorza(parent):
     # Odległe, łagodne wzgórza dookoła jeziora. Środek kuli leży na poziomie
@@ -227,11 +278,17 @@ woda.disable(viz.LIGHTING)
 woda.alpha(.72)
 
 # Trzy wiarygodne, różne opinie o tym samym dziele (tekst 3D nad dziełem).
-OPINIE = [
+OPINIE_POPIERSIE = [
+    'Ktoś mówi:\n"Zimna, martwa kopia. Nic tu nowego."',
+    'Ktoś inny mówi:\n"Ta twarz jest taka spokojna. Aż chce się zwolnić."',
+    'Jeszcze ktoś mówi:\n"Proporcje i obróbka marmuru są po prostu mistrzowskie."',
+]
+OPINIE_ABSTRAKCJA = [
     'Ktoś mówi:\n"To przypadkowe kształty. Nic tu nie ma."',
     'Ktoś inny mówi:\n"To wygląda jak oko albo kwiat. Jakby na mnie patrzyło."',
     'Jeszcze ktoś mówi:\n"Ciepłe kolory równoważą chłodne. To przemyślana kompozycja."',
 ]
+OPINIE = OPINIE_POPIERSIE if DZIELO['popiersie'] else OPINIE_ABSTRAKCJA
 ORIENTACJA = 30.0                  # s samego dzieła przed pierwszą opinią
 OPINIA_START = [30.0, 80.0, 130.0] # s od START
 FADE = 5.0                         # łagodne pojawianie się i znikanie (s)

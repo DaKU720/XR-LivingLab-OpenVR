@@ -9,7 +9,7 @@
 - Original project URL: https://github.com/DaKU720/XR-LivingLab-OpenVR/tree/daku720-projekt/experiences/students/daku720
 - Code license: GPL-3.0
 - Preferred citation: Dawid K. s35108 (2026). *Pawilon trzech głosów* [VR experience, session 1-2 working version]. XR Living Lab, IP PAS. https://github.com/DaKU720/XR-LivingLab-OpenVR/tree/daku720-projekt/experiences/students/daku720
-- Original contributions and reused work: `main.py` is based on the [XR Living Lab template](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/template/main.py) (GPL-3.0). The Desktop / VR (OpenXR) selection, controls, controller button handling and BIOPAC marker footer are kept unchanged. Original contribution (2026-12-07): the whole scene section, i.e. the pavilion over water, the generative abstract artwork, the water reflection, the timed sequence of three opinions with smooth fade-in and fade-out, and event markers 11-14.
+- Original contributions and reused work: `main.py` is based on the [XR Living Lab template](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/template/main.py) (GPL-3.0). The Desktop / VR (OpenXR) selection, controls, controller button handling and BIOPAC marker footer are kept unchanged. Original contribution (2026-12-07): the whole scene section, i.e. the pavilion over water, placing and loading the bust, the fallback generative abstract artwork, the water reflection, the timed sequence of three opinions with smooth fade-in and fade-out, and event markers 11-14. The bust model "Marble Bust 01" is by Rico Cilliers (Poly Haven, CC0), see [ASSETS_LICENSE.md](ASSETS_LICENSE.md).
 
 Authors retain copyright in their own contributions. See the [contribution and authorship rules](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/en/CONTRIBUTING.md).
 
@@ -17,7 +17,7 @@ Authors retain copyright in their own contributions. See the [contribution and a
 The project implements exercise no. 6 from the [course exercise catalogue](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/docs/en/psychological_exercises_catalogue.md): "The artwork remains, judgements change".
 
 - **Objective:** practising decentring, i.e. seeing judgements and thoughts as mental events that arise and pass, not as facts about the world.
-- **Mechanism:** the participant looks at a single, unchanging artwork. Three plausible, mutually contradictory opinions about it appear one after another: dismissive, associative-emotional and formal. Each opinion fades in, stays and fades out while the artwork stays exactly the same. At the end the opinions are gone and the participant remains with the artwork alone. The contrast between changing judgements and a stable object is meant to make it easier to notice that a judgement is something that appears in the mind, not a property of the artwork.
+- **Mechanism:** the participant looks at a single, unchanging artwork. Three plausible, mutually contradictory opinions about it appear one after another (on-screen in Polish): dismissive ("A cold, dead copy. Nothing new here."), emotional ("This face is so calm. It makes me want to slow down.") and formal ("The proportions and the marble work are simply masterful."). Each opinion fades in, stays and fades out while the artwork stays exactly the same. At the end the opinions are gone and the participant remains with the artwork alone. The contrast between changing judgements and a stable object is meant to make it easier to notice that a judgement is something that appears in the mind, not a property of the artwork.
 
 The exercise is inspired by MBCT mechanisms (decentring). It is not a full therapy protocol.
 
@@ -28,9 +28,11 @@ The exercise is inspired by MBCT mechanisms (decentring). It is not a full thera
 Both are the base references of the course exercise catalogue.
 
 ## Artistic component and function
-An ambiguous, generative abstract sculpture stands on a plinth in the centre of the pavilion. It consists of two rings (ochre and navy), a coral core, a thin line, a teal plane and a spiral of coloured points arranged by the golden angle. The form intentionally has no single meaning: it may resemble an eye, a flower, a planet or a random arrangement.
+A classical-style marble bust stands on a dark plinth in the centre of the pavilion: the 3D scan "Marble Bust 01" (Rico Cilliers, Poly Haven, CC0), scaled to about 85 cm and placed at eye level. A classical sculpture provokes sharply different judgements: a dead copy for some, a source of calm for others, a display of technical mastery for yet others. This makes the three contradictory opinions plausible.
 
-The artwork is **the material of the exercise**, not a backdrop. It is the object of all three judgements, and its constancy is the axis of the mechanism: judgements change, the artwork does not. The artwork is static and always looks the same (fixed random seed). The water around the pavilion and the pavilion's reflection support the theme "the same object, different images".
+If the model file is missing, the program shows a fallback generative artwork (an abstraction of rings, spheres and lines) with its own set of opinions.
+
+The artwork is **the material of the exercise**, not a backdrop. It is the object of all three judgements, and its constancy is the axis of the mechanism: judgements change, the artwork does not. The artwork is static and always looks the same. The water around the pavilion and the pavilion's reflection support the theme "the same object, different images".
 
 Environment: realistic no. 10 "Pavilion over water" from the [environment catalogue](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/docs/en/environment_ideas.md).
 
@@ -65,7 +67,7 @@ At start-up the program asks for the mode: Desktop / Monitor or VR / Headset (Op
 ## Installation, Vizard version and dependencies
 - WorldViz Vizard 8.3.1 on Windows. Classes require a Lite licence or higher (Free stops the script after 5 minutes).
 - Open `main.py` in the Vizard editor, press F5 and choose the mode.
-- No external files: the whole scene is generated in code (`vizshape`, `viz.addText3D`). No models, textures or sounds are needed.
+- The pavilion, water and hills are generated in code (`vizshape`, `viz.addText3D`). The only external file is the bust model in `assets/marble_bust_01/` (glTF with textures, about 0.9 MB), loaded via a path relative to the script.
 - BIOPAC is not required (`MARKER_MODE = 'OFF'`).
 
 ## EDA/HRV hypothesis
@@ -80,7 +82,10 @@ Event markers: 1 START, 2 END, 3 TEST, 4 ABORT, 5 RESET (from the template) and 
 ## Tests and hardware
 Setup: Windows 11 Pro (build 26300), NVIDIA GeForce RTX 5050, Vizard 8.3.1 (tests run on the Free edition), 2026-12-07.
 
-- Desktop: PASSED. The scene renders, arrows work, START starts the sequence, opinion 1 appeared 30 s after START (marker 11), R aborts and resets (markers 4 and 5).
+- Desktop: PASSED. The scene renders, arrows work, START starts the sequence, R aborts and resets (markers 4 and 5). Opinion 1 appeared 30 s after START (marker 11) in the abstract-artwork version; the sequence code is the same.
+- Bust: PASSED. Model loaded via relative path ("Popiersie wczytane" in the console), visible on the plinth, facing the viewer, with the marble texture.
+- Opinions in the bust version: NOT TESTED
+- Clean clone on another computer: NOT TESTED
 - Full 300 s sequence: NOT TESTED
 - ESC quits: PASSED
 - F5 restart: PASSED (Relaunch in the editor, the scene starts again)
@@ -92,7 +97,7 @@ Setup: Windows 11 Pro (build 26300), NVIDIA GeForce RTX 5050, Vizard 8.3.1 (test
 - No flicker or sudden stimuli. Text fades in and out smoothly over 5 s.
 - The opinions are neutral and concern the artwork, not the participant. The exercise does not require disclosing personal experiences.
 - The participant can stop at any time (ESC, R).
-- The water reflection is simplified (mirrored copy of the geometry); there is no sound. On-screen text is in Polish only.
+- The water reflection is simplified (mirrored copy of the geometry); there is no sound. The bust is rendered without scene lighting (scan texture only), because the glTF PBR material rendered almost black in Vizard. On-screen text is in Polish only.
 - The prototype does not store any participant data.
 
 ## Assets and credits
