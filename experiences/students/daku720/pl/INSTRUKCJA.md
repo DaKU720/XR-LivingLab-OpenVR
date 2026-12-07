@@ -8,8 +8,8 @@
 - Tytuł projektu: Pawilon trzech głosów
 - Adres oryginalnego projektu: https://github.com/DaKU720/XR-LivingLab-OpenVR/tree/daku720-projekt/experiences/students/daku720
 - Licencja kodu: GPL-3.0
-- Preferowany sposób cytowania: Dawid K. s35108 (2026). *Pawilon trzech głosów* [Doświadczenie VR, wersja robocza zajęć 1-2]. XR Living Lab, IP PAN. https://github.com/DaKU720/XR-LivingLab-OpenVR/tree/daku720-projekt/experiences/students/daku720
-- Informacja o wkładzie własnym i wykorzystanych wcześniejszych pracach: `main.py` powstał na podstawie [szablonu XR Living Lab](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/template/main.py) (GPL-3.0). Z szablonu bez zmian zachowano wybór Desktop / VR (OpenXR), sterowanie, obsługę przycisków kontrolera i stopkę markerów BIOPAC. Wkład własny (2026-12-07): cała sekcja sceny, czyli pawilon nad wodą, ustawienie i wczytanie popiersia, zapasowe generatywne dzieło abstrakcyjne, odbicie w wodzie, sekwencja trzech opinii z płynnym pojawianiem się i znikaniem oraz markery zdarzeń 11-14. Model popiersia „Marble Bust 01” jest autorstwa Rico Cilliersa (Poly Haven, CC0), zob. [LICENCJE_ZASOBOW.md](LICENCJE_ZASOBOW.md).
+- Preferowany sposób cytowania: Dawid K. s35108 (2026). *Pawilon trzech głosów* [Doświadczenie VR, wersja beta, zajęcia 3]. XR Living Lab, IP PAN. https://github.com/DaKU720/XR-LivingLab-OpenVR/tree/daku720-projekt/experiences/students/daku720
+- Informacja o wkładzie własnym i wykorzystanych wcześniejszych pracach: `main.py` powstał na podstawie [szablonu XR Living Lab](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/template/main.py) (GPL-3.0). Z szablonu bez zmian zachowano wybór Desktop / VR (OpenXR), sterowanie, obsługę przycisków kontrolera i stopkę markerów BIOPAC. Wkład własny (2026-12-07): cała sekcja sceny, czyli pawilon nad wodą, ustawienie i wczytanie popiersia, zapasowe generatywne dzieło abstrakcyjne, odbicie w wodzie, sekwencja trzech opinii z płynnym pojawianiem się i znikaniem oraz markery zdarzeń 11-14. Wkład własny na zajęcia 3 (2026-12-07): przebieg w trzech etapach (instrukcja w aplikacji, ćwiczenie, pytanie refleksyjne i komunikat zakończenia), markery 15-17, stan końcowy z możliwością powtórzenia. Model popiersia „Marble Bust 01” jest autorstwa Rico Cilliersa (Poly Haven, CC0), zob. [LICENCJE_ZASOBOW.md](LICENCJE_ZASOBOW.md).
 
 Autorzy zachowują prawa autorskie do własnego wkładu. Zobacz [zasady współpracy i autorstwa](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/pl/ZASADY_WSPOLPRACY.md).
 
@@ -36,29 +36,42 @@ Dzieło jest **materiałem ćwiczenia**, nie tłem. Jest obiektem wszystkich trz
 
 Środowisko: realistyczne nr 10 „Pawilon nad wodą” z [katalogu środowisk](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/docs/pl/pomysly_na_srodowiska.md).
 
+## Scenariusz: co uczestnik widzi i robi
+Uczestnik siedzi w pawilonie nad spokojną wodą, przed nim na cokole stoi marmurowe popiersie. Nie musi niczego klikać ani się przemieszczać: jego zadaniem jest patrzeć na dzieło i obserwować, co dzieje się w umyśle, gdy pojawiają się kolejne oceny. Teksty wyświetlają się nad dziełem i płynnie pojawiają się i znikają.
+
+1. **Wprowadzenie:** dwie krótkie plansze z instrukcją: usiąść wygodnie, dzieło się nie zmieni, pojawią się opinie, nie trzeba ich oceniać, tylko zauważyć, jak przychodzą i odchodzą.
+2. **Ćwiczenie:** chwila samego dzieła, potem kolejno trzy sprzeczne opinie (lekceważąca, emocjonalna, formalna), a na końcu cisza: znowu samo dzieło, bez ocen.
+3. **Zakończenie:** pytanie refleksyjne („Co się zmieniało: dzieło czy opinie? Która opinia przyciągnęła Cię najbardziej? Potraktuj ją jak myśl, która przyszła i odeszła.”), potem podziękowanie i informacja, jak wyjść (ESC) albo powtórzyć (R). Komunikat zakończenia zostaje na ekranie, dopóki uczestnik nie wybierze.
+
+Mechanizm: zestawienie niezmiennego dzieła ze zmiennymi ocenami ma ułatwić decentrację. Pytanie refleksyjne przenosi tę obserwację z opinii o dziele na własne myśli.
+
 ## Procedura i czas trwania
-Obecna wersja (zajęcia 1-2) ma już zaimplementowaną sekwencję czasową, liczoną od naciśnięcia ENTER:
+Wersja beta (zajęcia 3) trwa 280 s, licząc od naciśnięcia ENTER:
 
-| Czas (s) | Faza |
-|---|---|
-| przed startem | dzieło i podpowiedź „ENTER: start, R: reset, ESC: wyjście” |
-| 0-30 | orientacja: samo dzieło |
-| 30-70 | opinia 1 (5 s pojawiania się, 30 s widoczności, 5 s znikania) |
-| 80-120 | opinia 2 |
-| 130-170 | opinia 3 |
-| 170-300 | samo dzieło, bez opinii |
-| 300 | koniec sesji (marker END) |
+| Czas (s) | Etap | Co widać | Marker |
+|---|---|---|---|
+| przed startem | | dzieło i podpowiedź „ENTER: start, R: reset, ESC: wyjście” | |
+| 0 | start | | 1 START |
+| 2-30 | wprowadzenie | dwie plansze instrukcji (po około 14 s, przejścia 3 s) | |
+| 30-55 | ćwiczenie: orientacja | samo dzieło | 15 EXERCISE |
+| 55-95 | ćwiczenie: opinia 1 | 5 s pojawiania się, 30 s widoczności, 5 s znikania | 11 OPINION_1 |
+| 100-140 | ćwiczenie: opinia 2 | jak wyżej | 12 OPINION_2 |
+| 145-185 | ćwiczenie: opinia 3 | jak wyżej | 13 OPINION_3 |
+| 185-225 | ćwiczenie: cisza | samo dzieło, bez opinii | 14 SILENCE |
+| 225-255 | zakończenie: refleksja | pytanie refleksyjne | 16 REFLECTION |
+| 255-280 | zakończenie | podziękowanie, „ESC: wyjście, R: powtórzenie” | 17 OUTRO |
+| 280 | koniec sesji | komunikat zakończenia zostaje do R albo ESC | 2 END |
 
-Plan na zajęcia 3: krótka instrukcja dla uczestnika w aplikacji (około 30 s), pytanie refleksyjne i komunikat zakończenia, dopracowanie czasów w kierunku około 5 minut (orientacyjnie: instrukcja, orientacja, ćwiczenie, refleksja i zakończenie).
+Czas 280 s mieści się w limicie 5 minut. Oś czasu (kolejność i czasy markerów, brak nakładania się tekstów) sprawdzono symulacją logiki etapów poza Vizardem.
 
 ## Sterowanie w trybie desktop i VR
 | Klawiatura | Kontroler Quest | Działanie |
 |---|---|---|
 | Strzałki | ruch głowy | rozglądanie (kamera nie jest przesuwana przez program) |
-| ENTER | A | start sesji i sekwencji opinii |
+| ENTER | A | start sesji (wprowadzenie, ćwiczenie, zakończenie) |
 | SPACE | prawy spust | marker testowy |
-| E | B | zakończenie sesji |
-| R | brak | przerwanie i reset (opinie znikają, wraca podpowiedź) |
+| E | B | wcześniejsze zakończenie sesji (marker END, komunikat zakończenia) |
+| R | brak | przerwanie i reset do stanu początkowego; po zakończeniu: powtórzenie (potem ENTER) |
 | HOME | brak | przywrócenie widoku na monitorze |
 | ESC | brak | przerwanie i zamknięcie |
 
@@ -74,10 +87,10 @@ Przy starcie program pyta o tryb: Desktop / Monitor albo VR / Gogle (OpenXR). Je
 Plan, bez wyników. Pomiary nie zostały wykonane.
 
 - Pojawienie się każdej opinii (markery 11, 12, 13) może wywołać krótką reakcję orientacyjną, widoczną jako przejściowy wzrost przewodnictwa skóry (SCR lub wzrost SCL) w ciągu kilku sekund od markera.
-- W końcowej fazie samego dzieła (od markera 14 SILENCE do END) SCL może być niższe, a RMSSD wyższe niż w fazie opinii.
+- W fazie ciszy (od markera 14 SILENCE do markera 16 REFLECTION) SCL może być niższe, a RMSSD wyższe niż w fazie opinii.
 - Porównanie z pięciominutowym pomiarem bazowym według [protokołu BIOPAC](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/docs/pl/protokol_biopac.md). Zmiany HRV lub EDA nie dowodzą poprawy dobrostanu.
 
-Markery zdarzeń: 1 START, 2 END, 3 TEST, 4 ABORT, 5 RESET (z szablonu) oraz 11 OPINION_1, 12 OPINION_2, 13 OPINION_3, 14 SILENCE (nowe).
+Markery zdarzeń: 1 START, 2 END, 3 TEST, 4 ABORT, 5 RESET (z szablonu) oraz 11 OPINION_1, 12 OPINION_2, 13 OPINION_3, 14 SILENCE, 15 EXERCISE, 16 REFLECTION, 17 OUTRO (nowe). W trybie OFF markery są tylko wypisywane w konsoli, bez sprzętu.
 
 ## Testy i sprzęt
 Stanowisko: Windows 11 Pro (build 26300), NVIDIA GeForce RTX 5050, Vizard 8.3.1 (testy wykonano w edycji Free), 2026-12-07.
@@ -92,11 +105,26 @@ Stanowisko: Windows 11 Pro (build 26300), NVIDIA GeForce RTX 5050, Vizard 8.3.1 
 - VR: NIE TESTOWANO (brak gogli)
 - BIOPAC: NIE TESTOWANO (tryb OFF działa bez aparatury, rejestracji nie wykonano)
 
+Wersja beta (zajęcia 3):
+- Symulacja osi czasu poza Vizardem (Python 3.13 z Vizarda, logika etapów wycięta z `main.py`): ZALICZONO. Markery 15, 11, 12, 13, 14, 16, 17 w czasach z tabeli, teksty nie nakładają się, komunikat zakończenia w pełni widoczny przy END.
+- Pełna sekwencja 280 s w Vizardzie na monitorze (2026-12-07, wersja z popiersiem): ZALICZONO. Markery względem START: 15 EXERCISE 30,0 s, 11 OPINION_1 55,0 s, 12 OPINION_2 100,0 s, 13 OPINION_3 145,0 s, 14 SILENCE 185,0 s, 16 REFLECTION 225,0 s, 17 OUTRO 255,0 s, 2 END 280,0 s (odchyłki do 6 ms). Skrypt nie został przerwany przez limit edycji Free.
+- Komunikat zakończenia po END: ZALICZONO (napis z „ESC: wyjście, R: powtórzenie” został na ekranie po markerze END)
+- Powtórzenie po zakończeniu (R, potem ENTER): NIE TESTOWANO
+- Przerwanie w trakcie (R: markery 4 i 5; ESC: marker 4 i zamknięcie): NIE TESTOWANO w wersji beta
+- VR: NIE TESTOWANO (brak gogli)
+
+## Plan poprawek przed zajęciami 4
+- Pełna próba na monitorze i poprawa czytelności tekstów (wielkość, wysokość nad dziełem).
+- Próba w goglach na wspólnym stanowisku, w tym wygoda czytania tekstu 3D.
+- Rozważenie cichego dźwięku wody (tylko zasób CC0 ze sprawdzonym źródłem).
+- Ocena użyteczności i ewentualnie pomiar BIOPAC według protokołu kursu.
+
 ## Bezpieczeństwo i ograniczenia
 - Kamera nie jest przesuwana przez program. W VR ruch wynika tylko ze śledzenia głowy. Zalecana pozycja siedząca.
 - Brak migotania i nagłych bodźców. Tekst pojawia się i znika płynnie w ciągu 5 s.
 - Opinie są neutralne i dotyczą dzieła, a nie uczestnika. Ćwiczenie nie wymaga ujawniania osobistych przeżyć.
-- Uczestnik może w każdej chwili przerwać (ESC, R).
+- Uczestnik może w każdej chwili przerwać (ESC, R). Po resecie scena wraca do stanu początkowego (brak tekstów, podpowiedź startowa, widok na wprost).
+- Pytanie refleksyjne dotyczy opinii o dziele i nie wymaga odpowiedzi na głos ani zapisu.
 - Odbicie w wodzie jest uproszczone (lustrzana kopia geometrii), bez dźwięku. Popiersie jest wyświetlane bez oświetlenia sceny (sama tekstura skanu), bo materiał PBR z glTF renderował się w Vizardzie prawie na czarno. Tekst jest tylko po polsku.
 - Prototyp nie zapisuje żadnych danych uczestników.
 

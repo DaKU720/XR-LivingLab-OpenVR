@@ -4,6 +4,8 @@
 # Project: Pawilon trzech głosów
 # Na podstawie: XR Living Lab template/main.py (GPL-3.0), zmodyfikowano 2026-12-07.
 # Zmiany: sekcja TWOJA SCENA (pawilon nad wodą, dzieło generatywne, sekwencja trzech opinii).
+# Zmiany 2026-12-07 (zajęcia 3): przebieg beta (instrukcja, refleksja, zakończenie),
+# markery 15-17, SESSION_SECONDS = 280, stan „zakończono” w start/end/reset.
 """XR Living Lab - minimal Vizard 8.3.1 starter / minimalny szablon.
 No external assets or BIOPAC required / Bez zewnetrznych zasobow i BIOPAC.
 """
@@ -96,7 +98,7 @@ MARKER_MODE = 'OFF'     # 'OFF', 'TTL', 'NDT'
 TTL_PORT = None         # Verified LPT I/O address / Sprawdzony adres LPT
 TTL_PULSE_SECONDS = 0.2 # Pulse width / Szerokosc impulsu
 TTL_GAP_SECONDS = 0.05  # Zero interval / Przerwa w stanie 0
-SESSION_SECONDS = 300
+SESSION_SECONDS = 280   # wersja beta: wprowadzenie, ćwiczenie, zakończenie
 
 display = start_display()
 mode = display[0]
@@ -289,11 +291,34 @@ OPINIE_ABSTRAKCJA = [
     'Jeszcze ktoś mówi:\n"Ciepłe kolory równoważą chłodne. To przemyślana kompozycja."',
 ]
 OPINIE = OPINIE_POPIERSIE if DZIELO['popiersie'] else OPINIE_ABSTRAKCJA
-ORIENTACJA = 30.0                  # s samego dzieła przed pierwszą opinią
-OPINIA_START = [30.0, 80.0, 130.0] # s od START
-FADE = 5.0                         # łagodne pojawianie się i znikanie (s)
-HOLD = 30.0                        # czas pełnej widoczności opinii (s)
-CISZA_OD = 170.0                   # od tej chwili tylko dzieło, do końca sesji
+
+# Przebieg wersji beta (zajęcia 3), czasy w sekundach od START (ENTER / A).
+# Trzy etapy: wprowadzenie (0-30), ćwiczenie (30-225), zakończenie (225-280).
+# Każdy wiersz: (od, do, tekst albo None, czas płynnego przejścia, skala tekstu,
+#                kod markera albo None, nazwa markera, tekst zostaje po wejściu).
+INSTRUKCJA_1 = ('Usiądź wygodnie i oddychaj spokojnie.\n'
+                'Przed Tobą jedno dzieło. Ono się nie zmieni.')
+INSTRUKCJA_2 = ('Za chwilę pojawią się różne opinie o nim.\n'
+                'Nie oceniaj ich. Zauważ tylko,\n'
+                'jak przychodzą i odchodzą.')
+REFLEKSJA = ('Co się zmieniało: dzieło czy opinie?\n'
+             'Która opinia przyciągnęła Cię najbardziej?\n'
+             'Potraktuj ją jak myśl, która przyszła i odeszła.')
+ZAKONCZENIE = ('Dziękuję. Dzieło pozostało takie samo.\n'
+               'ESC: wyjście   R: powtórzenie')
+ETAPY = [
+    (2.0,   16.0,  INSTRUKCJA_1, 3.0, .075, None, None,           False),
+    (16.0,  30.0,  INSTRUKCJA_2, 3.0, .075, None, None,           False),
+    (30.0,  55.0,  None,         0.0, 0,    15,   'EXERCISE',     False),
+    (55.0,  95.0,  OPINIE[0],    5.0, .085, 11,   'OPINION_1',    False),
+    (100.0, 140.0, OPINIE[1],    5.0, .085, 12,   'OPINION_2',    False),
+    (145.0, 185.0, OPINIE[2],    5.0, .085, 13,   'OPINION_3',    False),
+    (185.0, 225.0, None,         0.0, 0,    14,   'SILENCE',      False),
+    (225.0, 255.0, REFLEKSJA,    5.0, .075, 16,   'REFLECTION',   False),
+    (255.0, 280.0, ZAKONCZENIE,  5.0, .075, 17,   'OUTRO',        True),
+]
+KONIEC_ETAP = len(ETAPY) - 1       # tekst pokazywany po END, do R albo ESC
+# SESSION_SECONDS (stopka) = 280: END zaraz po wejściu komunikatu zakończenia.
 
 def tekst3d(napis, pos, skala):
     t = viz.addText3D(napis)
@@ -311,17 +336,15 @@ opinia_txt.alpha(0)
 podpowiedz = tekst3d('Pawilon trzech głosów\nENTER: start   R: reset   ESC: wyjście',
                      [0, ART_Y + .80, ART_Z], .06)
 
-def jasnosc(t, start):
+def jasnosc(t, od, do, fade, trwaly):
     # 0..1 z płynnym (smoothstep) wejściem i wyjściem; bez skoków jasności.
-    t -= start
-    if t < 0 or t > 2 * FADE + HOLD:
+    # Tekst „trwały” po wejściu już nie znika (komunikat zakończenia).
+    if t < od or (t > do and not trwaly):
         return 0.0
-    if t < FADE:
-        x = t / FADE
-    elif t > FADE + HOLD:
-        x = (2 * FADE + HOLD - t) / FADE
-    else:
-        return 1.0
+    x = (t - od) / fade
+    if not trwaly:
+        x = min(x, (do - t) / fade)
+    x = max(0.0, min(1.0, x))
     return x * x * (3 - 2 * x)
 
 def zdarzenie(kod, nazwa):
@@ -332,32 +355,44 @@ def zdarzenie(kod, nazwa):
 
 stan_sceny = {'sesja': None, 'zdarzenia': set(), 'tekst': None}
 
+def pokaz_tekst(i):
+    # Jeden węzeł tekstu na wszystkie etapy; zmiana treści tylko przy zmianie etapu.
+    if stan_sceny['tekst'] != i:
+        stan_sceny['tekst'] = i
+        etap = ETAPY[i]
+        opinia_txt.message(etap[2])
+        opinia_txt.setScale([etap[4]] * 3)
+
 def scena_update():
     sesja = globals().get('started')   # ustawiane przez start() w stopce
     if sesja is None:
         stan_sceny['sesja'] = None
-        opinia_txt.alpha(0)
-        podpowiedz.alpha(1)
+        if globals().get('zakonczono'):
+            # Po END zostaje komunikat zakończenia, aż do R (powtórzenie) albo ESC.
+            pokaz_tekst(KONIEC_ETAP)
+            opinia_txt.alpha(1)
+            podpowiedz.alpha(0)
+        else:
+            opinia_txt.alpha(0)
+            podpowiedz.alpha(1)
         return
     if stan_sceny['sesja'] != sesja:
         stan_sceny['sesja'] = sesja
         stan_sceny['zdarzenia'] = set()
     t = time.monotonic() - sesja
-    podpowiedz.alpha(max(0.0, 1.0 - t / 2.0))
-    aktywna, a = None, 0.0
-    for i, t0 in enumerate(OPINIA_START):
-        ai = jasnosc(t, t0)
-        if ai > 0:
-            aktywna, a = i, ai
-        if t >= t0 and i not in stan_sceny['zdarzenia']:
+    podpowiedz.alpha(max(0.0, 1.0 - t / 1.5))
+    aktywny, a = None, 0.0
+    for i, (od, do, napis, fade, skala, kod, nazwa, trwaly) in enumerate(ETAPY):
+        if t >= od and i not in stan_sceny['zdarzenia']:
             stan_sceny['zdarzenia'].add(i)
-            zdarzenie(11 + i, 'OPINION_%d' % (i + 1))
-    if t >= CISZA_OD and 'cisza' not in stan_sceny['zdarzenia']:
-        stan_sceny['zdarzenia'].add('cisza')
-        zdarzenie(14, 'SILENCE')
-    if aktywna is not None and stan_sceny['tekst'] != aktywna:
-        stan_sceny['tekst'] = aktywna
-        opinia_txt.message(OPINIE[aktywna])
+            if kod is not None:
+                zdarzenie(kod, nazwa)
+        if napis is not None:
+            ai = jasnosc(t, od, do, fade, trwaly)
+            if ai > a:
+                aktywny, a = i, ai
+    if aktywny is not None:
+        pokaz_tekst(aktywny)
     opinia_txt.alpha(a)
 
 vizact.onupdate(0, scena_update)
@@ -463,17 +498,20 @@ def marker_shutdown():
             marker_error(exc)
 
 started = None
+zakonczono = False   # po END: komunikat zakończenia zostaje do R albo ESC
 
 def start():
-    global started
+    global started, zakonczono
     if not closing and started is None:
+        zakonczono = False
         started = time.monotonic()
         marker(1,'START')
 
 def end():
-    global started
+    global started, zakonczono
     if started is not None:
         started = None
+        zakonczono = True
         marker(2,'END')
 
 def abort():
@@ -483,9 +521,11 @@ def abort():
         marker(4,'ABORT')
 
 def reset():
+    global zakonczono
     if closing:
         return
     abort()
+    zakonczono = False
     home()
     marker(5,'RESET')
 
