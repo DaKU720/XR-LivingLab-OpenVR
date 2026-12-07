@@ -84,9 +84,9 @@ Setup: Windows 11 Pro (build 26300), NVIDIA GeForce RTX 5050, Vizard 8.3.1 (test
 
 - Desktop: PASSED. The scene renders, arrows work, START starts the sequence, R aborts and resets (markers 4 and 5). Opinion 1 appeared 30 s after START (marker 11) in the abstract-artwork version; the sequence code is the same.
 - Bust: PASSED. Model loaded via relative path ("Popiersie wczytane" in the console), visible on the plinth, facing the viewer, with the marble texture.
-- Opinions in the bust version: NOT TESTED
+- Opinions in the bust version: PASSED for opinion 1 (marker 11 exactly 30.0 s after START). Opinions 2 and 3 and the full 300 s sequence: NOT TESTED
 - Clean clone on another computer: NOT TESTED
-- Full 300 s sequence: NOT TESTED
+- Full 300 s sequence: NOT TESTED (requires a Lite licence)
 - ESC quits: PASSED
 - F5 restart: PASSED (Relaunch in the editor, the scene starts again)
 - VR: NOT TESTED (no headset)

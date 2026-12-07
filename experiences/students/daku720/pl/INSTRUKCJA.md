@@ -84,9 +84,9 @@ Stanowisko: Windows 11 Pro (build 26300), NVIDIA GeForce RTX 5050, Vizard 8.3.1 
 
 - Desktop: ZALICZONO. Scena wyświetla się, strzałki działają, START uruchamia sekwencję, R przerywa i resetuje (markery 4 i 5). Opinia 1 pojawiła się 30 s po START (marker 11) w wersji z dziełem abstrakcyjnym; kod sekwencji jest ten sam.
 - Popiersie: ZALICZONO. Model wczytany ze ścieżki względnej (komunikat „Popiersie wczytane” w konsoli), widoczny na cokole, zwrócony do widza, z teksturą marmuru.
-- Opinie w wersji z popiersiem: NIE TESTOWANO
+- Opinie w wersji z popiersiem: ZALICZONO dla opinii 1 (marker 11 równo 30,0 s po START). Opinie 2 i 3 oraz pełna sekwencja 300 s: NIE TESTOWANO
 - Czysty klon na innym komputerze: NIE TESTOWANO
-- Pełna sekwencja 300 s: NIE TESTOWANO
+- Pełna sekwencja 300 s: NIE TESTOWANO (wymaga licencji Lite)
 - ESC zamyka: ZALICZONO
 - F5 ponowne uruchomienie: ZALICZONO (Relaunch w edytorze, scena startuje od nowa)
 - VR: NIE TESTOWANO (brak gogli)
