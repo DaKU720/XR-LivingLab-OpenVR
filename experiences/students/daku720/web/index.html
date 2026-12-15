@@ -11,7 +11,7 @@
 <title>Wyspa odkryć</title>
 <meta name="claude:search" content="Spokojna gra 3D w przeglądarce: tropikalna wyspa z palmami i szumem morza, na której gracz odkopuje zakopane dzieła sztuki i artefakty, podnosi je i ogląda z opisem. Widok z oczu gracza, menu z widokiem na wyspę, około pięciu minut. Ćwiczenie uważnego oglądania z markerami zdarzeń.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,400&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--glass:rgba(10,28,34,.72);--ink:#fbf7ee;--dim:#cfe0e2;--acc:#ffc857}
 *{box-sizing:border-box;min-width:0}
@@ -32,13 +32,24 @@ button.main{background:var(--acc);border-color:var(--acc);color:#2a1d00;font-wei
 #celownik{position:fixed;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 2px rgba(0,0,0,.25);pointer-events:none}
 #pomoc{position:fixed;left:16px;top:16px;max-width:min(360px,calc(100vw - 32px));background:rgba(0,0,0,.78);color:#fff;padding:11px 14px;border-radius:3px;font-size:15px;line-height:1.45;white-space:pre-line;pointer-events:none;transition:opacity .25s;z-index:5}
 #pomoc kbd{display:inline-block;min-width:1.6em;padding:0 5px;margin:0 1px;border-radius:3px;background:#fff;color:#000;font:700 13px/1.5 Figtree,system-ui,sans-serif;text-align:center}
-#karta{position:fixed;right:20px;top:50%;transform:translateY(-50%);width:min(380px,calc(100vw - 40px));background:rgba(250,244,230,.96);color:#1d2626;border-radius:14px;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.35);transition:opacity .6s}
-#karta h3{font-family:Fraunces,Georgia,serif;font-size:26px;line-height:1.1;margin:0 0 4px}
-#karta .meta{color:#5b6563;margin:0 0 12px;font-size:15px}
-#karta p{margin:0 0 12px}
-#karta .zrodlo{font-size:13px;color:#5b6563}
-#karta button{border-color:#1d2626;color:#1d2626;background:transparent}
-#karta button.main{background:#1d2626;color:#fbf7ee;font-size:16px;padding:10px 22px}
+#dziennik{position:fixed;right:24px;top:50%;transform:translateY(-50%) rotate(.6deg);width:min(400px,calc(100vw - 48px));max-height:calc(100vh - 48px);overflow:auto;color:#2b1d0e;padding:26px 28px 22px;border-radius:2px;
+  background:radial-gradient(ellipse at 50% 40%,#f3e6c8 55%,#e2cc9c 100%);box-shadow:0 0 0 1px #9c7a45 inset,0 0 0 6px rgba(120,86,40,.18) inset,0 24px 60px rgba(0,0,0,.45);transition:opacity .35s}
+#dziennik .naglowek{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#5a4022;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid rgba(110,83,48,.4)}
+#dziennik h3{font-family:Fraunces,Georgia,serif;font-size:28px;line-height:1.1;margin:0 0 4px}
+#dziennik .meta{font-family:Fraunces,Georgia,serif;font-style:italic;color:#5c4526;margin:0 0 14px}
+#dziennik p{margin:0 0 12px;font-size:16px;line-height:1.55}
+#dziennik .dopisek{font-family:Caveat,cursive;font-size:24px;line-height:1.25;color:#6b2a12;transform:rotate(-1deg);margin:4px 0 14px}
+#dziennik .zacheta{font-style:italic;color:#5a4022;font-size:15px}
+#dziennik .zrodlo{font-size:12.5px;color:#5a4022;margin-top:6px}
+#dziennik .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#dziennik button{border-color:#2b1d0e;color:#2b1d0e;background:transparent;font-size:15px;border-radius:3px}
+#dziennik button.main{background:#2b1d0e;color:#f3e6c8;font-size:15px;padding:10px 18px}
+#dziennik button:focus-visible{outline-color:#8a3b12}
+#dziennik kbd,#toast kbd{display:inline-block;min-width:1.5em;padding:0 5px;border-radius:3px;background:#f3e6c8;color:#2b1d0e;font:700 12px/1.5 Figtree,system-ui,sans-serif;text-align:center;margin-right:4px}
+#toast{position:fixed;left:50%;top:12vh;transform:translateX(-50%);text-align:center;background:rgba(0,0,0,.66);padding:10px 26px 12px;border-radius:3px;pointer-events:none;transition:opacity .5s,transform .5s;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+#toast .maly{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--acc);font-weight:700}
+#toast .duzy{font-family:Fraunces,Georgia,serif;font-size:clamp(26px,3.4vw,38px);line-height:1.1}
+#toast.ukryj{transform:translateX(-50%) translateY(-8px)}
 #hud{position:fixed;right:12px;top:12px;background:var(--glass);border-radius:10px;padding:8px 12px;font-size:14px;color:var(--dim)}
 #hud b{color:var(--acc)}
 #panel{position:fixed;left:12px;bottom:12px;width:min(340px,calc(100vw - 24px));background:var(--glass);border-radius:10px;padding:10px 12px;font-size:13px}
@@ -48,7 +59,7 @@ button.main{background:var(--acc);border-color:var(--acc);color:#2a1d00;font-wei
 #lista{max-height:24vh;overflow:auto;font-variant-numeric:tabular-nums}
 #lista div{display:grid;grid-template-columns:4.5em 2em 1fr;gap:6px;border-bottom:1px solid rgba(255,255,255,.08)}
 #zaslona{position:fixed;inset:0;background:#06161c;pointer-events:none;opacity:1;transition:opacity 1.4s}
-@media (prefers-reduced-motion:reduce){.warstwa,#pomoc,#zaslona,#karta{transition:none}}
+@media (prefers-reduced-motion:reduce){.warstwa,#pomoc,#zaslona,#dziennik,#toast{transition:none}#dziennik{transform:translateY(-50%)}}
 </style>
 </head>
 <body>
@@ -70,18 +81,19 @@ button.main{background:var(--acc);border-color:var(--acc);color:#2a1d00;font-wei
   <div class="btns"><button class="main" id="bZakoncz">Zakończ</button><button id="bJeszcze">Jeszcze raz</button></div>
 </section>
 
-<aside id="karta" class="ukryj" aria-live="polite">
-  <div id="kartaPytanie">
-    <h3>Najpierw tylko patrz</h3>
-    <p>Co przyciąga wzrok jako pierwsze: kolor, kształt, jakiś drobiazg?</p>
-    <button class="main" id="bPodpis">Pokaż podpis (F)</button>
-  </div>
-  <div id="kartaOpis" class="brak">
-    <h3 id="kTytul"></h3>
-    <p class="meta" id="kMeta"></p>
-    <p id="kOpis"></p>
-    <p class="zrodlo" id="kZrodlo"></p>
-    <button class="main" id="bOdloz">Odłóż na plażę (F)</button>
+<div id="toast" class="ukryj" role="status" aria-live="polite"><div class="maly" id="tMaly"></div><div class="duzy" id="tDuzy"></div></div>
+
+<aside id="dziennik" class="ukryj" aria-labelledby="dTytul">
+  <p class="naglowek" id="dNaglowek"></p>
+  <h3 id="dTytul"></h3>
+  <p class="meta" id="dMeta"></p>
+  <p id="dOpis"></p>
+  <p class="dopisek brak" id="dDopisek"></p>
+  <p class="zacheta brak" id="dZacheta">Coś jeszcze? Obróć przedmiot i przyjrzyj mu się z każdej strony.</p>
+  <p class="zrodlo" id="dZrodlo"></p>
+  <div class="btns">
+    <button class="main" id="bOdloz"><kbd>F</kbd>Odłóż na plażę</button>
+    <button id="bOgladaj"><kbd>ESC</kbd>Obejrzyj jeszcze</button>
   </div>
 </aside>
 
@@ -130,16 +142,23 @@ const A = '../assets/wyspa/';
 const R_WYSPY = 28, OCZY = 1.6, ZASIEG_KOPANIA = 3.6;
 const T_INTRO = 25, T_LIMIT_CWICZENIA = 235, T_REFLEKSJA = 30, T_OUTRO = 20;
 
-// Znaleziska: pozycja, model, opis do karty. Kody markerów: 20+n kopanie, 30+n podniesienie, 40+n podpis, 50+n odłożenie.
+// Znaleziska: pozycja, model, opis do dziennika, haczyk (zacheta do czytania) i sekret widoczny dopiero po obróceniu.
+// Kody markerów: 20+n kopanie, 30+n podniesienie, 40+n dziennik, 50+n odłożenie, 60+n odkrycie, 70+n sekret.
 const ZNALEZISKA = [
   {id: 1, x: 7, z: -9, typ: 'obraz', tytul: 'Dziewiąta fala', meta: 'Iwan Ajwazowski, 1850, olej na płótnie',
    opis: 'Burza trwała całą noc. Ze statku został złamany maszt i kilku ludzi, którzy kurczowo się go trzymają. Za nimi rośnie fala. Żeglarze wierzyli, że dziewiąta z kolei jest najgroźniejsza. Ale spójrz wyżej: słońce przebija się przez chmury i zalewa wodę złotem. Może tym razem się uda. Oryginał wisi w Muzeum Rosyjskim w Petersburgu.',
+   hak: 'Rozbitkowie, ogromna fala… a w tle wschodzi słońce. Dlaczego akurat słońce?',
+   sekret: 'Na odwrocie ktoś wydrapał nożem: „Dziewiąta minęła. Płyniemy dalej”.',
    zrodlo: 'Reprodukcja: Wikimedia Commons (Google Art Project), domena publiczna. Rama: Poly Haven, CC0.'},
   {id: 2, x: -10, z: -3, typ: 'skrzynia', tytul: 'Skrzynia żeglarska', meta: 'Rekwizyt 3D, nie zabytek',
    opis: 'Ktoś zakopał ją tu dawno temu i już nie wrócił. W takich skrzyniach żeglarze wozili cały dobytek: ubrania, listy z domu, kilka monet na czarną godzinę. Co trzymał w niej właściciel, tego się nie dowiesz. Możesz za to zgadywać.',
+   hak: 'Pusta. Ktoś ją zakopał i nie wrócił. Kto?',
+   sekret: 'Od spodu wyryta kotwica i dwie litery: J. M. Właściciel chciał, żeby ktoś kiedyś to znalazł.',
    zrodlo: 'Model „Treasure Chest”: Poly Haven, CC0.'},
   {id: 3, x: 4, z: 10, typ: 'muszla', tytul: 'Muszla Lambis', meta: 'Skan 3D muszli ślimaka morskiego',
    opis: 'Kiedyś mieszkał w niej ślimak z ciepłych mórz. Długie, wygięte kolce wyglądają jak palce, dlatego po angielsku mówi się na nią spider conch, muszla pająk. Przyłóż ją do ucha: szumi, choć prawdziwe morze masz kilka kroków dalej.',
+   hak: 'Kolce wyglądają jak palce. Kto w niej mieszkał?',
+   sekret: 'Z wnętrza muszli wysypuje się garść piasku. Jest ciemniejszy niż ten na plaży: przypłynął z daleka.',
    zrodlo: 'Model „Lambis Shell”: Poly Haven, CC0.'},
 ];
 const PLAZA = [[-2.2, 3.2], [0, 2.6], [2.2, 3.2]];    // miejsca, gdzie lądują odkopane rzeczy (obok startu)
@@ -191,8 +210,8 @@ function wysokoscBazowa(x, z) {
   const wydmy = (.28 * Math.sin(x * .27) * Math.cos(z * .23) + .1 * Math.sin(x * .8 + z * .6)) * (1 - smooth(.55, .95, d));
   return baza + wydmy;
 }
-const DOL = .75, PROMIEN_DOLU = 1.35;     // dół pod kopcem: teren jest tam niżej, kopiec go przykrywa
-const dolek = (x, z) => { let g = 0; for (const s of ZNALEZISKA) g = Math.max(g, Math.exp(-((x - s.x) ** 2 + (z - s.z) ** 2) / (PROMIEN_DOLU * .62) ** 2)); return g; };
+const DOL = .5, PROMIEN_DOLU = 1.35;     // dół pod kopcem: teren jest tam niżej, kopiec go przykrywa
+const dolek = (x, z) => { let g = 0; for (const s of ZNALEZISKA) g = Math.max(g, Math.exp(-((x - s.x) ** 2 + (z - s.z) ** 2) / (PROMIEN_DOLU * .72) ** 2)); return g; };
 const wysokosc = (x, z) => wysokoscBazowa(x, z) - DOL * dolek(x, z);
 
 const tl = new THREE.TextureLoader();
@@ -253,12 +272,12 @@ function teksturaPnia() {
   for (let y = 0; y < 256; y += 16) { g.fillStyle = `hsl(30,${22 + Math.random() * 8}%,${30 + Math.random() * 8}%)`; g.fillRect(0, y, 64, 16); g.fillStyle = 'rgba(30,18,8,.45)'; g.fillRect(0, y + 12, 64, 4); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 6); t.encoding = THREE.sRGBEncoding; return t;
 }
-const lisMat = new THREE.MeshStandardMaterial({map: teksturaLiscia(), alphaTest: .4, transparent: false, side: THREE.DoubleSide, roughness: .7});
+const lisMat = new THREE.MeshStandardMaterial({map: teksturaLiscia(), alphaTest: .4, transparent: false, side: THREE.DoubleSide, roughness: .7, envMapIntensity: .5});
 lisMat.map.format = THREE.RGBAFormat;
 const pienMat = new THREE.MeshStandardMaterial({map: teksturaPnia(), roughness: .95});
 const kokosMat = new THREE.MeshStandardMaterial({color: 0x4a3218, roughness: .8});
 function geoLiscia(L) {
-  const g = new THREE.PlaneGeometry(L, .9, 14, 2); g.translate(L / 2, 0, 0); g.rotateX(-Math.PI / 2);
+  const g = new THREE.PlaneGeometry(L, 1.15, 16, 2); g.translate(L / 2, 0, 0); g.rotateX(-Math.PI / 2);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i) / L, z = p.getZ(i); p.setY(i, -1.1 * x * x * L * .45 - Math.abs(z) * .35); }
   g.computeVertexNormals(); return g;
@@ -267,15 +286,27 @@ const palmy = [];
 function dodajPalme(x, z, h, pochyl, kat, faza) {
   const y0 = wysokosc(x, z), grupa = new THREE.Group(); grupa.position.set(x, y0 - .1, z); grupa.rotation.y = kat; scene.add(grupa);
   const krzywa = new THREE.CatmullRomCurve3([0, .33, .66, 1].map(t => new THREE.Vector3(pochyl * t * t, t * h, 0)));
-  const pien = new THREE.Mesh(new THREE.TubeGeometry(krzywa, 20, .16, 10), pienMat); pien.castShadow = true; grupa.add(pien);
-  const korona = new THREE.Group(); korona.position.set(pochyl, h, 0); grupa.add(korona);
-  const n = 9;
+  // Pień: rura wzdłuż krzywej, potem każdy pierścień przeskalowany: grubszy u dołu, z wypukłościami co kilkadziesiąt cm.
+  const SEG = 40, RAD = 12, geoPien = new THREE.TubeGeometry(krzywa, SEG, .2, RAD), pp = geoPien.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i <= SEG; i++) {
+    const t = i / SEG, c = krzywa.getPointAt(t), sk = (1.25 - .5 * t + .35 * Math.max(0, 1 - t * 8)) * (1 + .07 * Math.max(0, Math.sin(t * h * 16)));
+    for (let j = 0; j <= RAD; j++) { const k = i * (RAD + 1) + j; v.fromBufferAttribute(pp, k).sub(c).multiplyScalar(sk).add(c); pp.setXYZ(k, v.x, v.y, v.z); }
+  }
+  geoPien.computeVertexNormals();
+  const pien = new THREE.Mesh(geoPien, pienMat); pien.castShadow = pien.receiveShadow = true; grupa.add(pien);
+  const korona = new THREE.Group(); korona.position.copy(krzywa.getPointAt(1)); grupa.add(korona);
+  const zgrubienie = new THREE.Mesh(new THREE.SphereGeometry(.24, 12, 8), pienMat); zgrubienie.scale.y = 1.3; korona.add(zgrubienie);
+  const n = 11;                                                      // zewnętrzne liście opadają
   for (let i = 0; i < n; i++) {
-    const lis = new THREE.Mesh(geoLiscia(2.3 + Math.random() * .7), lisMat); lis.castShadow = true;
-    lis.rotation.set(0, i / n * Math.PI * 2 + Math.random() * .3, .35 + Math.random() * .25);
+    const lis = new THREE.Mesh(geoLiscia(2.8 + Math.random() * .9), lisMat); lis.castShadow = true;
+    lis.rotation.set(0, i / n * Math.PI * 2 + Math.random() * .3, .15 + Math.random() * .3);
     korona.add(lis);
   }
-  for (let i = 0; i < 3; i++) { const k = new THREE.Mesh(new THREE.SphereGeometry(.13, 12, 8), kokosMat); k.position.set(Math.cos(i * 2.1) * .2, -.2, Math.sin(i * 2.1) * .2); korona.add(k); }
+  for (let i = 0; i < 5; i++) {                                      // młode liście w środku sterczą w górę
+    const lis = new THREE.Mesh(geoLiscia(1.8 + Math.random() * .5), lisMat); lis.castShadow = true;
+    lis.rotation.set(0, i / 5 * Math.PI * 2 + .3, -.55 - Math.random() * .25); korona.add(lis);
+  }
+  for (let i = 0; i < 4; i++) { const k = new THREE.Mesh(new THREE.SphereGeometry(.14, 12, 8), kokosMat); k.castShadow = true; k.position.set(Math.cos(i * 1.6) * .24, -.22 - (i % 2) * .08, Math.sin(i * 1.6) * .24); korona.add(k); }
   palmy.push({grupa, korona, faza, liscie: korona.children.filter(c => c.geometry.type === 'PlaneGeometry')});
 }
 {
@@ -283,7 +314,7 @@ function dodajPalme(x, z, h, pochyl, kat, faza) {
   for (let i = 0; i < 14; i++) {
     const a = i / 14 * Math.PI * 2 + los() * .3, d = R_WYSPY * (.42 + los() * .3), x = Math.cos(a) * d, z = Math.sin(a) * d;
     if (ZNALEZISKA.some(f => Math.hypot(f.x - x, f.z - z) < 3.5) || Math.hypot(x - START.x, z - START.z) < 4) continue;
-    dodajPalme(x, z, 5 + los() * 3, 1 + los() * 1.6, -a + Math.PI + (los() - .5), los() * 6);
+    dodajPalme(x, z, 3.8 + los() * 2.4, .8 + los() * 1.4, -a + Math.PI + (los() - .5), los() * 6);
   }
 }
 
@@ -319,16 +350,20 @@ const KOPIEC_S = 3.4, KOPIEC_N = 70;
 const piasekKopca = piasek(1.2);
 function zbudujKopiec(f) {
   const g = new THREE.PlaneGeometry(KOPIEC_S, KOPIEC_S, KOPIEC_N, KOPIEC_N); g.rotateX(-Math.PI / 2);
-  const p = g.attributes.position, start = new Float32Array(p.count), dno = new Float32Array(p.count), kol = [];
+  const p = g.attributes.position, start = new Float32Array(p.count), dno = new Float32Array(p.count), wal = new Float32Array(p.count), kol = [];
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i) + f.x, z = p.getZ(i) + f.z, d2 = ((x - f.x) ** 2 + (z - f.z) ** 2) / (PROMIEN_DOLU * .62) ** 2;
     const garb = .22 * Math.exp(-d2 * .9) * smooth(1.7, .9, Math.sqrt((x - f.x) ** 2 + (z - f.z) ** 2));
-    start[i] = wysokoscBazowa(x, z) + garb + .005; dno[i] = wysokosc(x, z) + .02; p.setY(i, start[i]); kol.push(1, .97, .93);
+    start[i] = wysokoscBazowa(x, z) + garb + .005; dno[i] = wysokosc(x, z) + .02; p.setY(i, start[i]);
+    const r = Math.sqrt((x - f.x) ** 2 + (z - f.z) ** 2);
+    wal[i] = .16 * Math.exp(-(((r - 1.3) / .22) ** 2));            // tu ląduje wykopany piasek
+    const jasn = 1 + .12 * Math.exp(-d2);                          // środek dołu odrobinę jaśniejszy, żeby nie robiła się czarna plama
+    kol.push(jasn, .97 * jasn, .93 * jasn);
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(kol, 3));
   g.computeVertexNormals();
   const mesh = new THREE.Mesh(g, piasekKopca); mesh.position.set(f.x, 0, f.z); mesh.receiveShadow = true; scene.add(mesh);
-  return {mesh, start, dno};
+  return {mesh, start, dno, wal};
 }
 function wysKopca(k, f, x, z) {
   const j = Math.round((x - f.x + KOPIEC_S / 2) / KOPIEC_S * KOPIEC_N), i = Math.round((z - f.z + KOPIEC_S / 2) / KOPIEC_S * KOPIEC_N);
@@ -514,6 +549,10 @@ renderer.domElement.addEventListener('pointerdown', e => { if (e.button === 0) m
 addEventListener('pointerup', () => { mysz = false; przeciag = null; });
 addEventListener('mousemove', e => {
   if (tryb !== 'gra') return;
+  if (trzymany && przeciag && e.buttons === 1 && animPodn >= 1) {
+    ogl.auto = false; ogl.y += (e.clientX - przeciag[0]) * .01; ogl.x = Math.max(-1.5, Math.min(1.5, ogl.x + (e.clientY - przeciag[1]) * .01));
+    przeciag = [e.clientX, e.clientY]; return;
+  }
   if (zablokowany) { gracz.yaw -= e.movementX * .0022; gracz.pitch -= e.movementY * .0022; }
   else if (przeciag && e.buttons === 2) { gracz.yaw -= (e.clientX - przeciag[0]) * .004; gracz.pitch -= (e.clientY - przeciag[1]) * .004; przeciag = [e.clientX, e.clientY]; }
   gracz.pitch = Math.max(-1.35, Math.min(1.35, gracz.pitch));
@@ -569,6 +608,11 @@ function kop(cel, dt) {
   // Postęp: ile punktów na wierzchu przedmiotu nie jest już przykryte piaskiem
   let wolne = 0; for (const [x, y, z] of f.probki) if (wysKopca(f.kopiec, f, x, z) < y + .015) wolne++;
   f.postep = f.probki.length ? wolne / f.probki.length : 1;
+  if (zmiana > 0) {                                                // wał rośnie razem z postępem, ale nie tam, gdzie już kopano
+    const {start, wal} = f.kopiec;
+    for (let i = 0; i < p.count; i++) if (wal[i] > .004) { const y = p.getY(i), cel = start[i] + wal[i] * f.postep; if (y > start[i] - .01 && y < cel) p.setY(i, cel); }
+    p.needsUpdate = true;
+  }
   if (!f.odkryty && f.postep >= .7) { f.odkryty = true; odkrycie(f); }
   return zmiana > 0;
 }
@@ -624,32 +668,38 @@ function auryKlatka(dt) {
   for (let i = aury.length - 1; i >= 0; i--) if (aury[i].t >= 3.2) aury.splice(i, 1);
 }
 let trzymany = null, animPodn = 0;
+const ogl = {x: 0, y: 0, zoom: 0, auto: true};                  // obrót i przybliżenie trzymanego przedmiotu
 function podnies(f) {
   dbg('znal', 'podniesiono', f.tytul, 'postęp', f.postep.toFixed(2));
   sprawdz(f.postep >= .7, 'podniesienie przed odkopaniem', f.postep);
-  f.stan = 'podniesiony'; f.blysk.visible = false; trzymany = f; animPodn = 0;
+  f.stan = 'podniesiony'; f.blysk.visible = false; trzymany = f; animPodn = 0; Object.assign(ogl, {x: 0, y: 0, zoom: 0, auto: true});
   f.startPoz = f.obiekt.position.clone(); f.startQ = f.obiekt.quaternion.clone(); f.startPitch = gracz.pitch;
   marker(30 + f.id, 'FOUND_' + f.id);
-  document.exitPointerLock?.();
-  setTimeout(() => otworzKarte(f), 900);
+  document.exitPointerLock?.(); $('celownik').classList.add('brak');
+  const nr = ZNALEZISKA.filter(z => z.stan === 'odlozony').length + 1;
+  pokazToast(`Znalezisko ${nr} / ${ZNALEZISKA.length}`, f.tytul);
 }
 function trzymanyKlatka(dt, czas) {
   if (!trzymany) return;
   animPodn = Math.min(1, animPodn + dt / 1.6); const e = 1 - (1 - animPodn) ** 3;
   gracz.pitch = THREE.MathUtils.lerp(trzymany.startPitch, -.06, e);   // widok sam unosi się na wprost, żeby przedmiot nie wchodził w piasek
   camera.rotation.set(gracz.pitch, gracz.yaw, 0); camera.updateMatrixWorld();
-  const f = trzymany, cel = new THREE.Vector3(0, -.05, f.typ === 'obraz' ? -1.9 : -1.3).applyMatrix4(camera.matrixWorld);
-  const celQ = camera.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(.05 * Math.sin(czas * .7), f.typ === 'obraz' ? .1 * Math.sin(czas * .4) : czas * .35, 0)));
+  const f = trzymany, dyst = (f.typ === 'obraz' ? 1.9 : 1.3) * (1 - ogl.zoom), przes = kartaOtwarta ? -.35 * dyst : 0;   // przy otwartym dzienniku przedmiot odsuwa się w lewo
+  if (ogl.auto && f.typ !== 'obraz') ogl.y += dt * .35;
+  const cel = new THREE.Vector3(przes, -.05, -dyst).applyMatrix4(camera.matrixWorld);
+  const kolys = ogl.auto ? .05 * Math.sin(czas * .7) : 0;
+  const celQ = camera.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(ogl.x + kolys, ogl.y + (f.typ === 'obraz' && ogl.auto ? .1 * Math.sin(czas * .4) : 0), 0, 'YXZ')));
+  if (animPodn >= 1 && !f.sekretZnany && (Math.cos(ogl.y) < -.6 || Math.abs(ogl.x) > 1.1) && !ogl.auto) znajdzSekret(f);
   const wyj = f.startPoz.clone().add(new THREE.Vector3(0, .8 * Math.sin(Math.PI * e), 0));          // wyskakuje z dołu łukiem
-  f.obiekt.position.lerpVectors(wyj, cel, e);
-  f.obiekt.quaternion.copy(f.startQ).slerp(celQ, e);
+  if (animPodn < 1) { f.obiekt.position.lerpVectors(wyj, cel, e); f.obiekt.quaternion.copy(f.startQ).slerp(celQ, e); }
+  else { const k = 1 - Math.exp(-dt * 10); f.obiekt.position.lerp(cel, k); f.obiekt.quaternion.slerp(celQ, k); }
   if (f.typ === 'skrzynia') { const wieko = f.obiekt.getObjectByName('treasure_chest_lid'); if (wieko) wieko.rotation.x = -1.1 * e; }
 }
 let odkladane = [];
 function odloz() {
   dbg('znal', 'odkładam', trzymany?.tytul);
   sprawdz(!!trzymany, 'odloz() bez trzymanego przedmiotu');
-  const f = trzymany; if (!f) return; trzymany = null; zamknijKarte();
+  const f = trzymany; if (!f) return; trzymany = null; zamknijDziennik();
   const i = ZNALEZISKA.filter(z => z.stan === 'odlozony').length, [x, z] = PLAZA[i];
   f.stan = 'odlozony'; marker(50 + f.id, 'PLACED_' + f.id);
   const y = wysokoscBazowa(x, z) + (f.typ === 'obraz' ? .8 : .35);
@@ -664,19 +714,33 @@ function odkladaneKlatka(dt) {
 }
 
 // =================== Karta z opisem ===================
-let kartaOtwarta = false;
-function otworzKarte(f) {
-  dbg('znal', 'karta', f.tytul, trzymany === f ? '' : '(pominięta: przedmiot już odłożony)');
-  if (trzymany !== f) return;
-  kartaOtwarta = true; $('kartaPytanie').classList.remove('brak'); $('kartaOpis').classList.add('brak');
-  $('kTytul').textContent = f.tytul; $('kMeta').textContent = f.meta; $('kOpis').textContent = f.opis; $('kZrodlo').textContent = f.zrodlo;
-  $('karta').classList.remove('ukryj'); $('celownik').classList.add('brak');
-  document.exitPointerLock?.(); $('bPodpis').focus();
+// =================== Dziennik odkryć i powiadomienia ===================
+let kartaOtwarta = false, toastT = null;
+function pokazToast(maly, duzy) {
+  $('tMaly').textContent = maly; $('tDuzy').textContent = duzy; $('toast').classList.remove('ukryj');
+  clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.add('ukryj'), 3200);
 }
-function zamknijKarte() { kartaOtwarta = false; $('karta').classList.add('ukryj'); if (tryb === 'gra') $('celownik').classList.remove('brak'); }
-function pokazPodpis() { $('kartaPytanie').classList.add('brak'); $('kartaOpis').classList.remove('brak'); if (trzymany) marker(40 + trzymany.id, 'LABEL_' + trzymany.id); $('bOdloz').focus(); }
-$('bPodpis').onclick = pokazPodpis;
+function wypelnijDziennik(f) {
+  $('dNaglowek').textContent = `Dziennik odkryć · wpis ${f.id}`;
+  $('dTytul').textContent = f.tytul; $('dMeta').textContent = f.meta; $('dOpis').textContent = f.opis; $('dZrodlo').textContent = f.zrodlo;
+  $('dDopisek').textContent = f.sekret; $('dDopisek').classList.toggle('brak', !f.sekretZnany); $('dZacheta').classList.toggle('brak', !!f.sekretZnany);
+}
+function otworzDziennik() {
+  const f = trzymany; if (!f || kartaOtwarta || animPodn < .6) return;
+  kartaOtwarta = true; wypelnijDziennik(f); $('dziennik').classList.remove('ukryj');
+  if (!f.przeczytany) { f.przeczytany = true; marker(40 + f.id, 'LABEL_' + f.id); }
+  dbg('znal', 'dziennik', f.tytul); $('bOdloz').focus();
+}
+function zamknijDziennik() { kartaOtwarta = false; $('dziennik').classList.add('ukryj'); if (tryb === 'gra' && !trzymany) $('celownik').classList.remove('brak'); }
+// Sekret (jak ukryte szczegóły przy oglądaniu przedmiotów w grach przygodowych): widać go dopiero po obróceniu przedmiotu.
+function znajdzSekret(f) {
+  f.sekretZnany = true; marker(70 + f.id, 'SECRET_' + f.id); dbg('znal', 'sekret', f.tytul);
+  pokazToast('Ukryty szczegół', 'Zapisano w dzienniku'); dzwiekPomocy();
+  if (kartaOtwarta) wypelnijDziennik(f);
+}
 $('bOdloz').onclick = odloz;
+$('bOgladaj').onclick = zamknijDziennik;
+renderer.domElement.addEventListener('wheel', e => { if (trzymany) { e.preventDefault(); ogl.zoom = Math.max(-.4, Math.min(.55, ogl.zoom - e.deltaY * .0008)); } }, {passive: false});
 
 // =================== Przebieg: menu → przelot → wprowadzenie → ćwiczenie → refleksja → koniec ===================
 let tryb = 'menu', etap = null, tEtapu = 0, przelot = null;
@@ -746,7 +810,8 @@ function przerwij() {
   marker(4, 'ABORT'); started = null; doMenu();
 }
 function doMenu() {
-  tryb = 'menu'; etap = null; trzymany = null; przelot = null; zamknijKarte(); wyczyscWskazowki(); pomoc('');
+  tryb = 'menu'; etap = null; trzymany = null; przelot = null; zamknijDziennik(); wyczyscWskazowki(); pomoc('');
+  ZNALEZISKA.forEach(f => { f.sekretZnany = f.przeczytany = false; }); $('toast').classList.add('ukryj');
   ['koniec'].forEach(id => $(id).classList.add('ukryj')); $('menu').classList.remove('ukryj');
   $('celownik').classList.add('brak'); $('hud').classList.add('brak'); $('panel').classList.add('brak');
   Object.assign(gracz, {x: START.x, z: START.z, yaw: START.yaw, pitch: 0}); resetZnalezisk(); odkladane = [];
@@ -795,12 +860,13 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (k === 'Enter' && tryb === 'menu') rozpocznij();
   else if (k === 'Enter' && tryb === 'przelot' && przelot) { przelot.ujecie = UJECIA.length - 1; przelot.t = 1e9; }
-  else if (k === 'Escape') { if (kartaOtwarta) return; przerwij(); }
+  else if (k === 'Escape') { if (kartaOtwarta) { zamknijDziennik(); return; } if (trzymany) return; przerwij(); }
   else if (k === ' ') { e.preventDefault(); if (started !== null) marker(3, 'TEST'); }
-  else if (k === 'e') { if (trzymany && kartaOtwarta) return; koniecSesji(); }
+  else if (k === 'e') { if (trzymany) return; koniecSesji(); }
   else if (k === 'r') reset();
   else if (k === 'm') przelaczDzwiek();
-  else if (k === 'f' && kartaOtwarta) { if (!$('kartaOpis').classList.contains('brak')) odloz(); else pokazPodpis(); }
+  else if (k === 'f' && kartaOtwarta) odloz();
+  else if (k === 'f' && trzymany) otworzDziennik();
   else if (k === 'f') { const c = celujKopiec(); if (c && c.f.postep >= .7 && c.f.stan !== 'podniesiony') podnies(c.f); }
 });
 addEventListener('keyup', e => klawisze.delete(e.key.toLowerCase()));
@@ -824,7 +890,7 @@ function debugKlatka(dt) {
   sprawdz([p.x, p.y, p.z].every(Number.isFinite), 'kamera ma NaN w pozycji', p.toArray());
   sprawdz((started !== null) === ['gra', 'przelot'].includes(tryb), 'sesja i tryb się rozjechały', {started, tryb});
   sprawdz(tryb !== 'gra' || Math.hypot(gracz.x, gracz.z) <= R_WYSPY, 'gracz poza wyspą', [gracz.x, gracz.z]);
-  sprawdz(!trzymany || kartaOtwarta || animPodn < 1, 'trzymany przedmiot bez karty', trzymany?.tytul);
+  sprawdz(!kartaOtwarta || !!trzymany, 'dziennik otwarty bez trzymanego przedmiotu');
   sprawdz(!(trzymany && zablokowany), 'kursor przechwycony podczas trzymania');
   sprawdz(fps > 20 || tryb === 'menu', 'niski FPS', fps);
   for (const f of ZNALEZISKA) if (f.kopiec) {
@@ -901,7 +967,8 @@ renderer.setAnimationLoop(() => {
       else if (cel) kontekst = mysz ? ['Kopiesz… ' + Math.round(cel.f.postep / .7 * 100) + '%', 'kopanie'] : ['Przytrzymaj [LPM], żeby kopać.', 'kopiec'];
       if (cel && cel.wPrzedmiot && cel.f.postep >= .7 && mysz) podnies(cel.f);
     }
-    if (kartaOtwarta || trzymany) pomoc('');
+    if (kartaOtwarta) pomoc('');
+    else if (trzymany) pomoc(animPodn < .6 ? '' : `${trzymany.hak}\n[F] Przeczytaj w dzienniku\nPrzeciągnij [LPM], żeby obrócić, kółko myszy przybliża.`, 'ogladanie' + trzymany.id);
     else if (kontekst) pomoc(...kontekst);
     else { const w = biezacaWskazowka(performance.now() / 1000); pomoc(w?.tekst); }
   }
