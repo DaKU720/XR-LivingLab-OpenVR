@@ -33,8 +33,22 @@ button.main{background:var(--acc);border-color:var(--acc);color:#2a1d00;font-wei
 #pomoc{position:fixed;left:20px;top:20px;max-width:min(460px,calc(100vw - 40px));background:rgba(0,0,0,.8);color:#fff;padding:14px 18px;border-radius:0;font-size:18px;line-height:1.45;white-space:pre-line;pointer-events:none;transition:opacity .25s,top 1s cubic-bezier(.6,0,.3,1);z-index:5}
 body.kino #pomoc{top:calc(11vh + 20px)}
 #pomoc kbd{display:inline-block;min-width:1.7em;padding:0 6px;margin:0 1px;border-radius:3px;background:#fff;color:#000;font:700 15px/1.55 'Roboto Condensed',system-ui,sans-serif;text-align:center}
-#dziennik{position:fixed;right:24px;top:50%;transform:translateY(-50%) rotate(.6deg);width:min(400px,calc(100vw - 48px));max-height:calc(100vh - 48px);overflow:auto;color:#2b1d0e;padding:26px 28px 22px;border-radius:2px;
-  background:radial-gradient(ellipse at 50% 40%,#f3e6c8 55%,#e2cc9c 100%);box-shadow:0 0 0 1px #9c7a45 inset,0 0 0 6px rgba(120,86,40,.18) inset,0 24px 60px rgba(0,0,0,.45);transition:opacity .35s}
+#dziennik{position:fixed;right:3vw;top:50%;transform:translateY(-50%);width:min(48vw,760px);max-height:calc(100vh - 40px);perspective:1800px;z-index:6}
+#dziennik.ukryj{opacity:1}
+#dziennik .kartka{position:relative;max-height:calc(100vh - 40px);overflow:auto;color:#2b1d0e;padding:30px 36px 24px;transform-origin:50% 0;
+  transform:rotate(.5deg);transition:transform .8s cubic-bezier(.2,.9,.25,1),opacity .45s;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .24 0 0 0 0 .1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 45% 35%,#f5e9cc 40%,#e9d6a8 75%,#cfb07a 100%);
+  box-shadow:inset 0 0 70px rgba(120,76,24,.5),inset 0 0 14px rgba(90,55,15,.45),0 30px 70px rgba(0,0,0,.5)}
+#dziennik.ukryj .kartka{transform:rotateX(-82deg) translateY(-30px) scale(.92) rotate(-2deg);opacity:0}
+#dziennik .uklad{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+#dziennik .szkic{margin:2px 0 10px;text-align:center}
+#dziennik .szkic img{display:block;margin:0 auto;max-width:100%;max-height:30vh;mix-blend-mode:multiply;clip-path:inset(0 100% 0 0)}
+#dziennik .szkic img.obraz{filter:sepia(.85) contrast(1.15) saturate(.7) brightness(1.02);border:6px solid rgba(60,38,14,.75);outline:1px solid rgba(60,38,14,.4);outline-offset:4px;transform:rotate(-1.2deg)}
+#dziennik:not(.ukryj) .szkic img{animation:rysuj 1.6s .55s cubic-bezier(.4,0,.3,1) forwards}
+@keyframes rysuj{to{clip-path:inset(0 0 0 0)}}
+#dziennik .szkic figcaption{font-family:Caveat,cursive;font-size:21px;color:#5a3a1a;margin-top:2px}
+@media (max-width:820px){#dziennik{right:16px;left:16px;width:auto}}
 #dziennik .naglowek{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#5a4022;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid rgba(110,83,48,.4)}
 #dziennik h3{font-family:Fraunces,Georgia,serif;font-size:28px;line-height:1.1;margin:0 0 4px}
 #dziennik .meta{font-family:Fraunces,Georgia,serif;font-style:italic;color:#5c4526;margin:0 0 14px}
@@ -106,7 +120,7 @@ body.kino #napisKino.jest{opacity:1}
 #wejscie button{background:transparent;border:1px solid rgba(243,230,200,.4);border-radius:0;padding:16px 30px;font:600 22px/1.2 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff4da}
 #wejscie button:hover{background:rgba(243,230,200,.08)}
 #zaslona{position:fixed;inset:0;background:#06161c;pointer-events:none;opacity:1;transition:opacity 1.4s}
-@media (prefers-reduced-motion:reduce){.pieczec,.lupa{animation:none}#ruchPodp,#winieta,#akcja,#napisKino,.pasek,.warstwa,.ekran,#menu li,#mOpis,#pomoc,#zaslona,#dziennik,#toast{transition:none}.nacisnij.gotowy{animation:none}#dziennik{transform:translateY(-50%)}}
+@media (prefers-reduced-motion:reduce){.pieczec,.lupa{animation:none}#dziennik .kartka{transition:none}#dziennik .szkic img{animation:none!important;clip-path:none}#ruchPodp,#winieta,#akcja,#napisKino,.pasek,.warstwa,.ekran,#menu li,#mOpis,#pomoc,#zaslona,#dziennik,#toast{transition:none}.nacisnij.gotowy{animation:none}}
 </style>
 </head>
 <body>
@@ -167,7 +181,9 @@ body.kino #napisKino.jest{opacity:1}
 <div id="toast" class="ukryj" role="status" aria-live="polite"><div class="maly" id="tMaly"></div><div class="duzy" id="tDuzy"></div></div>
 
 <aside id="dziennik" class="ukryj" aria-labelledby="dTytul">
+ <div class="kartka">
   <p class="naglowek" id="dNaglowek"></p>
+  <figure class="szkic"><img id="dSzkic" alt=""><figcaption id="dPodpisSzkicu"></figcaption></figure>
   <h3 id="dTytul"></h3>
   <p class="meta" id="dMeta"></p>
   <p id="dOpis"></p>
@@ -178,6 +194,7 @@ body.kino #napisKino.jest{opacity:1}
     <button class="main" id="bOdloz"><kbd>F</kbd>Odłóż na plażę</button>
     <button id="bOgladaj"><kbd>ESC</kbd>Obejrzyj jeszcze</button>
   </div>
+ </div>
 </aside>
 
 <details id="panel" class="brak">
@@ -226,21 +243,25 @@ const R_WYSPY = 28, OCZY = 1.6, ZASIEG_KOPANIA = 3.6;
 const T_INTRO = 25, T_LIMIT_CWICZENIA = 235, T_REFLEKSJA = 30, T_OUTRO = 20;
 
 // Znaleziska: pozycja, model, opis do dziennika, haczyk (zacheta do czytania) i sekret widoczny dopiero po obróceniu.
+// szkic: podpis rysunku w dzienniku; muzyka: opcjonalny plik (assets/wyspa/muzyka/...) grany przy otwarciu wpisu.
 // Kody markerów: 20+n kopanie, 30+n podniesienie, 40+n dziennik, 50+n odłożenie, 60+n odkrycie, 70+n sekret.
 const ZNALEZISKA = [
   {id: 1, x: 7, z: -9, typ: 'obraz', tytul: 'Dziewiąta fala', meta: 'Iwan Ajwazowski, 1850, olej na płótnie',
    opis: 'Burza trwała całą noc. Ze statku został złamany maszt i kilku ludzi, którzy kurczowo się go trzymają. Za nimi rośnie fala. Żeglarze wierzyli, że dziewiąta z kolei jest najgroźniejsza. Ale spójrz wyżej: słońce przebija się przez chmury i zalewa wodę złotem. Może tym razem się uda. Oryginał wisi w Muzeum Rosyjskim w Petersburgu.',
    hak: 'Rozbitkowie, ogromna fala… a w tle wschodzi słońce. Dlaczego akurat słońce?',
+   szkic: 'Odbitka wklejona do dziennika', muzyka: null,
    sekret: 'Na odwrocie ktoś wydrapał nożem: „Dziewiąta minęła. Płyniemy dalej”.',
    zrodlo: 'Reprodukcja: Wikimedia Commons (Google Art Project), domena publiczna. Rama: Poly Haven, CC0.'},
   {id: 2, x: -10, z: -3, typ: 'skrzynia', tytul: 'Skrzynia żeglarska', meta: 'Rekwizyt 3D, nie zabytek',
    opis: 'Ktoś zakopał ją tu dawno temu i już nie wrócił. W takich skrzyniach żeglarze wozili cały dobytek: ubrania, listy z domu, kilka monet na czarną godzinę. Co trzymał w niej właściciel, tego się nie dowiesz. Możesz za to zgadywać.',
    hak: 'Pusta. Ktoś ją zakopał i nie wrócił. Kto?',
+   szkic: 'Szkic z natury, plaża po zachodniej stronie', muzyka: null,
    sekret: 'Od spodu wyryta kotwica i dwie litery: J. M. Właściciel chciał, żeby ktoś kiedyś to znalazł.',
    zrodlo: 'Model „Treasure Chest”: Poly Haven, CC0.'},
   {id: 3, x: 4, z: 10, typ: 'muszla', tytul: 'Muszla Lambis', meta: 'Skan 3D muszli ślimaka morskiego',
    opis: 'Kiedyś mieszkał w niej ślimak z ciepłych mórz. Długie, wygięte kolce wyglądają jak palce, dlatego po angielsku mówi się na nią spider conch, muszla pająk. Przyłóż ją do ucha: szumi, choć prawdziwe morze masz kilka kroków dalej.',
    hak: 'Kolce wyglądają jak palce. Kto w niej mieszkał?',
+   szkic: 'Szkic z natury, piasek przy brzegu', muzyka: null,
    sekret: 'Z wnętrza muszli wysypuje się garść piasku. Jest ciemniejszy niż ten na plaży: przypłynął z daleka.',
    zrodlo: 'Model „Lambis Shell”: Poly Haven, CC0.'},
 ];
@@ -799,7 +820,7 @@ function trzymanyKlatka(dt, czas) {
   animPodn = Math.min(1, animPodn + dt / 1.6); const e = 1 - (1 - animPodn) ** 3;
   gracz.pitch = THREE.MathUtils.lerp(trzymany.startPitch, -.06, e);   // widok sam unosi się na wprost, żeby przedmiot nie wchodził w piasek
   camera.rotation.set(gracz.pitch, gracz.yaw, 0); camera.updateMatrixWorld();
-  const f = trzymany, dyst = (f.typ === 'obraz' ? 1.9 : 1.3) * (1 - ogl.zoom), przes = kartaOtwarta ? -.35 * dyst : 0;   // przy otwartym dzienniku przedmiot odsuwa się w lewo
+  const f = trzymany, dyst = (f.typ === 'obraz' ? 1.9 : 1.3) * (1 - ogl.zoom), przes = kartaOtwarta ? -.6 * dyst : 0;   // przy otwartym dzienniku przedmiot stoi na lewej połowie ekranu
   if (ogl.auto && f.typ !== 'obraz') ogl.y += dt * .35;
   const cel = new THREE.Vector3(przes, -.05, -dyst).applyMatrix4(camera.matrixWorld);
   const kolys = ogl.auto ? .05 * Math.sin(czas * .7) : 0;
@@ -835,18 +856,71 @@ function pokazToast(maly, duzy) {
   $('tMaly').textContent = maly; $('tDuzy').textContent = duzy; $('toast').classList.remove('ukryj');
   clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.add('ukryj'), 3200);
 }
+// Szkic przedmiotu: model renderowany osobno z normalnymi jako kolorem, potem w 2D krawędzie (Sobel) jako tusz
+// i kreskowanie po stronie odwróconej od światła. Obraz dostaje zamiast tego odbitkę w sepii.
+function szkicModelu(f) {
+  const N = 384, rt = new THREE.WebGLRenderTarget(N, N), kam = new THREE.PerspectiveCamera(28, 1, .01, 60);
+  const sfera = new THREE.Box3().setFromObject(f.obiekt).getBoundingSphere(new THREE.Sphere());
+  const kier = new THREE.Vector3(.9, .55, 1.3).normalize();
+  kam.position.copy(sfera.center).addScaledVector(kier, sfera.radius / Math.sin(THREE.MathUtils.degToRad(14)) * 1.05); kam.lookAt(sfera.center);
+  const warstwy = []; f.obiekt.traverse(o => { warstwy.push([o, o.layers.mask]); o.layers.set(7); }); kam.layers.set(7);
+  const kolor = renderer.getClearColor(new THREE.Color()), alfa = renderer.getClearAlpha(), tlo = scene.background, mapa = renderer.toneMapping;
+  scene.overrideMaterial = new THREE.MeshNormalMaterial(); scene.background = null; renderer.setClearColor(0xffffff, 1); renderer.toneMapping = THREE.NoToneMapping;
+  renderer.setRenderTarget(rt); renderer.render(scene, kam);
+  const px = new Uint8Array(N * N * 4); renderer.readRenderTargetPixels(rt, 0, 0, N, N, px);
+  renderer.setRenderTarget(null); scene.overrideMaterial = null; scene.background = tlo; renderer.setClearColor(kolor, alfa); renderer.toneMapping = mapa;
+  warstwy.forEach(([o, m]) => { o.layers.mask = m; }); rt.dispose();
+  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), out = g.createImageData(N, N);
+  const P = (x, y) => ((N - 1 - y) * N + x) * 4;                       // readPixels liczy od dołu
+  for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
+    let gx = 0, gy = 0;
+    for (let k = 0; k < 3; k++) {
+      const v = (dx, dy) => px[P(x + dx, y + dy) + k];
+      gx += -v(-1, -1) - 2 * v(-1, 0) - v(-1, 1) + v(1, -1) + 2 * v(1, 0) + v(1, 1);
+      gy += -v(-1, -1) - 2 * v(0, -1) - v(1, -1) + v(-1, 1) + 2 * v(0, 1) + v(1, 1);
+    }
+    const i = P(x, y), tloPx = px[i] > 250 && px[i + 1] > 250 && px[i + 2] > 250;
+    let a = Math.min(1, Math.hypot(gx, gy) / 900);
+    if (!tloPx) { const ny = px[i + 1] / 255; if (ny < .42 && (x + y) % 5 === 0) a = Math.max(a, .45); if (ny < .3 && (x - y + 999) % 5 === 0) a = Math.max(a, .4); }
+    const o = (y * N + x) * 4; out.data[o] = 43; out.data[o + 1] = 29; out.data[o + 2] = 14; out.data[o + 3] = Math.round(255 * Math.pow(a, .8) * (.75 + .25 * Math.random()));
+  }
+  g.putImageData(out, 0, 0); return c.toDataURL();
+}
+function dzwiekKartki() {
+  if (!audio) return;
+  const ac = audio.ac, t = ac.currentTime;
+  [0, .09, .2, .34].forEach((od, i) => {
+    const src = ac.createBufferSource(); src.buffer = audio.krokBuf;
+    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2200 + Math.random() * 2200; f.Q.value = .8;
+    const gg = ac.createGain(), dl = .07 + Math.random() * .08, v = i === 3 ? .1 : .2;
+    gg.gain.setValueAtTime(0, t + od); gg.gain.linearRampToValueAtTime(v, t + od + .01); gg.gain.exponentialRampToValueAtTime(.001, t + od + dl);
+    src.connect(f).connect(gg).connect(audio.ui); src.start(t + od, Math.random(), dl + .05);
+  });
+}
+let muzykaWpisu = null;
+function grajMuzykeWpisu(f) {
+  if (!f.muzyka) return;                                               // hak: plik w assets/wyspa/muzyka/, opisany w BACKLOG
+  muzykaWpisu = new Audio(A + 'muzyka/' + f.muzyka); muzykaWpisu.volume = dzwiekWl ? .45 : 0; muzykaWpisu.play().catch(() => {});
+}
+function zatrzymajMuzykeWpisu() {
+  const m = muzykaWpisu; if (!m) return; muzykaWpisu = null;
+  const krok = setInterval(() => { m.volume = Math.max(0, m.volume - .05); if (m.volume <= 0) { clearInterval(krok); m.pause(); } }, 60);
+}
 function wypelnijDziennik(f) {
   $('dNaglowek').textContent = `Dziennik odkryć · wpis ${f.id}`;
+  if (f.typ === 'obraz') { $('dSzkic').src = A + 'obrazy/dziewiata_fala.jpg'; $('dSzkic').className = 'obraz'; }
+  else { if (!f.szkicUrl) { try { f.szkicUrl = szkicModelu(f); } catch (e) { dbg('blad', 'szkic', e); } } $('dSzkic').src = f.szkicUrl || ''; $('dSzkic').className = ''; }
+  $('dPodpisSzkicu').textContent = f.szkic || '';
   $('dTytul').textContent = f.tytul; $('dMeta').textContent = f.meta; $('dOpis').textContent = f.opis; $('dZrodlo').textContent = f.zrodlo;
   $('dDopisek').textContent = f.sekret; $('dDopisek').classList.toggle('brak', !f.sekretZnany); $('dZacheta').classList.toggle('brak', !!f.sekretZnany);
 }
 function otworzDziennik() {
   const f = trzymany; if (!f || kartaOtwarta || animPodn < .6) return;
-  kartaOtwarta = true; wypelnijDziennik(f); $('dziennik').classList.remove('ukryj');
+  kartaOtwarta = true; wypelnijDziennik(f); $('dziennik').classList.remove('ukryj'); dzwiekKartki(); grajMuzykeWpisu(f);
   if (!f.przeczytany) { f.przeczytany = true; marker(40 + f.id, 'LABEL_' + f.id); }
   dbg('znal', 'dziennik', f.tytul); $('bOdloz').focus();
 }
-function zamknijDziennik() { kartaOtwarta = false; $('dziennik').classList.add('ukryj'); if (tryb === 'gra' && !trzymany) $('celownik').classList.remove('brak'); }
+function zamknijDziennik() { if (kartaOtwarta) dzwiekKartki(); zatrzymajMuzykeWpisu(); kartaOtwarta = false; $('dziennik').classList.add('ukryj'); if (tryb === 'gra' && !trzymany) $('celownik').classList.remove('brak'); }
 // Sekret (jak ukryte szczegóły przy oglądaniu przedmiotów w grach przygodowych): widać go dopiero po obróceniu przedmiotu.
 function znajdzSekret(f) {
   f.sekretZnany = true; marker(70 + f.id, 'SECRET_' + f.id); dbg('znal', 'sekret', f.tytul);
