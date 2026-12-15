@@ -105,7 +105,28 @@ button.main{background:var(--acc);border-color:var(--acc);color:#2a1d00;font-wei
 <script>
 {
 // =================== Konfiguracja ===================
-const SPEED = location.hash === '#test' ? 10 : 1;      // #test: oś czasu 10x szybciej
+const FLAGI = location.hash.slice(1).split('-');           // #test, #debug albo #debug-test
+const SPEED = FLAGI.includes('test') ? 10 : 1;              // test: oś czasu 10x szybciej
+const DEBUG = FLAGI.includes('debug');
+
+// =================== Debug: log w konsoli, wewnętrzne sprawdzenia, nakładka ===================
+const T0 = performance.now(), bledyCheck = [];
+const KOLOR_KAT = {stan: '#e9b44c', etap: '#7fd1ff', kop: '#d9b77a', znal: '#9be37f', zasoby: '#c9a0ff', audio: '#ff9fb2', wejscie: '#aaaaaa', marker: '#ffffff', check: '#ff6b6b', blad: '#ff3b3b'};
+function dbg(kat, ...dane) {
+  if (!DEBUG) return;
+  const t = ((performance.now() - T0) / 1000).toFixed(2).padStart(7);
+  console.log(`%c${t}s %c[${kat}]`, 'color:#888', `color:${KOLOR_KAT[kat] || '#ccc'};font-weight:bold`, ...dane);
+}
+function sprawdz(ok, opis, dane) {
+  if (!DEBUG || ok) return true;
+  if (!bledyCheck.includes(opis)) { bledyCheck.push(opis); console.error('[CHECK FAIL]', opis, dane ?? ''); }
+  return false;
+}
+if (DEBUG) {
+  addEventListener('error', e => dbg('blad', e.message, `${e.filename}:${e.lineno}`));
+  addEventListener('unhandledrejection', e => dbg('blad', 'Promise:', e.reason));
+  console.log('%cWyspa odkryć: tryb debug. W konsoli: gra.stan(), gra.odkop(1), gra.skocz("refleksja"), gra.tp(x, z), gra.markery()', 'background:#1d2626;color:#ffc857;padding:4px 8px');
+}
 const A = '../assets/wyspa/';
 const R_WYSPY = 28, OCZY = 1.6, ZASIEG_KOPANIA = 3.6;
 const T_INTRO = 25, T_LIMIT_CWICZENIA = 235, T_REFLEKSJA = 30, T_OUTRO = 20;
@@ -288,6 +309,7 @@ async function zbudujModel(f) {
     console.warn('Brak modelu, zastępczy sześcian:', f.typ, e);
     m = new THREE.Mesh(new THREE.BoxGeometry(.8, .5, .6), new THREE.MeshStandardMaterial({color: 0xb08040}));
   }
+  dbg('zasoby', 'model gotowy:', f.typ);
   m.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
   const opak = new THREE.Group(); opak.add(m);
   const b = new THREE.Box3().setFromObject(m), c = b.getCenter(new THREE.Vector3()); m.position.sub(c);   // środek w (0,0,0)
@@ -391,6 +413,7 @@ function szum(ac, sek, brazowy) {
   return buf;
 }
 function startDzwiek() {
+  dbg('audio', audio ? 'wznowienie' : 'start Web Audio');
   try {
     if (!audio) {
       const ac = new (window.AudioContext || window.webkitAudioContext)(), master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
@@ -424,6 +447,8 @@ function dzwiekKlatka(czas, kopie) {
 const lista = document.getElementById('lista'), dziennik = [];
 let started = null;
 function marker(code, name) {
+  sprawdz(started !== null || [2, 3, 4, 5].includes(code) || code === 1, `marker ${code} ${name} poza sesją`);
+  dbg('marker', code, name, 'tryb=' + tryb, 'etap=' + etap);
   const teraz = performance.now() / 1000, rel = started !== null ? ((teraz - started) * SPEED).toFixed(1) : '';
   dziennik.push({t: teraz.toFixed(3), rel, code, name});
   console.log('MARKER', teraz.toFixed(3), 'OFF', code, name, rel ? `(t+${rel} s)` : '');
@@ -438,7 +463,7 @@ const klawisze = new Set();
 let zablokowany = false;
 const $ = id => document.getElementById(id);
 renderer.domElement.addEventListener('click', () => { if (tryb === 'gra' && !renderer.xr.isPresenting && !zablokowany && !kartaOtwarta && !trzymany) renderer.domElement.requestPointerLock?.(); });
-document.addEventListener('pointerlockchange', () => { zablokowany = document.pointerLockElement === renderer.domElement; });
+document.addEventListener('pointerlockchange', () => { zablokowany = document.pointerLockElement === renderer.domElement; dbg('wejscie', 'kursor przechwycony:', zablokowany); });
 let przeciag = null;
 renderer.domElement.addEventListener('pointerdown', e => { if (e.button === 0) mysz = true; if (!zablokowany) przeciag = [e.clientX, e.clientY]; });
 addEventListener('pointerup', () => { mysz = false; przeciag = null; });
@@ -489,7 +514,7 @@ function kop(cel, dt) {
     p.needsUpdate = true; g.computeVertexNormals();
     const kier = new THREE.Vector3(pkt.x - camera.position.x, 0, pkt.z - camera.position.z).normalize().negate().applyAxisAngle(new THREE.Vector3(0, 1, 0), (Math.random() - .5) * 1.4);
     sypnij(pkt, Math.min(8, 2 + Math.round(zmiana * 40)), kier);
-    if (f.stan === 'zakopany') { f.stan = 'odkopywany'; marker(20 + f.id, 'DIG_' + f.id); }
+    if (f.stan === 'zakopany') { f.stan = 'odkopywany'; marker(20 + f.id, 'DIG_' + f.id); dbg('kop', 'start kopania', f.tytul); }
   }
   // Postęp: ile punktów na wierzchu przedmiotu nie jest już przykryte piaskiem
   let wolne = 0; for (const [x, y, z] of f.probki) if (wysKopca(f.kopiec, f, x, z) < y + .015) wolne++;
@@ -498,6 +523,8 @@ function kop(cel, dt) {
 }
 let trzymany = null, animPodn = 0;
 function podnies(f) {
+  dbg('znal', 'podniesiono', f.tytul, 'postęp', f.postep.toFixed(2));
+  sprawdz(f.postep >= .7, 'podniesienie przed odkopaniem', f.postep);
   f.stan = 'podniesiony'; f.blysk.visible = false; trzymany = f; animPodn = 0;
   f.startPoz = f.obiekt.position.clone(); f.startQ = f.obiekt.quaternion.clone();
   marker(30 + f.id, 'FOUND_' + f.id);
@@ -516,6 +543,8 @@ function trzymanyKlatka(dt, czas) {
 }
 let odkladane = [];
 function odloz() {
+  dbg('znal', 'odkładam', trzymany?.tytul);
+  sprawdz(!!trzymany, 'odloz() bez trzymanego przedmiotu');
   const f = trzymany; if (!f) return; trzymany = null; zamknijKarte();
   const i = ZNALEZISKA.filter(z => z.stan === 'odlozony').length, [x, z] = PLAZA[i];
   f.stan = 'odlozony'; marker(50 + f.id, 'PLACED_' + f.id);
@@ -531,6 +560,7 @@ function odkladaneKlatka(dt) {
 // =================== Karta z opisem ===================
 let kartaOtwarta = false;
 function otworzKarte(f) {
+  dbg('znal', 'karta', f.tytul, trzymany === f ? '' : '(pominięta: przedmiot już odłożony)');
   if (trzymany !== f) return;
   kartaOtwarta = true; $('kartaPytanie').classList.remove('brak'); $('kartaOpis').classList.add('brak');
   $('kTytul').textContent = f.tytul; $('kMeta').textContent = f.meta; $('kOpis').textContent = f.opis; $('kZrodlo').textContent = f.zrodlo;
@@ -618,6 +648,7 @@ function kameraMenu(czas) {
 // =================== Klawiatura ===================
 addEventListener('keydown', e => {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (!e.repeat) dbg('wejscie', 'klawisz', k, 'tryb=' + tryb);
   if ('wasd'.includes(k) && k.length === 1) klawisze.add(k);
   if (e.repeat) return;
   if (k === 'Enter' && tryb === 'menu') rozpocznij();
@@ -639,10 +670,71 @@ $('bKopiuj').onclick = async () => {
   setTimeout(() => $('bKopiuj').textContent = 'Kopiuj dziennik', 1800);
 };
 
+// =================== Debug: sprawdzenia co klatkę, migawka co 5 s, nakładka ===================
+let dbgAcc = 0, dbgSnap = 0, dbgKlatki = 0, fps = 0, dbgPanel = null, poprzEtap = null;
+function debugKlatka(dt) {
+  dbgKlatki++; dbgAcc += dt; dbgSnap += dt;
+  if (etap !== poprzEtap) { dbg('etap', `${poprzEtap} → ${etap}`, 'tryb=' + tryb, 't=' + czasSesji().toFixed(1)); poprzEtap = etap; }
+  if (dbgAcc < .5) return;
+  fps = Math.round(dbgKlatki / dbgAcc); dbgKlatki = 0; dbgAcc = 0;
+  const p = camera.position;
+  sprawdz([p.x, p.y, p.z].every(Number.isFinite), 'kamera ma NaN w pozycji', p.toArray());
+  sprawdz((started !== null) === ['gra', 'przelot'].includes(tryb), 'sesja i tryb się rozjechały', {started, tryb});
+  sprawdz(tryb !== 'gra' || Math.hypot(gracz.x, gracz.z) <= R_WYSPY, 'gracz poza wyspą', [gracz.x, gracz.z]);
+  sprawdz(!trzymany || kartaOtwarta || animPodn < 1, 'trzymany przedmiot bez karty', trzymany?.tytul);
+  sprawdz(!(trzymany && zablokowany), 'kursor przechwycony podczas trzymania');
+  sprawdz(fps > 20 || tryb === 'menu', 'niski FPS', fps);
+  for (const f of ZNALEZISKA) if (f.kopiec) {
+    sprawdz(f.postep >= 0 && f.postep <= 1, `postęp poza zakresem: ${f.tytul}`, f.postep);
+    const y = f.kopiec.mesh.geometry.attributes.position;
+    let ok = true; for (let i = 0; i < y.count; i += 97) if (y.getY(i) < f.kopiec.dno[i] - 1e-3) ok = false;
+    sprawdz(ok, `kopiec przebił dno: ${f.tytul}`);
+  }
+  if (!dbgPanel) {
+    dbgPanel = document.createElement('pre');
+    dbgPanel.style.cssText = 'position:fixed;right:12px;top:12px;margin:0;padding:8px 10px;background:rgba(0,0,0,.72);color:#d8f3dc;font:12px/1.4 ui-monospace,monospace;border-radius:8px;pointer-events:none;z-index:9;max-width:46vw;white-space:pre-wrap';
+    document.body.append(dbgPanel);
+  }
+  const cel = tryb === 'gra' ? celujKopiec() : null;
+  dbgPanel.textContent = [
+    `FPS ${fps}   tryb ${tryb}   etap ${etap}`,
+    `t ${czasSesji().toFixed(1)} s   SPEED ${SPEED}x`,
+    `gracz x ${gracz.x.toFixed(1)} z ${gracz.z.toFixed(1)}   yaw ${gracz.yaw.toFixed(2)}`,
+    `cel ${cel ? cel.f.tytul + ' ' + Math.round(cel.f.postep * 100) + '%' : '-'}   mysz ${mysz}   kursor ${zablokowany}`,
+    ...ZNALEZISKA.map(f => `#${f.id} ${f.stan ?? 'ładuje'} ${f.postep !== undefined ? Math.round(f.postep * 100) + '%' : ''}`),
+    `checki: ${bledyCheck.length ? 'BŁĘDY ' + bledyCheck.length + ' (konsola)' : 'OK'}`,
+  ].join('\n');
+  if (dbgSnap >= 5) { dbgSnap = 0; dbg('stan', 'migawka'); console.table(ZNALEZISKA.map(f => ({id: f.id, tytul: f.tytul, stan: f.stan, postep: +(f.postep ?? 0).toFixed(2)}))); }
+}
+window.gra = {
+  stan: () => ({tryb, etap, t: +czasSesji().toFixed(1), gracz: {...gracz}, trzymany: trzymany?.tytul ?? null, karta: kartaOtwarta, bledyCheck: [...bledyCheck], fps}),
+  znaleziska: ZNALEZISKA,
+  markery: () => console.table(dziennik),
+  tp: (x, z) => { gracz.x = x; gracz.z = z; dbg('stan', 'teleport', x, z); },
+  odkop: id => {
+    const f = ZNALEZISKA.find(z => z.id === id); if (!f) return 'brak id';
+    const p = f.kopiec.mesh.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, f.kopiec.dno[i]);
+    p.needsUpdate = true; f.kopiec.mesh.geometry.computeVertexNormals(); f.postep = 1; if (f.stan === 'zakopany') f.stan = 'odkopywany';
+    gracz.x = f.x; gracz.z = f.z + 2.2; gracz.yaw = 0; gracz.pitch = -.6;
+    dbg('kop', 'odkopano z konsoli', f.tytul); return f.tytul;
+  },
+  skocz: e => { const m = {cwiczenie: doCwiczenia, refleksja: doRefleksji, outro: doOutro, koniec: koniecSesji}; if (!m[e]) return 'cwiczenie | refleksja | outro | koniec'; m[e](); return e; },
+};
+
 // =================== Pętla ===================
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 const zegar = new THREE.Clock();
-gotowe.then(() => { $('zaslona').style.opacity = 0; console.log('Wyspa gotowa'); });
+gotowe.then(() => {
+  $('zaslona').style.opacity = 0;
+  dbg('zasoby', `wszystko wczytane w ${((performance.now() - T0) / 1000).toFixed(1)} s`, 'palm:', palmy.length);
+  for (const f of ZNALEZISKA) {
+    sprawdz(f.probki.length >= 10, `za mało punktów powierzchni: ${f.tytul}`, f.probki.length);
+    sprawdz(f.kopiec.start.every((v, i) => v >= f.kopiec.dno[i] - 1e-3), `kopiec poniżej dna na starcie: ${f.tytul}`);
+    const zakryte = f.probki.filter(([x, y, z]) => wysKopca(f.kopiec, f, x, z) >= y).length;
+    dbg('zasoby', f.tytul, `punkty: ${f.probki.length}, zakryte piaskiem: ${zakryte}`);
+    sprawdz(zakryte > f.probki.length * .3, `przedmiot prawie nie jest zakopany: ${f.tytul}`, zakryte);
+  }
+}).catch(e => dbg('blad', 'wczytywanie', e));
 setTimeout(() => { $('zaslona').style.opacity = 0; }, 8000);   // gdyby któryś model się nie wczytał
 renderer.setAnimationLoop(() => {
   const dt = Math.min(zegar.getDelta(), .1), czas = zegar.elapsedTime;
@@ -669,6 +761,7 @@ renderer.setAnimationLoop(() => {
   }
   trzymanyKlatka(dt, czas); odkladaneKlatka(dt); czastki(dt);
   dzwiekKlatka(czas, kopie);
+  if (DEBUG) debugKlatka(dt);
   renderer.render(scene, camera);
 });
 }
