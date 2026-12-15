@@ -75,14 +75,14 @@ button.main{background:var(--acc);border-color:var(--acc);color:#2a1d00;font-wei
   <div id="kartaPytanie">
     <h3>Zanim przeczytasz podpis</h3>
     <p>Przyjrzyj się przez chwilę. Co zauważasz najpierw? Kolor, kształt, jakiś drobny szczegół?</p>
-    <button class="main" id="bPodpis">Pokaż podpis</button>
+    <button class="main" id="bPodpis">Pokaż podpis (F)</button>
   </div>
   <div id="kartaOpis" class="brak">
     <h3 id="kTytul"></h3>
     <p class="meta" id="kMeta"></p>
     <p id="kOpis"></p>
     <p class="zrodlo" id="kZrodlo"></p>
-    <button class="main" id="bOdloz">Odłóż na plażę</button>
+    <button class="main" id="bOdloz">Odłóż na plażę (F)</button>
   </div>
 </aside>
 
@@ -437,7 +437,7 @@ const gracz = {x: START.x, z: START.z, yaw: START.yaw, pitch: 0};
 const klawisze = new Set();
 let zablokowany = false;
 const $ = id => document.getElementById(id);
-renderer.domElement.addEventListener('click', () => { if (tryb === 'gra' && !renderer.xr.isPresenting && !zablokowany && !kartaOtwarta) renderer.domElement.requestPointerLock?.(); });
+renderer.domElement.addEventListener('click', () => { if (tryb === 'gra' && !renderer.xr.isPresenting && !zablokowany && !kartaOtwarta && !trzymany) renderer.domElement.requestPointerLock?.(); });
 document.addEventListener('pointerlockchange', () => { zablokowany = document.pointerLockElement === renderer.domElement; });
 let przeciag = null;
 renderer.domElement.addEventListener('pointerdown', e => { if (e.button === 0) mysz = true; if (!zablokowany) przeciag = [e.clientX, e.clientY]; });
@@ -535,9 +535,11 @@ function otworzKarte(f) {
   kartaOtwarta = true; $('kartaPytanie').classList.remove('brak'); $('kartaOpis').classList.add('brak');
   $('kTytul').textContent = f.tytul; $('kMeta').textContent = f.meta; $('kOpis').textContent = f.opis; $('kZrodlo').textContent = f.zrodlo;
   $('karta').classList.remove('ukryj'); $('celownik').classList.add('brak');
+  document.exitPointerLock?.(); $('bPodpis').focus();
 }
 function zamknijKarte() { kartaOtwarta = false; $('karta').classList.add('ukryj'); if (tryb === 'gra') $('celownik').classList.remove('brak'); }
-$('bPodpis').onclick = () => { $('kartaPytanie').classList.add('brak'); $('kartaOpis').classList.remove('brak'); if (trzymany) marker(40 + trzymany.id, 'LABEL_' + trzymany.id); };
+function pokazPodpis() { $('kartaPytanie').classList.add('brak'); $('kartaOpis').classList.remove('brak'); if (trzymany) marker(40 + trzymany.id, 'LABEL_' + trzymany.id); $('bOdloz').focus(); }
+$('bPodpis').onclick = pokazPodpis;
 $('bOdloz').onclick = odloz;
 
 // =================== Przebieg: menu → przelot → wprowadzenie → ćwiczenie → refleksja → koniec ===================
@@ -624,6 +626,7 @@ addEventListener('keydown', e => {
   else if (k === 'e') { if (trzymany && kartaOtwarta) return; koniecSesji(); }
   else if (k === 'r') reset();
   else if (k === 'm') przelaczDzwiek();
+  else if (k === 'f' && kartaOtwarta) { if (!$('kartaOpis').classList.contains('brak')) odloz(); else pokazPodpis(); }
   else if (k === 'f') { const c = celujKopiec(); if (c && c.f.postep >= .7 && c.f.stan !== 'podniesiony') podnies(c.f); }
 });
 addEventListener('keyup', e => klawisze.delete(e.key.toLowerCase()));
