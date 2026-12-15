@@ -30,8 +30,8 @@ button.main{background:var(--acc);border-color:var(--acc);color:#2a1d00;font-wei
 .ukryj{opacity:0;pointer-events:none}
 .brak{display:none!important}
 #celownik{position:fixed;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 2px rgba(0,0,0,.25);pointer-events:none}
-#napis{position:fixed;left:50%;top:9vh;transform:translateX(-50%);width:min(680px,92vw);text-align:center;font-size:clamp(18px,2.4vw,24px);font-weight:600;line-height:1.35;text-shadow:0 2px 12px rgba(0,0,0,.6);white-space:pre-line;pointer-events:none;transition:opacity 1.5s}
-#podpowiedz{position:fixed;left:50%;bottom:9vh;transform:translateX(-50%);background:var(--glass);padding:8px 16px;border-radius:999px;font-size:15px;pointer-events:none;transition:opacity .4s}
+#pomoc{position:fixed;left:16px;top:16px;max-width:min(360px,calc(100vw - 32px));background:rgba(0,0,0,.78);color:#fff;padding:11px 14px;border-radius:3px;font-size:15px;line-height:1.45;white-space:pre-line;pointer-events:none;transition:opacity .25s;z-index:5}
+#pomoc kbd{display:inline-block;min-width:1.6em;padding:0 5px;margin:0 1px;border-radius:3px;background:#fff;color:#000;font:700 13px/1.5 Figtree,system-ui,sans-serif;text-align:center}
 #karta{position:fixed;right:20px;top:50%;transform:translateY(-50%);width:min(380px,calc(100vw - 40px));background:rgba(250,244,230,.96);color:#1d2626;border-radius:14px;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.35);transition:opacity .6s}
 #karta h3{font-family:Fraunces,Georgia,serif;font-size:26px;line-height:1.1;margin:0 0 4px}
 #karta .meta{color:#5b6563;margin:0 0 12px;font-size:15px}
@@ -39,7 +39,7 @@ button.main{background:var(--acc);border-color:var(--acc);color:#2a1d00;font-wei
 #karta .zrodlo{font-size:13px;color:#5b6563}
 #karta button{border-color:#1d2626;color:#1d2626;background:transparent}
 #karta button.main{background:#1d2626;color:#fbf7ee;font-size:16px;padding:10px 22px}
-#hud{position:fixed;left:12px;top:12px;background:var(--glass);border-radius:10px;padding:8px 12px;font-size:14px;color:var(--dim)}
+#hud{position:fixed;right:12px;top:12px;background:var(--glass);border-radius:10px;padding:8px 12px;font-size:14px;color:var(--dim)}
 #hud b{color:var(--acc)}
 #panel{position:fixed;left:12px;bottom:12px;width:min(340px,calc(100vw - 24px));background:var(--glass);border-radius:10px;padding:10px 12px;font-size:13px}
 #panel summary{cursor:pointer;font-weight:600;min-height:28px}
@@ -48,14 +48,13 @@ button.main{background:var(--acc);border-color:var(--acc);color:#2a1d00;font-wei
 #lista{max-height:24vh;overflow:auto;font-variant-numeric:tabular-nums}
 #lista div{display:grid;grid-template-columns:4.5em 2em 1fr;gap:6px;border-bottom:1px solid rgba(255,255,255,.08)}
 #zaslona{position:fixed;inset:0;background:#06161c;pointer-events:none;opacity:1;transition:opacity 1.4s}
-@media (prefers-reduced-motion:reduce){.warstwa,#napis,#zaslona,#karta{transition:none}}
+@media (prefers-reduced-motion:reduce){.warstwa,#pomoc,#zaslona,#karta{transition:none}}
 </style>
 </head>
 <body>
 <div id="zaslona"></div>
 <div id="celownik" class="brak"></div>
-<div id="napis" class="ukryj"></div>
-<div id="podpowiedz" class="ukryj"></div>
+<div id="pomoc" class="ukryj" role="status" aria-live="polite"></div>
 <div id="hud" class="brak"></div>
 
 <section id="menu" class="warstwa">
@@ -73,8 +72,8 @@ button.main{background:var(--acc);border-color:var(--acc);color:#2a1d00;font-wei
 
 <aside id="karta" class="ukryj" aria-live="polite">
   <div id="kartaPytanie">
-    <h3>Zanim przeczytasz podpis</h3>
-    <p>Przyjrzyj się przez chwilę. Co zauważasz najpierw? Kolor, kształt, jakiś drobny szczegół?</p>
+    <h3>Najpierw tylko patrz</h3>
+    <p>Co przyciąga wzrok jako pierwsze: kolor, kształt, jakiś drobiazg?</p>
     <button class="main" id="bPodpis">Pokaż podpis (F)</button>
   </div>
   <div id="kartaOpis" class="brak">
@@ -134,13 +133,13 @@ const T_INTRO = 25, T_LIMIT_CWICZENIA = 235, T_REFLEKSJA = 30, T_OUTRO = 20;
 // Znaleziska: pozycja, model, opis do karty. Kody markerów: 20+n kopanie, 30+n podniesienie, 40+n podpis, 50+n odłożenie.
 const ZNALEZISKA = [
   {id: 1, x: 7, z: -9, typ: 'obraz', tytul: 'Dziewiąta fala', meta: 'Iwan Ajwazowski, 1850, olej na płótnie',
-   opis: 'Rozbitkowie na maszcie po nocnej burzy. Nad nimi wschodzi słońce, a fale wciąż są ogromne. Obraz wisi w Muzeum Rosyjskim w Petersburgu.',
+   opis: 'Burza trwała całą noc. Ze statku został złamany maszt i kilku ludzi, którzy kurczowo się go trzymają. Za nimi rośnie fala. Żeglarze wierzyli, że dziewiąta z kolei jest najgroźniejsza. Ale spójrz wyżej: słońce przebija się przez chmury i zalewa wodę złotem. Może tym razem się uda. Oryginał wisi w Muzeum Rosyjskim w Petersburgu.',
    zrodlo: 'Reprodukcja: Wikimedia Commons (Google Art Project), domena publiczna. Rama: Poly Haven, CC0.'},
   {id: 2, x: -10, z: -3, typ: 'skrzynia', tytul: 'Skrzynia żeglarska', meta: 'Rekwizyt 3D, nie zabytek',
-   opis: 'Drewniana skrzynia okuta żelazem, w takich przewożono dobytek na statkach. Tu pełni rolę skrzyni skarbów.',
+   opis: 'Ktoś zakopał ją tu dawno temu i już nie wrócił. W takich skrzyniach żeglarze wozili cały dobytek: ubrania, listy z domu, kilka monet na czarną godzinę. Co trzymał w niej właściciel, tego się nie dowiesz. Możesz za to zgadywać.',
    zrodlo: 'Model „Treasure Chest”: Poly Haven, CC0.'},
   {id: 3, x: 4, z: 10, typ: 'muszla', tytul: 'Muszla Lambis', meta: 'Skan 3D muszli ślimaka morskiego',
-   opis: 'Lambis to ślimaki z ciepłych mórz. Ich muszle mają długie, wygięte kolce przypominające palce.',
+   opis: 'Kiedyś mieszkał w niej ślimak z ciepłych mórz. Długie, wygięte kolce wyglądają jak palce, dlatego po angielsku mówi się na nią spider conch, muszla pająk. Przyłóż ją do ucha: szumi, choć prawdziwe morze masz kilka kroków dalej.',
    zrodlo: 'Model „Lambis Shell”: Poly Haven, CC0.'},
 ];
 const PLAZA = [[-2.2, 3.2], [0, 2.6], [2.2, 3.2]];    // miejsca, gdzie lądują odkopane rzeczy (obok startu)
@@ -428,12 +427,13 @@ function startDzwiek() {
       const kop = ac.createBiquadFilter(); kop.type = 'bandpass'; kop.frequency.value = 2400; kop.Q.value = 1.2;
       const kopG = ac.createGain(); kopG.gain.value = 0; kop.connect(kopG).connect(master);
       const kopSrc = ac.createBufferSource(); kopSrc.buffer = szum(ac, 2, false); kopSrc.loop = true; kopSrc.connect(kop); kopSrc.start();
-      audio = {ac, master, faleG, lp, wiatrG, kopG, krokBuf: szum(ac, 2, false)};
+      const ui = ac.createGain(); ui.gain.value = 0; ui.connect(ac.destination);
+      audio = {ac, master, ui, faleG, lp, wiatrG, kopG, krokBuf: szum(ac, 2, false)};
     }
     audio.ac.resume(); glosnosc();
   } catch (e) { console.warn('Dźwięk niedostępny', e); }
 }
-function glosnosc() { if (!audio) return; const g = audio.master.gain, t = audio.ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(dzwiekWl ? .5 : 0, t + 2.5); }
+function glosnosc() { if (!audio) return; const g = audio.master.gain, t = audio.ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(dzwiekWl ? .5 : 0, t + 2.5); audio.ui.gain.setValueAtTime(dzwiekWl ? .7 : 0, t); }
 function dzwiekKlatka(czas, kopie) {
   if (!audio) return;
   const t = audio.ac.currentTime, fala = .5 + .5 * Math.sin(czas * .78);              // fala co około 8 s
@@ -441,6 +441,31 @@ function dzwiekKlatka(czas, kopie) {
   audio.lp.frequency.setTargetAtTime(500 + 900 * fala ** 2, t, .3);
   audio.wiatrG.gain.setTargetAtTime(.02 + .03 * (.5 + .5 * Math.sin(czas * .21)), t, .5);
   audio.kopG.gain.setTargetAtTime(kopie ? .25 : 0, t, .04);
+}
+
+// Sygnał nowej podpowiedzi: dwa krótkie, miękkie tony w górę (własny, generowany).
+function dzwiekPomocy() {
+  if (!audio) return;
+  const ac = audio.ac, t = ac.currentTime;
+  [[740, 0], [1110, .07]].forEach(([hz, od]) => {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = hz;
+    g.gain.setValueAtTime(0, t + od); g.gain.linearRampToValueAtTime(.16, t + od + .008); g.gain.exponentialRampToValueAtTime(.001, t + od + .16);
+    o.connect(g).connect(audio.ui); o.start(t + od); o.stop(t + od + .2);
+  });
+}
+// Cięcie kamery: szybki świst szumu w dół i głuche uderzenie pod spodem.
+function dzwiekCiecia() {
+  if (!audio) return;
+  const ac = audio.ac, t = ac.currentTime;
+  const src = ac.createBufferSource(); src.buffer = audio.krokBuf;
+  const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4;
+  f.frequency.setValueAtTime(3200, t); f.frequency.exponentialRampToValueAtTime(350, t + .3);
+  const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t + .03); g.gain.exponentialRampToValueAtTime(.001, t + .32);
+  src.connect(f).connect(g).connect(audio.ui); src.start(t, Math.random(), .4);
+  const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sine';
+  o.frequency.setValueAtTime(110, t + .02); o.frequency.exponentialRampToValueAtTime(45, t + .25);
+  og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(.45, t + .03); og.gain.exponentialRampToValueAtTime(.001, t + .3);
+  o.connect(og).connect(audio.ui); o.start(t); o.stop(t + .35);
 }
 
 // Krok po piasku: krótki szum w dwóch warstwach (głuche stąpnięcie + chrzęst ziaren).
@@ -629,6 +654,8 @@ function odloz() {
   f.stan = 'odlozony'; marker(50 + f.id, 'PLACED_' + f.id);
   const y = wysokoscBazowa(x, z) + (f.typ === 'obraz' ? .8 : .35);
   odkladane.push({f, od: f.obiekt.position.clone(), odQ: f.obiekt.quaternion.clone(), do: new THREE.Vector3(x, y, z), doQ: new THREE.Quaternion().setFromEuler(new THREE.Euler(f.typ === 'obraz' ? -.12 : 0, Math.atan2(START.x - x, START.z + 3 - z), 0)), t: 0});
+  const zostalo = ZNALEZISKA.filter(z => z.stan !== 'odlozony').length;
+  if (zostalo) wskaz({tekst: zostalo === 1 ? 'Zostało jeszcze jedno znalezisko. Szukaj błysku.' : `Zostały jeszcze ${zostalo} znaleziska. Szukaj błysków.`, sek: 6});
   if (ZNALEZISKA.every(z => z.stan === 'odlozony')) setTimeout(() => { if (etap === 'cwiczenie') doRefleksji(); }, 2500);
 }
 function odkladaneKlatka(dt) {
@@ -653,28 +680,65 @@ $('bOdloz').onclick = odloz;
 
 // =================== Przebieg: menu → przelot → wprowadzenie → ćwiczenie → refleksja → koniec ===================
 let tryb = 'menu', etap = null, tEtapu = 0, przelot = null;
-const napis = $('napis'), podp = $('podpowiedz');
-function pokazNapis(t) { if (napis.textContent !== t) { napis.classList.add('ukryj'); setTimeout(() => { napis.textContent = t; napis.classList.toggle('ukryj', !t); }, t && napis.textContent ? 900 : 0); } }
-function ustawPodp(t) { podp.textContent = t || ''; podp.classList.toggle('ukryj', !t); }
+// Okno podpowiedzi. [X] w tekście rysuje się jako klawisz. Sygnał gra tylko przy zmianie rodzaju podpowiedzi
+// (klucz), więc licznik „Kopiesz… 40%” nie piszczy co klatkę.
+const pomocEl = $('pomoc');
+let pomocKlucz = null, kolejka = [], wskazowka = null;
+const escHtml = t => t.replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'})[c]);
+function pomoc(tekst, klucz = tekst) {
+  if (!tekst) { if (pomocKlucz !== null) { pomocEl.classList.add('ukryj'); pomocKlucz = null; } return; }
+  const html = escHtml(tekst).replace(/\[([^\]]+)\]/g, '<kbd>$1</kbd>');
+  if (pomocEl.innerHTML !== html) pomocEl.innerHTML = html;
+  if (klucz !== pomocKlucz) { pomocKlucz = klucz; dzwiekPomocy(); dbg('etap', 'podpowiedź', klucz); }
+  pomocEl.classList.remove('ukryj');
+}
+// Wskazówki czasowe: pokazują się po kolei, każda przez `sek` sekund (czas rzeczywisty).
+function wskaz(...lista) { kolejka.push(...lista); }
+function wyczyscWskazowki() { kolejka = []; wskazowka = null; }
+function biezacaWskazowka(teraz) {
+  if (wskazowka && teraz >= wskazowka.do && !(wskazowka.az && !wskazowka.az())) wskazowka = null;
+  if (!wskazowka && kolejka.length) { const w = kolejka.shift(); wskazowka = {...w, do: teraz + w.sek}; }
+  return wskazowka;
+}
 const czasSesji = () => started === null ? 0 : (performance.now() / 1000 - started) * SPEED;
 
 function rozpocznij() {
   if (tryb !== 'menu') return;
   startDzwiek(); $('menu').classList.add('ukryj');
   started = performance.now() / 1000; marker(1, 'START');
-  etap = 'przelot'; tryb = 'przelot';
-  const cel = {x: START.x, y: wysokoscBazowa(START.x, START.z) + OCZY, z: START.z};
-  przelot = {t: 0, od: camera.position.clone(), odQ: camera.quaternion.clone(), cel, celQ: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, START.yaw, 0, 'YXZ'))};
-  if (renderer.xr.isPresenting) przelot.t = 1;      // w VR bez wymuszonego ruchu kamery
+  etap = 'przelot'; tryb = 'przelot'; wyczyscWskazowki();
+  przelot = {ujecie: -1, t: 0};
+  if (renderer.xr.isPresenting) Object.assign(przelot, {ujecie: UJECIA.length - 1, t: 1e9});   // w VR bez wymuszonego ruchu kamery
 }
-let drugiNapis = false;
-function doCwiczenia() { etap = 'cwiczenie'; tEtapu = czasSesji(); marker(15, 'EXERCISE'); pokazNapis(''); }
-function doRefleksji() { etap = 'refleksja'; tEtapu = czasSesji(); marker(16, 'REFLECTION'); ustawPodp('');
-  pokazNapis('Pomyśl przez chwilę:\nco zauważyłeś najpierw, zanim zobaczyłeś całość?\nCzy podpis zmienił to, jak patrzysz?'); }
-function doOutro() { etap = 'outro'; tEtapu = czasSesji(); marker(17, 'OUTRO'); pokazNapis('Możesz jeszcze chwilę posłuchać morza.'); }
+// Samouczek: kilka ujęć wyspy z twardymi cięciami, kamera powoli jedzie w każdym ujęciu.
+// od/do: pozycja kamery na początku i końcu ujęcia, cel: punkt, na który patrzy.
+const UJECIA = [
+  {sek: 4.5, od: [31, 7, 20], do: [27, 6, 24], cel: [0, 1, 0],
+   tekst: 'Witaj na wyspie. Nikt cię tu nie pogania: masz kilka minut tylko dla siebie.'},
+  {sek: 4.5, od: [ZNALEZISKA[0].x + 4.2, 2.4, ZNALEZISKA[0].z + 4.2], do: [ZNALEZISKA[0].x + 2.8, 1.8, ZNALEZISKA[0].z + 2.8], cel: [ZNALEZISKA[0].x, .4, ZNALEZISKA[0].z],
+   tekst: 'W piasku leżą ukryte trzy znaleziska. Zdradza je błysk nad kopcem.'},
+  {sek: 5, od: [-3, 2.6, 9.5], do: [-1.5, 2.3, 8.5], cel: [START.x, 1, START.z - 4],
+   tekst: 'Stań przy kopcu, przytrzymaj [LPM] i kop. [F] podnosi znalezisko, żeby obejrzeć je z bliska.'},
+];
+function koniecSamouczka() {
+  przelot = null; tryb = 'gra'; etap = 'wprowadzenie'; tEtapu = czasSesji();
+  if (!renderer.xr.isPresenting) dzwiekCiecia();
+  camera.position.set(START.x, wysokoscBazowa(START.x, START.z) + OCZY, START.z); camera.rotation.set(0, START.yaw, 0);
+  $('celownik').classList.remove('brak'); $('hud').classList.remove('brak'); $('panel').classList.remove('brak');
+  const start = {x: gracz.x, z: gracz.z};
+  wskaz({tekst: '[W] [A] [S] [D] chodzenie, mysz: rozglądanie.\nKliknij w widok, żeby mysz sterowała kamerą.', sek: 6,
+         az: () => Math.hypot(gracz.x - start.x, gracz.z - start.z) > 2.5},
+        {tekst: 'Rozejrzyj się za błyskiem nad piaskiem i podejdź bliżej.', sek: 7},
+        {tekst: '[ESC] przerywa, [M] wycisza dźwięk.', sek: 5});
+}
+function doCwiczenia() { etap = 'cwiczenie'; tEtapu = czasSesji(); marker(15, 'EXERCISE'); }
+function doRefleksji() { etap = 'refleksja'; tEtapu = czasSesji(); marker(16, 'REFLECTION'); wyczyscWskazowki();
+  wskaz({tekst: 'Usiądź na chwilę i pomyśl: co zobaczyłeś najpierw, zanim wyłoniła się całość? Czy opis coś zmienił?', sek: T_REFLEKSJA / SPEED + 1}); }
+function doOutro() { etap = 'outro'; tEtapu = czasSesji(); marker(17, 'OUTRO'); wyczyscWskazowki();
+  wskaz({tekst: 'Posłuchaj jeszcze chwilę morza.', sek: T_OUTRO / SPEED + 1}); }
 function koniecSesji() {
   if (started === null) return;
-  marker(2, 'END'); started = null; etap = 'koniec'; pokazNapis(''); ustawPodp('');
+  marker(2, 'END'); started = null; etap = 'koniec'; wyczyscWskazowki(); pomoc('');
   document.exitPointerLock?.(); tryb = 'koniec'; $('koniec').classList.remove('ukryj'); $('celownik').classList.add('brak'); $('hud').classList.add('brak');
 }
 function przerwij() {
@@ -682,7 +746,7 @@ function przerwij() {
   marker(4, 'ABORT'); started = null; doMenu();
 }
 function doMenu() {
-  tryb = 'menu'; etap = null; trzymany = null; zamknijKarte(); pokazNapis(''); ustawPodp('');
+  tryb = 'menu'; etap = null; trzymany = null; przelot = null; zamknijKarte(); wyczyscWskazowki(); pomoc('');
   ['koniec'].forEach(id => $(id).classList.add('ukryj')); $('menu').classList.remove('ukryj');
   $('celownik').classList.add('brak'); $('hud').classList.add('brak'); $('panel').classList.add('brak');
   Object.assign(gracz, {x: START.x, z: START.z, yaw: START.yaw, pitch: 0}); resetZnalezisk(); odkladane = [];
@@ -694,21 +758,20 @@ $('bJeszcze').onclick = () => { doMenu(); setTimeout(rozpocznij, 300); };
 
 function przebieg(dt) {
   if (tryb === 'przelot') {
-    przelot.t = Math.min(1, przelot.t + dt / 5.5); const t = przelot.t, e = t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
-    const c = przelot.cel, srod = new THREE.Vector3(c.x * .5 + przelot.od.x * .5, Math.max(przelot.od.y, c.y) + 3, c.z * .5 + przelot.od.z * .5);
-    const a = przelot.od.clone().lerp(srod, e), b = srod.clone().lerp(new THREE.Vector3(c.x, c.y, c.z), e);
-    camera.position.copy(a.lerp(b, e)); camera.quaternion.copy(przelot.odQ).slerp(przelot.celQ, e);
-    if (t >= 1) {
-      tryb = 'gra'; etap = 'wprowadzenie'; tEtapu = czasSesji(); drugiNapis = false;
-      $('celownik').classList.remove('brak'); $('hud').classList.remove('brak'); $('panel').classList.remove('brak');
-      pokazNapis('Witaj na wyspie. Rozejrzyj się spokojnie.\nPosłuchaj fal i wiatru w palmach.');
+    przelot.t += dt;
+    if (przelot.ujecie < 0 || przelot.t >= UJECIA[przelot.ujecie].sek) {
+      przelot.ujecie++; przelot.t = 0;
+      if (przelot.ujecie >= UJECIA.length) { koniecSamouczka(); return; }
+      dzwiekCiecia(); pomoc(UJECIA[przelot.ujecie].tekst + '\n[ENTER] pomiń');
+      dbg('etap', 'ujęcie samouczka', przelot.ujecie + 1);
     }
+    const u = UJECIA[przelot.ujecie], e = przelot.t / u.sek;
+    camera.position.set(...u.od).lerp(new THREE.Vector3(...u.do), e); camera.lookAt(...u.cel);
     return;
   }
   if (tryb !== 'gra') return;
   const t = czasSesji(), te = t - tEtapu;
   if (etap === 'wprowadzenie') {
-    if (te > 11 && !drugiNapis) drugiNapis = true, pokazNapis('W piasku coś jest ukryte. Szukaj błysków.\nPodejdź i kop powoli, przytrzymując lewy przycisk.\nZauważ, co wyłania się najpierw.');
     if (te >= T_INTRO) doCwiczenia();
   } else if (etap === 'cwiczenie' && t >= T_LIMIT_CWICZENIA && !trzymany) doRefleksji();
   else if (etap === 'refleksja' && te >= T_REFLEKSJA) doOutro();
@@ -731,6 +794,7 @@ addEventListener('keydown', e => {
   if ('wasd'.includes(k) && k.length === 1) klawisze.add(k);
   if (e.repeat) return;
   if (k === 'Enter' && tryb === 'menu') rozpocznij();
+  else if (k === 'Enter' && tryb === 'przelot' && przelot) { przelot.ujecie = UJECIA.length - 1; przelot.t = 1e9; }
   else if (k === 'Escape') { if (kartaOtwarta) return; przerwij(); }
   else if (k === ' ') { e.preventDefault(); if (started !== null) marker(3, 'TEST'); }
   else if (k === 'e') { if (trzymany && kartaOtwarta) return; koniecSesji(); }
@@ -771,7 +835,7 @@ function debugKlatka(dt) {
   }
   if (!dbgPanel) {
     dbgPanel = document.createElement('pre');
-    dbgPanel.style.cssText = 'position:fixed;right:12px;top:12px;margin:0;padding:8px 10px;background:rgba(0,0,0,.72);color:#d8f3dc;font:12px/1.4 ui-monospace,monospace;border-radius:8px;pointer-events:none;z-index:9;max-width:46vw;white-space:pre-wrap';
+    dbgPanel.style.cssText = 'position:fixed;right:12px;top:56px;margin:0;padding:8px 10px;background:rgba(0,0,0,.72);color:#d8f3dc;font:12px/1.4 ui-monospace,monospace;border-radius:8px;pointer-events:none;z-index:9;max-width:46vw;white-space:pre-wrap';
     document.body.append(dbgPanel);
   }
   const cel = tryb === 'gra' ? celujKopiec() : null;
@@ -827,17 +891,19 @@ renderer.setAnimationLoop(() => {
   for (const f of ZNALEZISKA) if (f.blysk && f.blysk.visible) { const s = .35 + .3 * Math.max(0, Math.sin(czas * 2 + f.id * 2)) ** 4; f.blysk.scale.setScalar(s); }
   przebieg(dt);
   if (tryb === 'menu' || tryb === 'koniec') kameraMenu(czas);
-  kopie = false;
+  kopie = false; let kontekst = null;
   if (tryb === 'gra') {
     if (!kartaOtwarta && !trzymany) ruch(dt); else camera.rotation.set(gracz.pitch, gracz.yaw, 0);
     if (!trzymany && !kartaOtwarta && (etap === 'cwiczenie' || etap === 'wprowadzenie')) {
       const cel = celujKopiec();
       if (cel && mysz) kopie = kop(cel, dt);
-      if (cel && cel.f.postep >= .7) ustawPodp('Odkopane! Naciśnij F albo kliknij przedmiot, żeby podnieść');
-      else if (cel) ustawPodp(mysz ? 'Kopiesz… ' + Math.round(cel.f.postep / .7 * 100) + '%' : 'Przytrzymaj lewy przycisk, żeby kopać');
-      else ustawPodp('');
+      if (cel && cel.f.postep >= .7) kontekst = ['Coś tu jest. [F] albo kliknięcie podnosi znalezisko.', 'odkopane'];
+      else if (cel) kontekst = mysz ? ['Kopiesz… ' + Math.round(cel.f.postep / .7 * 100) + '%', 'kopanie'] : ['Przytrzymaj [LPM], żeby kopać.', 'kopiec'];
       if (cel && cel.wPrzedmiot && cel.f.postep >= .7 && mysz) podnies(cel.f);
-    } else if (etap !== 'refleksja' && etap !== 'outro') ustawPodp('');
+    }
+    if (kartaOtwarta || trzymany) pomoc('');
+    else if (kontekst) pomoc(...kontekst);
+    else { const w = biezacaWskazowka(performance.now() / 1000); pomoc(w?.tekst); }
   }
   trzymanyKlatka(dt, czas); odkladaneKlatka(dt); czastki(dt); auryKlatka(dt);
   dzwiekKlatka(czas, kopie);
