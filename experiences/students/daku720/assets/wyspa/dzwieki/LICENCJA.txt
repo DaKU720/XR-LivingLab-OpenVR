@@ -1,0 +1,9 @@
+fala_1.ogg, fala_2.ogg = wave_01/wave_02_cc0-18363__jasinski__alkaibeach.flac z paczki "Beach Ocean Waves"
+Autor: jasinski (nagranie z Freesound, plaża Alki), udostępnione na OpenGameArt.org
+Licencja: Creative Commons Zero (CC0) http://creativecommons.org/publicdomain/zero/1.0/
+Źródło: https://opengameart.org/content/beach-ocean-waves (pobrane 15.12.2026), przekonwertowane FLAC -> OGG
+
+mewa_1.ogg - mewa_4.ogg = "Seagull Ambient 1-4.wav", mewa_5.ogg = "Seagull Big Ambient.wav" z paczki "Solo Seagull Sound Effects"
+Autor: Rango Mango (OpenGameArt.org)
+Licencja: Creative Commons Zero (CC0) http://creativecommons.org/publicdomain/zero/1.0/
+Źródło: https://opengameart.org/content/solo-seagull-sound-effects (pobrane 15.12.2026), przekonwertowane WAV -> OGG

@@ -96,6 +96,10 @@ body.kino #napisKino.jest{opacity:1}
 #ruchPodp{position:fixed;left:50%;bottom:8vh;transform:translateX(-50%);margin:0;padding:12px 24px;border-radius:999px;background:rgba(12,9,4,.6);border:1px solid rgba(243,230,200,.35);font-size:19px;font-weight:600;color:#fbf3df;white-space:nowrap;pointer-events:none;transition:opacity .6s,transform .6s}
 #ruchPodp kbd{font-size:16px;min-width:1.9em}
 #ruchPodp.ukryj{transform:translate(-50%,10px)}
+#wejscie{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:#06161c;transition:opacity 1.2s}
+#wejscie.jest{display:grid}
+#wejscie button{background:transparent;border:1px solid rgba(243,230,200,.4);border-radius:0;padding:16px 30px;font:600 22px/1.2 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff4da}
+#wejscie button:hover{background:rgba(243,230,200,.08)}
 #zaslona{position:fixed;inset:0;background:#06161c;pointer-events:none;opacity:1;transition:opacity 1.4s}
 @media (prefers-reduced-motion:reduce){.pieczec{animation:none}#ruchPodp,#winieta,#akcja,#napisKino,.pasek,.warstwa,.ekran,#menu li,#mOpis,#pomoc,#zaslona,#dziennik,#toast{transition:none}.nacisnij.gotowy{animation:none}#dziennik{transform:translateY(-50%)}}
 </style>
@@ -110,6 +114,7 @@ body.kino #napisKino.jest{opacity:1}
 <div id="napisKino" aria-live="polite"></div>
 <p id="ruchPodp" class="ukryj" role="status">Twoja kolej &nbsp;<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> idź, myszą się rozglądasz</p>
 <div id="zaslona"></div>
+<div id="wejscie"><button id="bWejdz">Kliknij, żeby wejść na wyspę</button></div>
 <div class="pasek" id="pasekG"></div><div class="pasek" id="pasekD"></div>
 <div id="celownik" class="brak"></div>
 <div id="pomoc" class="ukryj" role="status" aria-live="polite"></div>
@@ -519,15 +524,39 @@ function startDzwiek() {
       const kopG = ac.createGain(); kopG.gain.value = 0; kop.connect(kopG).connect(master);
       const kopSrc = ac.createBufferSource(); kopSrc.buffer = szum(ac, 2, false); kopSrc.loop = true; kopSrc.connect(kop); kopSrc.start();
       const ui = ac.createGain(); ui.gain.value = 0; ui.connect(ac.destination);
-      audio = {ac, master, ui, faleG, lp, wiatrG, kopG, krokBuf: szum(ac, 2, false)};
+      audio = {ac, master, ui, faleG, lp, wiatrG, kopG, krokBuf: szum(ac, 2, false), nagrania: {}};
+      wczytajNagrania(ac);
     }
     audio.ac.resume(); glosnosc();
   } catch (e) { console.warn('Dźwięk niedostępny', e); }
 }
 function glosnosc() { if (!audio) return; const g = audio.master.gain, t = audio.ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(dzwiekWl ? .5 : 0, t + 2.5); audio.ui.gain.setValueAtTime(dzwiekWl ? .7 : 0, t); }
+// Nagrania CC0 (zob. assets/wyspa/dzwieki/LICENCJA.txt): pojedyncze uderzenia fal i mewy.
+const NAGRANIA = {fala: ['fala_1', 'fala_2'], mewa: ['mewa_1', 'mewa_2', 'mewa_3', 'mewa_4', 'mewa_5']};
+function wczytajNagrania(ac) {
+  for (const [rodzaj, pliki] of Object.entries(NAGRANIA)) audio.nagrania[rodzaj] = [];
+  for (const [rodzaj, pliki] of Object.entries(NAGRANIA)) for (const n of pliki)
+    fetch(A + 'dzwieki/' + n + '.ogg').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b))
+      .then(buf => audio.nagrania[rodzaj].push(buf)).catch(e => dbg('audio', 'brak nagrania', n, e));
+}
+function zagrajNagranie(rodzaj, glos, pan, filtrHz) {
+  const lista = audio?.nagrania[rodzaj]; if (!lista?.length) return;
+  const ac = audio.ac, src = ac.createBufferSource(); src.buffer = lista[Math.floor(Math.random() * lista.length)];
+  src.playbackRate.value = .92 + Math.random() * .16;
+  const g = ac.createGain(); g.gain.value = glos; let wezel = src;
+  if (filtrHz) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filtrHz; wezel = wezel.connect(f); }
+  if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; wezel = wezel.connect(p); }
+  wezel.connect(g).connect(audio.master); src.start();
+}
+let poprzFala = 0, nastMewa = 8;
 function dzwiekKlatka(czas, kopie) {
   if (!audio) return;
   const t = audio.ac.currentTime, fala = .5 + .5 * Math.sin(czas * .78);              // fala co około 8 s
+  // Szczyt generowanej fali = uderzenie nagranej. Im bliżej brzegu, tym głośniej i jaśniej.
+  const blisko = tryb === 'gra' ? smooth(.45, .9, Math.hypot(gracz.x, gracz.z) / R_WYSPY) : .7;
+  if (poprzFala < .97 && fala >= .97) zagrajNagranie('fala', .25 + .45 * blisko, (Math.random() - .5) * .8, 1200 + 6000 * blisko);
+  poprzFala = fala;
+  if (czas > nastMewa) { nastMewa = czas + 12 + Math.random() * 25; zagrajNagranie('mewa', .12 + Math.random() * .14, (Math.random() - .5) * 1.6, 5000 + Math.random() * 6000); }
   audio.faleG.gain.setTargetAtTime(.25 + .55 * fala ** 3, t, .3);
   audio.lp.frequency.setTargetAtTime(500 + 900 * fala ** 2, t, .3);
   audio.wiatrG.gain.setTargetAtTime(.02 + .03 * (.5 + .5 * Math.sin(czas * .21)), t, .5);
@@ -846,7 +875,7 @@ const czasSesji = () => started === null ? 0 : (performance.now() / 1000 - start
 
 function rozpocznij() {
   if (tryb !== 'menu') return;
-  startDzwiek(); dzwiekPomocy(); document.body.classList.add('kino'); $('menu').classList.add('ukryj'); $('menu').classList.remove('wjazd');
+  startDzwiek(); dzwiekPomocy(); muzykaDo(0, 3.5); document.body.classList.add('kino'); $('menu').classList.add('ukryj'); $('menu').classList.remove('wjazd');
   started = performance.now() / 1000; marker(1, 'START');
   etap = 'przelot'; tryb = 'przelot'; wyczyscWskazowki();
   przelot = {ujecie: -1, t: 0, odP: camera.position.clone(), odQ: camera.quaternion.clone()};
@@ -960,6 +989,7 @@ menuBtns.forEach(b => {
 $('mDzwiek').onclick = przelaczDzwiek;
 function pokazMenu() {
   if (bohater) bohater.widoczny = true;
+  if (wpuszczony) muzykaDo(GLOS_MUZYKI, 3);
   $('tytul').classList.add('ukryj'); $('menu').classList.remove('ukryj');
   requestAnimationFrame(() => $('menu').classList.add('wjazd'));
   setTimeout(() => { if (tryb === 'menu') menuBtns[0].focus({preventScroll: true}); }, 700);
@@ -1026,6 +1056,7 @@ addEventListener('keydown', e => {
     if (tryb === 'gra' && !zablokowany && !trzymany && !kartaOtwarta && !renderer.xr.isPresenting) renderer.domElement.requestPointerLock?.()?.catch?.(() => {});
   }
   if (e.repeat) return;
+  if ($('wejscie').classList.contains('jest') && !wpuszczony) { e.preventDefault(); wpusc(); return; }
   if (tryb === 'tytul') { e.preventDefault(); wejdzDoMenu(); return; }
   if (tryb === 'menu' && ['ArrowDown', 'ArrowUp', 's', 'w'].includes(k)) {
     e.preventDefault(); const i = menuBtns.indexOf(document.activeElement), d = (k === 'ArrowDown' || k === 's') ? 1 : -1;
@@ -1108,8 +1139,31 @@ window.gra = {
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 const zegar = new THREE.Clock();
 const pokazNacisnij = () => setTimeout(() => { tytulGotowy = true; $('nacisnij').classList.add('gotowy'); }, 1200);
+// Muzyka gra od ekranu tytułowego przez menu i sama cichnie przy przejściu do samouczka.
+// Przeglądarka nie puści dźwięku bez gestu: jeśli autoodtwarzanie jest zablokowane, najpierw ekran „Kliknij, żeby wejść”.
+const muzyka = new Audio(A + 'muzyka/podwodny_motyw.ogg'); muzyka.loop = true; muzyka.volume = 0; muzyka.preload = 'auto';
+const GLOS_MUZYKI = .5;
+let muz = {v: 0, cel: 0, tempo: 1};
+function muzykaDo(cel, sek) { muz.cel = cel; muz.tempo = Math.abs(cel - muz.v) / Math.max(.01, sek); if (cel > 0 && muzyka.paused) muzyka.play().catch(() => {}); }
+function muzykaKlatka(dt) {
+  if (muz.v !== muz.cel) muz.v += Math.sign(muz.cel - muz.v) * Math.min(Math.abs(muz.cel - muz.v), muz.tempo * dt);
+  muzyka.volume = Math.max(0, Math.min(1, muz.v * (dzwiekWl ? 1 : 0)));
+  if (muz.v === 0 && muz.cel === 0 && !muzyka.paused) muzyka.pause();
+}
+let wpuszczony = false;
+function wpusc() {
+  if (wpuszczony) return; wpuszczony = true;
+  startDzwiek(); muzykaDo(GLOS_MUZYKI, 4);
+  const w = $('wejscie'); w.style.opacity = 0; setTimeout(() => w.classList.remove('jest'), 1200);
+  pokazNacisnij();
+}
+$('bWejdz').onclick = wpusc;
+function bramka() {
+  muzyka.play().then(() => { wpuszczony = true; muzykaDo(GLOS_MUZYKI, 4); pokazNacisnij(); })
+    .catch(() => { dbg('audio', 'autoodtwarzanie zablokowane: ekran wejścia'); $('wejscie').classList.add('jest'); $('bWejdz').focus(); });
+}
 gotowe.then(() => {
-  $('zaslona').style.opacity = 0; pokazNacisnij();
+  $('zaslona').style.opacity = 0; bramka();
   const skrzynia = ZNALEZISKA.find(f => f.typ === 'skrzynia');
   if (skrzynia?.obiekt) zbudujBohatera(skrzynia.obiekt);
   dbg('zasoby', `wszystko wczytane w ${((performance.now() - T0) / 1000).toFixed(1)} s`, 'palm:', palmy.length);
@@ -1121,7 +1175,7 @@ gotowe.then(() => {
     sprawdz(zakryte > f.probki.length * .3, `przedmiot prawie nie jest zakopany: ${f.tytul}`, zakryte);
   }
 }).catch(e => dbg('blad', 'wczytywanie', e));
-setTimeout(() => { $('zaslona').style.opacity = 0; if (!tytulGotowy) pokazNacisnij(); }, 8000);   // gdyby któryś model się nie wczytał
+setTimeout(() => { $('zaslona').style.opacity = 0; if (!wpuszczony && !$('wejscie').classList.contains('jest')) bramka(); }, 8000);   // gdyby któryś model się nie wczytał
 renderer.setAnimationLoop(() => {
   const dt = Math.min(zegar.getDelta(), .1), czas = zegar.elapsedTime;
   wodaU.uT.value = czas;
@@ -1133,7 +1187,7 @@ renderer.setAnimationLoop(() => {
   for (const f of ZNALEZISKA) if (f.blysk && f.blysk.visible) { const s = .35 + .3 * Math.max(0, Math.sin(czas * 2 + f.id * 2)) ** 4; f.blysk.scale.setScalar(s); }
   przebieg(dt);
   if (tryb === 'tytul' || tryb === 'menu' || tryb === 'koniec') kameraIntro(czas, dt);
-  bohaterKlatka(czas);
+  bohaterKlatka(czas); muzykaKlatka(dt);
   kopie = false; let kontekst = null;
   if (tryb === 'gra') {
     if (!kartaOtwarta && !trzymany) ruch(dt); else camera.rotation.set(gracz.pitch, gracz.yaw, 0);
