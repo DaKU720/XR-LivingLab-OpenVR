@@ -77,7 +77,7 @@ button.main{background:var(--acc);border-color:var(--acc);color:#2a1d00;font-wei
 #mOpis kbd{display:inline-block;min-width:1.5em;padding:0 5px;border-radius:3px;background:#f3e6c8;color:#2b1d0e;font:700 12px/1.5 Figtree,system-ui,sans-serif;text-align:center}
 .pasek{position:fixed;left:0;right:0;height:11vh;background:#000;z-index:4;pointer-events:none;transition:transform 1s cubic-bezier(.6,0,.3,1)}
 #pasekG{top:0;transform:translateY(-100%)}#pasekD{bottom:0;transform:translateY(100%)}
-body.kino .pasek{transform:none}
+body.kino #pasekG,body.kino #pasekD{transform:none}
 #winieta{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 42%,rgba(0,0,0,.58));opacity:0;transition:opacity .8s}
 body.ogladanie #winieta{opacity:1}
 #akcja{position:fixed;left:50%;bottom:6vh;transform:translateX(-50%);width:min(660px,92vw);text-align:center;pointer-events:none;transition:opacity .5s,transform .5s}
@@ -90,8 +90,12 @@ body.ogladanie #winieta{opacity:1}
 #aObrot{margin:10px 0 0;font-size:14.5px;color:#efe4c9;text-shadow:0 1px 8px rgba(0,0,0,.9)}
 #napisKino{position:fixed;left:0;right:0;bottom:0;height:11vh;display:flex;align-items:center;justify-content:center;padding:0 24px;z-index:5;text-align:center;font-family:Fraunces,Georgia,serif;font-style:italic;font-size:clamp(16px,1.8vw,21px);line-height:1.35;color:#efe4c9;pointer-events:none;opacity:0;transition:opacity 1.2s}
 body.kino #napisKino.jest{opacity:1}
+#napisKino kbd,#ruchPodp kbd{display:inline-block;min-width:1.6em;padding:0 6px;margin:0 2px;border-radius:4px;background:#f3e6c8;color:#2b1d0e;font:700 .78em/1.55 Figtree,system-ui,sans-serif;font-style:normal;text-align:center;vertical-align:.1em}
+#ruchPodp{position:fixed;left:50%;bottom:8vh;transform:translateX(-50%);margin:0;padding:12px 24px;border-radius:999px;background:rgba(12,9,4,.6);border:1px solid rgba(243,230,200,.35);font-size:19px;font-weight:600;color:#fbf3df;white-space:nowrap;pointer-events:none;transition:opacity .6s,transform .6s}
+#ruchPodp kbd{font-size:16px;min-width:1.9em}
+#ruchPodp.ukryj{transform:translate(-50%,10px)}
 #zaslona{position:fixed;inset:0;background:#06161c;pointer-events:none;opacity:1;transition:opacity 1.4s}
-@media (prefers-reduced-motion:reduce){.pieczec{animation:none}#winieta,#akcja,#napisKino,.pasek,.warstwa,.ekran,#menu li,#mOpis,#pomoc,#zaslona,#dziennik,#toast{transition:none}.nacisnij.gotowy{animation:none}#dziennik{transform:translateY(-50%)}}
+@media (prefers-reduced-motion:reduce){.pieczec{animation:none}#ruchPodp,#winieta,#akcja,#napisKino,.pasek,.warstwa,.ekran,#menu li,#mOpis,#pomoc,#zaslona,#dziennik,#toast{transition:none}.nacisnij.gotowy{animation:none}#dziennik{transform:translateY(-50%)}}
 </style>
 </head>
 <body>
@@ -102,6 +106,7 @@ body.kino #napisKino.jest{opacity:1}
   <p id="aObrot">Przeciągnij myszą, żeby obrócić. Kółko przybliża.</p>
 </div>
 <div id="napisKino" aria-live="polite"></div>
+<p id="ruchPodp" class="ukryj" role="status">Twoja kolej &nbsp;<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> idź, myszą się rozglądasz</p>
 <div id="zaslona"></div>
 <div class="pasek" id="pasekG"></div><div class="pasek" id="pasekD"></div>
 <div id="celownik" class="brak"></div>
@@ -599,7 +604,7 @@ const gracz = {x: START.x, z: START.z, yaw: START.yaw, pitch: 0};
 const klawisze = new Set();
 let zablokowany = false;
 const $ = id => document.getElementById(id);
-renderer.domElement.addEventListener('click', () => { if (tryb === 'gra' && !renderer.xr.isPresenting && !zablokowany && !kartaOtwarta && !trzymany) renderer.domElement.requestPointerLock?.(); });
+renderer.domElement.addEventListener('click', () => { if (tryb === 'gra' && !renderer.xr.isPresenting && !zablokowany && !kartaOtwarta && !trzymany) renderer.domElement.requestPointerLock?.()?.catch?.(() => {}); });
 document.addEventListener('pointerlockchange', () => { zablokowany = document.pointerLockElement === renderer.domElement; dbg('wejscie', 'kursor przechwycony:', zablokowany); });
 let przeciag = null;
 renderer.domElement.addEventListener('pointerdown', e => { if (e.button === 0) mysz = true; if (!zablokowany) przeciag = [e.clientX, e.clientY]; });
@@ -809,7 +814,7 @@ function akcjaKlatka() {
   $('aObrot').classList.toggle('brak', obracal);
   $('akcja').classList.toggle('ukryj', !on);
 }
-function kinoNapis(t) { const n = $('napisKino'); n.classList.toggle('jest', !!t); if (t) n.textContent = t; }
+function kinoNapis(t) { const n = $('napisKino'); n.classList.toggle('jest', !!t); if (t) n.innerHTML = opisHtml(t); }
 $('bOgladaj').onclick = zamknijDziennik;
 renderer.domElement.addEventListener('wheel', e => { if (trzymany) { e.preventDefault(); ogl.zoom = Math.max(-.4, Math.min(.55, ogl.zoom - e.deltaY * .0008)); } }, {passive: false});
 
@@ -857,19 +862,31 @@ const UJECIA = [
 ];
 const WEJSCIE = 2.6;
 const POMIJANIE = false;                  // decyzja Stevena 2026-12-15: samouczka na razie nie da się pominąć (ENTER)
+// Koniec samouczka: paski schodzą, a kamera w tym samym czasie płynnie zjeżdża do oczu gracza (bez cięcia i bez martwej chwili).
+const ZEJSCIE = 1.8;
+let ruchStart = null;
 function koniecSamouczka() {
+  kinoNapis(''); document.body.classList.remove('kino');             // paski kinowe schodzą: sygnał, że gracz przejmuje sterowanie
+  const doP = new THREE.Vector3(START.x, wysokoscBazowa(START.x, START.z) + OCZY, START.z);
+  const doQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, START.yaw, 0, 'YXZ'));
+  if (renderer.xr.isPresenting) { camera.position.copy(doP); camera.quaternion.copy(doQ); wejscieDoGry(); return; }
+  przelot = {zejscie: {t: 0, odP: camera.position.clone(), odQ: camera.quaternion.clone(), doP, doQ}};
+  dzwiekCiecia();
+}
+function wejscieDoGry() {
   if (bohater) bohater.widoczny = false;
-  document.body.classList.remove('kino');                            // paski kinowe schodzą: sygnał, że gracz przejmuje sterowanie
   przelot = null; tryb = 'gra'; etap = 'wprowadzenie'; tEtapu = czasSesji();
-  if (!renderer.xr.isPresenting) dzwiekCiecia();
-  camera.position.set(START.x, wysokoscBazowa(START.x, START.z) + OCZY, START.z); camera.rotation.set(0, START.yaw, 0);
-  setTimeout(() => { if (tryb === 'gra') { $('celownik').classList.remove('brak'); $('hud').classList.remove('brak'); $('panel').classList.remove('brak'); } }, 900);
-  pomoc('');
-  const start = {x: gracz.x, z: gracz.z};
-  wskaz({tekst: '', sek: 1.1}, {tekst: 'Twoja kolej. [W] [A] [S] [D] chodzenie, mysz: rozglądanie.\nKliknij w widok, żeby mysz sterowała kamerą.', sek: 6,
-         az: () => Math.hypot(gracz.x - start.x, gracz.z - start.z) > 2.5},
-        {tekst: 'Rozejrzyj się za błyskiem nad piaskiem i podejdź bliżej.', sek: 7},
+  camera.rotation.set(0, START.yaw, 0);
+  $('celownik').classList.remove('brak'); $('hud').classList.remove('brak'); $('panel').classList.remove('brak');
+  pomoc(''); dzwiekPomocy();
+  ruchStart = {x: gracz.x, z: gracz.z, t: performance.now() / 1000}; $('ruchPodp').classList.remove('ukryj');
+  wskaz({tekst: 'Rozejrzyj się za błyskiem nad piaskiem i podejdź bliżej.', sek: 7, az: () => !ruchStart},
         {tekst: '[ESC] przerywa, [M] wycisza dźwięk.', sek: 5});
+}
+// Duża podpowiedź ruchu na dole znika, gdy gracz zrobi kilka kroków (albo po 12 s).
+function ruchPodpKlatka() {
+  if (!ruchStart) return;
+  if (tryb !== 'gra' || Math.hypot(gracz.x - ruchStart.x, gracz.z - ruchStart.z) > 2.5 || performance.now() / 1000 - ruchStart.t > 12) { ruchStart = null; $('ruchPodp').classList.add('ukryj'); }
 }
 function doCwiczenia() { etap = 'cwiczenie'; tEtapu = czasSesji(); marker(15, 'EXERCISE'); }
 // Refleksja i zamknięcie (wymóg kursu: ok. 30 s refleksji i zakończenia). Paski kinowe wracają: znak, że wyprawa się kończy.
@@ -886,7 +903,7 @@ function przerwij() {
   marker(4, 'ABORT'); started = null; doMenu();
 }
 function doMenu() {
-  document.body.classList.remove('kino', 'ogladanie'); kinoNapis(''); $('akcja').classList.add('ukryj'); obracal = false;
+  document.body.classList.remove('kino', 'ogladanie'); kinoNapis(''); $('akcja').classList.add('ukryj'); obracal = false; ruchStart = null; $('ruchPodp').classList.add('ukryj');
   tryb = 'menu'; etap = null; trzymany = null; przelot = null; zamknijDziennik(); wyczyscWskazowki(); pomoc('');
   ZNALEZISKA.forEach(f => { f.sekretZnany = f.przeczytany = false; }); $('toast').classList.add('ukryj');
   ['koniec'].forEach(id => $(id).classList.add('ukryj')); pokazMenu();
@@ -954,20 +971,26 @@ $('bZakoncz').onclick = () => { doMenu(); };
 $('bJeszcze').onclick = () => { doMenu(); setTimeout(rozpocznij, 300); };
 
 function przebieg(dt) {
+  if (tryb === 'przelot' && przelot.zejscie) {
+    const z = przelot.zejscie; z.t = Math.min(1, z.t + dt / ZEJSCIE); const g = 1 - (1 - z.t) ** 3;
+    camera.position.lerpVectors(z.odP, z.doP, g); camera.quaternion.copy(z.odQ).slerp(z.doQ, g);
+    if (z.t >= 1) wejscieDoGry();
+    return;
+  }
   if (tryb === 'przelot') {
     przelot.t += dt;
     if (przelot.ujecie < 0 && przelot.t < WEJSCIE) {               // płynny przelot z menu do pierwszego ujęcia, bez cięcia
       const u = UJECIA[0], e = przelot.t / WEJSCIE, g = e < .5 ? 4 * e ** 3 : 1 - (-2 * e + 2) ** 3 / 2;
       const cel = new THREE.PerspectiveCamera(); cel.position.set(...u.od); cel.lookAt(...u.cel);   // kamera, bo lookAt kamery patrzy wzdłuż -z
       camera.position.lerpVectors(przelot.odP, cel.position, g); camera.quaternion.copy(przelot.odQ).slerp(cel.quaternion, g);
-      if (przelot.t > WEJSCIE * .55 && pomocKlucz === null) pomoc(u.tekst + (POMIJANIE ? '\n[ENTER] pomiń' : ''));
+      if (przelot.t > WEJSCIE * .55 && !przelot.napis) { przelot.napis = true; kinoNapis(u.tekst + (POMIJANIE ? ' [ENTER] pomiń' : '')); dzwiekPomocy(); }
       return;
     }
     if (przelot.ujecie < 0 || przelot.t >= UJECIA[przelot.ujecie].sek) {
       const zMenu = przelot.ujecie < 0;
       przelot.ujecie++; przelot.t = 0;
       if (przelot.ujecie >= UJECIA.length) { koniecSamouczka(); return; }
-      if (!zMenu) dzwiekCiecia(); pomoc(UJECIA[przelot.ujecie].tekst + (POMIJANIE ? '\n[ENTER] pomiń' : ''));
+      if (!zMenu) { dzwiekCiecia(); kinoNapis(UJECIA[przelot.ujecie].tekst + (POMIJANIE ? ' [ENTER] pomiń' : '')); dzwiekPomocy(); }
       dbg('etap', 'ujęcie samouczka', przelot.ujecie + 1);
     }
     const u = UJECIA[przelot.ujecie], e = przelot.t / u.sek;
@@ -996,7 +1019,10 @@ function kameraMenu(czas) {
 addEventListener('keydown', e => {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (!e.repeat) dbg('wejscie', 'klawisz', k, 'tryb=' + tryb);
-  if ('wasd'.includes(k) && k.length === 1) klawisze.add(k);
+  if ('wasd'.includes(k) && k.length === 1) {
+    klawisze.add(k);
+    if (tryb === 'gra' && !zablokowany && !trzymany && !kartaOtwarta && !renderer.xr.isPresenting) renderer.domElement.requestPointerLock?.()?.catch?.(() => {});
+  }
   if (e.repeat) return;
   if (tryb === 'tytul') { e.preventDefault(); wejdzDoMenu(); return; }
   if (tryb === 'menu' && ['ArrowDown', 'ArrowUp', 's', 'w'].includes(k)) {
@@ -1121,7 +1147,7 @@ renderer.setAnimationLoop(() => {
     else if (kontekst) pomoc(...kontekst);
     else { const w = biezacaWskazowka(performance.now() / 1000); pomoc(w?.tekst); }
   }
-  trzymanyKlatka(dt, czas); akcjaKlatka(); odkladaneKlatka(dt); czastki(dt); auryKlatka(dt);
+  trzymanyKlatka(dt, czas); akcjaKlatka(); ruchPodpKlatka(); odkladaneKlatka(dt); czastki(dt); auryKlatka(dt);
   dzwiekKlatka(czas, kopie);
   if (DEBUG) debugKlatka(dt);
   renderer.render(scene, camera);
