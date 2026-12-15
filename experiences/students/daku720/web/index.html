@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<!--
+  Copyright (c) 2026 Dawid K. s35108
+  SPDX-License-Identifier: GPL-3.0-only
+  Pawilon trzech głosów: wersja przeglądarkowa (Three.js + WebXR).
+  Ta sama oś czasu i te same kody markerów co main.py (Vizard).
+-->
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pawilon trzech głosów</title>
+<meta name="claude:search" content="Pięciominutowe ćwiczenie uważności w 3D w przeglądarce: marmurowe popiersie w pawilonie nad wodą, nad którym kolejno pojawiają się i znikają trzy sprzeczne opinie. Uczestnik naciska Start, patrzy i obserwuje, jak oceny przychodzą i odchodzą. Panel pokazuje etap, czas i dziennik markerów zdarzeń. Działa na monitorze, z opcjonalnym trybem VR (WebXR).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--glass:rgba(16,22,28,.78);--ink:#f2efe8;--dim:#b7c0c7;--acc:#e9b44c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#bccfdb;color:var(--ink);font:15px/1.45 Figtree,system-ui,sans-serif}
+canvas{display:block;touch-action:none}
+#hud{position:fixed;left:12px;top:12px;width:min(340px,calc(100vw - 24px));background:var(--glass);border-radius:10px;padding:14px 16px;backdrop-filter:blur(6px)}
+h1{margin:0 0 2px;font-size:21px;line-height:1.1}
+#stan{margin:0 0 10px;color:var(--dim);font-size:14px}
+#stan b{color:var(--acc);font-weight:600}
+#pasek{height:4px;background:rgba(255,255,255,.15);border-radius:2px;margin-bottom:12px;overflow:hidden}
+#pasek i{display:block;height:100%;width:0;background:var(--acc)}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-size:14px;min-height:40px;padding:6px 11px;border-radius:7px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:var(--ink);cursor:pointer}
+button:hover{background:rgba(255,255,255,.16)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.main{background:var(--acc);border-color:var(--acc);color:#1b1608;font-weight:700}
+button kbd{font:inherit;font-size:12px;opacity:.7;margin-left:4px}
+#info{margin:10px 0 0;font-size:13px;color:var(--dim)}
+#log{position:fixed;right:12px;bottom:12px;width:min(330px,calc(100vw - 24px));background:var(--glass);border-radius:10px;padding:10px 14px;font-size:13px}
+#log summary{cursor:pointer;font-weight:600;min-height:28px}
+#lista{max-height:30vh;overflow:auto;margin:6px 0;font-variant-numeric:tabular-nums}
+#lista div{display:grid;grid-template-columns:4.5em 2em 1fr;gap:6px;padding:2px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+#ladowanie{position:fixed;inset:0;display:grid;place-items:center;background:#bccfdb;color:#1d2a33;font-size:17px;pointer-events:none;transition:opacity .8s}
+.ukryj{display:none}
+@media(max-width:600px){#log{max-height:40vh}#hud{padding:10px 12px}}
+</style>
+</head>
+<body>
+<div id="ladowanie">Ładowanie pawilonu…</div>
+<section id="hud" aria-label="Sterowanie">
+  <h1>Pawilon trzech głosów</h1>
+  <p id="stan">Gotowe. <b>Naciśnij Start</b></p>
+  <div id="pasek"><i></i></div>
+  <div class="btns">
+    <button class="main" id="bStart">Start<kbd>ENTER</kbd></button>
+    <button id="bEnd">Zakończ<kbd>E</kbd></button>
+    <button id="bReset">Przerwij i reset<kbd>R</kbd></button>
+    <button id="bAbort">Przerwij<kbd>ESC</kbd></button>
+    <button id="bTest">Marker testowy<kbd>SPACJA</kbd></button>
+    <button id="bDzwiek" aria-pressed="true">Dźwięk wody: wł.<kbd>M</kbd></button>
+    <button id="bVR">Wejdź w VR</button>
+    <button id="bHud">Ukryj panel<kbd>H</kbd></button>
+  </div>
+  <p id="info">Rozglądanie: przeciągnij myszą albo strzałki. HOME: widok na wprost. Około 4 min 40 s od startu.</p>
+</section>
+<details id="log" open>
+  <summary>Markery zdarzeń (tryb OFF, bez BIOPAC)</summary>
+  <div id="lista"></div>
+  <div class="btns"><button id="bKopiuj">Kopiuj dziennik</button><button id="bWyczysc">Wyczyść</button></div>
+</details>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+{
+// ---------- Konfiguracja (jak w main.py) ----------
+const SESSION_SECONDS = 280;
+const SPEED = location.hash === '#test' ? 10 : 1;   // #test: czas 10x szybciej, do sprawdzania osi czasu
+const WATER_Y = -0.35, ART_Z = -3.2, ART_Y = 1.5, COKOL_H = 1.0, BUST_HEIGHT = 0.85, EYE = 1.55;
+// Popiersie: w artefakcie obok index.html, w repozytorium katalog wyżej.
+// Wersja .json to ten sam glTF z wbudowanymi danymi (strona Claude nie serwuje plików .bin).
+const BUST_PATHS = ['assets/marble_bust_01/marble_bust_01_1k_embedded.json', '../assets/marble_bust_01/marble_bust_01_1k.gltf'];
+
+const OPINIE_POPIERSIE = [
+  'Ktoś mówi:\n„Zimna, martwa kopia. Nic tu nowego.”',
+  'Ktoś inny mówi:\n„Ta twarz jest taka spokojna. Aż chce się zwolnić.”',
+  'Jeszcze ktoś mówi:\n„Proporcje i obróbka marmuru są po prostu mistrzowskie.”',
+];
+const OPINIE_ABSTRAKCJA = [
+  'Ktoś mówi:\n„To przypadkowe kształty. Nic tu nie ma.”',
+  'Ktoś inny mówi:\n„To wygląda jak oko albo kwiat. Jakby na mnie patrzyło.”',
+  'Jeszcze ktoś mówi:\n„Ciepłe kolory równoważą chłodne. To przemyślana kompozycja.”',
+];
+const INSTRUKCJA_1 = 'Usiądź wygodnie i oddychaj spokojnie.\nPrzed Tobą jedno dzieło. Ono się nie zmieni.';
+const INSTRUKCJA_2 = 'Za chwilę pojawią się różne opinie o nim.\nNie oceniaj ich. Zauważ tylko,\njak przychodzą i odchodzą.';
+const REFLEKSJA = 'Co się zmieniało: dzieło czy opinie?\nKtóra opinia przyciągnęła Cię najbardziej?\nPotraktuj ją jak myśl, która przyszła i odeszła.';
+const ZAKONCZENIE = 'Dziękuję. Dzieło pozostało takie samo.\nR: powtórzenie';
+const PODPOWIEDZ = 'Pawilon trzech głosów\nENTER / Start: rozpocznij';
+const PRZERWANO = 'Sesja przerwana.\nENTER / Start: zacznij od nowa';
+
+// [od, do, tekst|null, przejście, rozmiar, kod, nazwa, trwały, nazwa etapu]
+let ETAPY = [];
+function zbudujEtapy(op) {
+  ETAPY = [
+    [2, 16, INSTRUKCJA_1, 3, 1, null, null, false, 'Wprowadzenie'],
+    [16, 30, INSTRUKCJA_2, 3, 1, null, null, false, 'Wprowadzenie'],
+    [30, 55, null, 0, 0, 15, 'EXERCISE', false, 'Ćwiczenie: samo dzieło'],
+    [55, 95, op[0], 5, 1.15, 11, 'OPINION_1', false, 'Ćwiczenie: opinia 1'],
+    [100, 140, op[1], 5, 1.15, 12, 'OPINION_2', false, 'Ćwiczenie: opinia 2'],
+    [145, 185, op[2], 5, 1.15, 13, 'OPINION_3', false, 'Ćwiczenie: opinia 3'],
+    [185, 225, null, 0, 0, 14, 'SILENCE', false, 'Ćwiczenie: cisza'],
+    [225, 255, REFLEKSJA, 5, 1, 16, 'REFLECTION', false, 'Zakończenie: refleksja'],
+    [255, 280, ZAKONCZENIE, 5, 1, 17, 'OUTRO', true, 'Zakończenie'],
+  ];
+}
+zbudujEtapy(OPINIE_ABSTRAKCJA);
+
+// ---------- Scena ----------
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.xr.enabled = true;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(.74, .81, .86);
+scene.fog = new THREE.Fog(scene.background, 40, 160);
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, .05, 400);
+camera.position.set(0, EYE, 0);
+camera.rotation.order = 'YXZ';
+const rig = new THREE.Group();          // w VR głowę prowadzi śledzenie, program nie przesuwa kamery
+rig.add(camera); scene.add(rig);
+
+scene.add(new THREE.HemisphereLight(0xe8eef2, 0x4a5a55, .75));
+const slonce = new THREE.DirectionalLight(0xfff0d6, .85);
+slonce.position.set(-4, 8, 3); scene.add(slonce);
+
+const C = {ochra:[.85,.62,.25], granat:[.12,.22,.45], koral:[.90,.45,.38], kosc:[.93,.90,.84], morski:[.20,.50,.50], drewno:[.55,.42,.30], kamien:[.80,.79,.76], woda:[.23,.38,.45]};
+const mat = (k, basic) => new (basic ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial)({color: new THREE.Color(...(Array.isArray(k) ? k : C[k]))});
+function dodaj(geo, parent, kolor, pos, rot) {
+  const m = new THREE.Mesh(geo, mat(kolor));
+  if (pos) m.position.set(...pos);
+  if (rot) m.rotation.set(...rot.map(d => THREE.MathUtils.degToRad(d)));
+  parent.add(m); return m;
+}
+
+// Prosty losowy generator z ziarnem: dzieło i wzgórza wyglądają zawsze tak samo.
+function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+
+function zbudujAbstrakcje(parent) {
+  const art = new THREE.Group(); art.position.set(0, ART_Y, ART_Z); parent.add(art);
+  dodaj(new THREE.TorusGeometry(.55, .035, 16, 64), art, 'ochra');
+  dodaj(new THREE.TorusGeometry(.36, .05, 16, 64), art, 'granat', null, [20, 35, 0]);
+  dodaj(new THREE.SphereGeometry(.15, 32, 16), art, 'koral', [.10, .06, 0]);
+  dodaj(new THREE.CylinderGeometry(.012, .012, 1.1), art, 'kosc', null, [0, 0, -28]);
+  dodaj(new THREE.PlaneGeometry(.45, .45), art, 'morski', [-.25, -.20, .12], [0, 20, 15]).material.side = THREE.DoubleSide;
+  const los = rng(2026), paleta = ['ochra', 'koral', 'kosc', 'morski'];
+  for (let i = 0; i < 11; i++) {
+    const kat = i * 2.39996, r = .12 + .05 * i;
+    dodaj(new THREE.SphereGeometry(.025 + los() * .045, 20, 10), art, paleta[Math.floor(los() * 4)], [r * Math.cos(kat), r * Math.sin(kat), los() * .3 - .15]);
+  }
+  dodaj(new THREE.BoxGeometry(.7, .8, .7), parent, 'kamien', [0, .4, ART_Z]);
+}
+
+function zbudujPawilon(parent) {
+  dodaj(new THREE.BoxGeometry(7, -WATER_Y, 7), parent, 'drewno', [0, WATER_Y / 2, -1.5]);
+  for (const x of [-3.2, 3.2]) for (const z of [1.7, -4.7])
+    dodaj(new THREE.CylinderGeometry(.09, .09, 3, 20), parent, 'kamien', [x, 1.5, z]);
+  const dach = new THREE.Mesh(new THREE.BoxGeometry(7.2, .12, 7.2), mat([.72, .71, .68], true));
+  dach.position.set(0, 3.06, -1.5); parent.add(dach);
+}
+
+const swiat = new THREE.Group(); scene.add(swiat);
+const odbicie = new THREE.Group(); scene.add(odbicie);   // lustrzana kopia pod półprzezroczystą wodą
+odbicie.scale.set(1, -1, 1); odbicie.position.y = 2 * WATER_Y;
+zbudujPawilon(swiat); zbudujPawilon(odbicie);
+
+const los = rng(10);
+for (let i = 0; i < 14; i++) {
+  const kat = THREE.MathUtils.degToRad(i * 360 / 14 + los() * 16 - 8), dyst = 60 + los() * 40, mgla = (dyst - 60) / 40;
+  const w = dodaj(new THREE.SphereGeometry(1, 32, 16), swiat, [.40 + .20 * mgla, .50 + .17 * mgla, .44 + .28 * mgla], [dyst * Math.sin(kat), WATER_Y, -dyst * Math.cos(kat)]);
+  w.scale.set(14 + los() * 10, 3 + los() * 3, 10 + los() * 8);
+}
+const woda = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({color: new THREE.Color(...C.woda), transparent: true, opacity: .72}));
+woda.rotation.x = -Math.PI / 2; woda.position.y = WATER_Y; scene.add(woda);
+
+// Dzieło: popiersie (glTF, CC0) albo zapasowa abstrakcja.
+const ladowanie = document.getElementById('ladowanie');
+function gotowe(msg) { ladowanie.style.opacity = 0; console.log(msg); }
+function wstawPopiersie(gltf) {
+  const kopie = [];
+  for (const parent of [swiat, odbicie]) {
+    const model = parent === swiat ? gltf.scene : gltf.scene.clone(true);
+    dodaj(new THREE.BoxGeometry(.55, COKOL_H, .55), parent, [.36, .37, .40], [0, COKOL_H / 2, ART_Z]);
+    const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+    const s = BUST_HEIGHT / size.y, uchwyt = new THREE.Group();
+    uchwyt.position.set(0, COKOL_H, ART_Z); parent.add(uchwyt);
+    model.scale.setScalar(s); model.position.set(-c.x * s, -box.min.y * s, -c.z * s);
+    uchwyt.add(model); kopie.push(model);
+  }
+  zbudujEtapy(OPINIE_POPIERSIE);
+}
+function wczytaj(i) {
+  if (i >= BUST_PATHS.length || !THREE.GLTFLoader) {
+    zbudujAbstrakcje(swiat); zbudujAbstrakcje(odbicie); gotowe('Brak modelu popiersia, dzieło zapasowe'); return;
+  }
+  new THREE.GLTFLoader().load(BUST_PATHS[i], g => { wstawPopiersie(g); gotowe('Popiersie wczytane: ' + BUST_PATHS[i]); }, null, () => wczytaj(i + 1));
+}
+wczytaj(0);
+
+// Tekst nad dziełem: płaszczyzna z teksturą z canvasu (czytelna też w goglach).
+const tc = document.createElement('canvas'); tc.width = 2048; tc.height = 640;
+const tctx = tc.getContext('2d');
+const ttex = new THREE.CanvasTexture(tc); ttex.encoding = THREE.sRGBEncoding; ttex.anisotropy = 4;
+const tekst = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6 * 640 / 2048), new THREE.MeshBasicMaterial({map: ttex, transparent: true, opacity: 0, depthWrite: false}));
+tekst.position.set(0, ART_Y + .85, ART_Z + .05); scene.add(tekst);
+let tekstNapis = null;
+function rysujTekst(napis, rozmiar) {
+  if (napis === tekstNapis) return; tekstNapis = napis;
+  tctx.clearRect(0, 0, tc.width, tc.height);
+  const linie = napis.split('\n'), px = Math.round(78 * rozmiar), lh = px * 1.3;
+  tctx.font = `600 ${px}px Figtree, system-ui, sans-serif`;
+  tctx.textAlign = 'center'; tctx.textBaseline = 'middle'; tctx.lineJoin = 'round';
+  const y0 = tc.height / 2 - (linie.length - 1) * lh / 2;
+  linie.forEach((l, i) => {
+    tctx.lineWidth = px * .16; tctx.strokeStyle = 'rgba(18,22,28,.9)'; tctx.strokeText(l, tc.width / 2, y0 + i * lh);
+    tctx.fillStyle = '#f7f4ec'; tctx.fillText(l, tc.width / 2, y0 + i * lh);
+  });
+  ttex.needsUpdate = true;
+}
+document.fonts && document.fonts.ready.then(() => { const n = tekstNapis; tekstNapis = null; if (n) rysujTekst(n, 1); });
+
+// ---------- Dźwięk: szum wody generowany w przeglądarce (bez plików, bez licencji) ----------
+let audio = null, dzwiekWl = true;
+function startDzwiek() {
+  try {
+    if (!audio) {
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      const len = ac.sampleRate * 4, buf = ac.createBuffer(2, len, ac.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {           // szum brązowy: łagodny, „wodny”
+        const d = buf.getChannelData(ch); let last = 0;
+        for (let i = 0; i < len; i++) { last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.2; }
+      }
+      const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 650;
+      const gain = ac.createGain(); gain.gain.value = 0;
+      const lfo = ac.createOscillator(), lfoG = ac.createGain(); lfo.frequency.value = .08; lfoG.gain.value = 180;
+      lfo.connect(lfoG).connect(lp.frequency);
+      src.connect(lp).connect(gain).connect(ac.destination); src.start(); lfo.start();
+      audio = {ac, gain};
+    }
+    audio.ac.resume();
+    glosnosc();
+  } catch (e) { console.warn('Dźwięk niedostępny', e); }
+}
+function glosnosc() {
+  if (!audio) return;
+  const g = audio.gain.gain, t = audio.ac.currentTime;
+  g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(dzwiekWl ? .18 : 0, t + 2);   // płynne wejście, bez nagłego bodźca
+}
+
+// ---------- Markery (tryb OFF: konsola i dziennik na ekranie) ----------
+const lista = document.getElementById('lista'), dziennik = [];
+function marker(code, name) {
+  const teraz = performance.now() / 1000, rel = started !== null ? (teraz - started) * SPEED : null;
+  const wpis = {t: teraz.toFixed(3), rel: rel === null ? '' : rel.toFixed(1), code, name};
+  dziennik.push(wpis);
+  console.log('MARKER REQUEST / ZADANIE', wpis.t, 'OFF', code, name, rel === null ? '' : `(t+${wpis.rel} s)`);
+  const row = document.createElement('div');
+  [rel === null ? '–' : `+${wpis.rel} s`, String(code), name].forEach(v => { const s = document.createElement('span'); s.textContent = v; row.append(s); });
+  lista.append(row); lista.scrollTop = lista.scrollHeight;
+}
+
+// ---------- Przebieg sesji (stopka z main.py przeniesiona do JS) ----------
+let started = null, zakonczono = false, przerwano = false, zdarzenia = new Set();
+function start() {
+  if (started !== null) return;
+  zakonczono = przerwano = false; zdarzenia = new Set(); tekstNapis = null;
+  started = performance.now() / 1000; marker(1, 'START'); startDzwiek();
+}
+function end() { if (started !== null) { marker(2, 'END'); started = null; zakonczono = true; } }
+function abort() { if (started !== null) { marker(4, 'ABORT'); started = null; przerwano = true; return true; } return false; }
+function reset() { abort(); zakonczono = przerwano = false; home(); marker(5, 'RESET'); }
+function przerwij() { abort(); }
+function test() { marker(3, 'TEST'); }
+
+function jasnosc(t, od, d, fade, trwaly) {
+  if (t < od || (t > d && !trwaly)) return 0;
+  let x = (t - od) / fade; if (!trwaly) x = Math.min(x, (d - t) / fade);
+  x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x);
+}
+
+const stan = document.getElementById('stan'), pasek = document.querySelector('#pasek i');
+let ostatniStan = '';
+function pokazStan(html, frac) { if (html !== ostatniStan) { stan.innerHTML = html; ostatniStan = html; } pasek.style.width = (frac * 100).toFixed(1) + '%'; }
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+function sesjaUpdate() {
+  if (started === null) {
+    if (zakonczono) { rysujTekst(ZAKONCZENIE, 1); tekst.material.opacity = 1; pokazStan('Sesja zakończona. <b>R</b>: powtórzenie', 1); }
+    else if (przerwano) { rysujTekst(PRZERWANO, 1); tekst.material.opacity = 1; pokazStan('Sesja przerwana. <b>Start</b>: od nowa', 0); }
+    else { rysujTekst(PODPOWIEDZ, .9); tekst.material.opacity = 1; pokazStan('Gotowe. <b>Naciśnij Start</b>', 0); }
+    return;
+  }
+  const t = (performance.now() / 1000 - started) * SPEED;
+  let aktywny = null, a = 0, etap = ETAPY[0][8];
+  ETAPY.forEach((e, i) => {
+    const [od, d, napis, fade, , kod, nazwa, trwaly] = e;
+    if (t >= od) { etap = e[8]; if (!zdarzenia.has(i)) { zdarzenia.add(i); if (kod) marker(kod, nazwa); } }
+    if (napis) { const ai = jasnosc(t, od, d, fade, trwaly); if (ai > a) { aktywny = i; a = ai; } }
+  });
+  const podp = Math.max(0, 1 - t / 1.5);
+  if (podp > a) { rysujTekst(PODPOWIEDZ, .9); tekst.material.opacity = podp; }
+  else { if (aktywny !== null) rysujTekst(ETAPY[aktywny][2], ETAPY[aktywny][4]); tekst.material.opacity = a; }
+  if (t < 2) etap = 'Start';
+  pokazStan(`<b>${etap}</b> · ${mmss(t)} / ${mmss(SESSION_SECONDS)}${SPEED > 1 ? ' · tryb testowy 10×' : ''}`, Math.min(1, t / SESSION_SECONDS));
+  if (t >= SESSION_SECONDS) end();
+}
+
+// ---------- Rozglądanie na monitorze (bez sztucznego ruchu kamery) ----------
+let yaw = 0, pitch = 0; const keys = new Set();
+function home() { yaw = pitch = 0; }
+let drag = null;
+renderer.domElement.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; renderer.domElement.setPointerCapture(e.pointerId); });
+renderer.domElement.addEventListener('pointermove', e => {
+  if (!drag) return;
+  yaw += (e.clientX - drag[0]) * .2; pitch += (e.clientY - drag[1]) * .2; drag = [e.clientX, e.clientY];
+});
+renderer.domElement.addEventListener('pointerup', () => drag = null);
+function look(dt) {
+  yaw += 55 * dt * ((keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0));
+  pitch += 40 * dt * ((keys.has('ArrowDown') ? 1 : 0) - (keys.has('ArrowUp') ? 1 : 0));
+  pitch = Math.max(-80, Math.min(80, pitch));
+  camera.rotation.set(THREE.MathUtils.degToRad(-pitch), THREE.MathUtils.degToRad(-yaw), 0);
+}
+
+// ---------- Klawiatura i przyciski ----------
+const akcje = {Enter: start, e: end, r: reset, Escape: przerwij, ' ': test, Home: home, m: przelaczDzwiek, h: przelaczHud};
+addEventListener('keydown', e => {
+  if (e.key.startsWith('Arrow')) { keys.add(e.key); e.preventDefault(); return; }
+  const f = akcje[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  if (f && !e.repeat) { if (e.key === ' ' || e.key === 'Enter') e.preventDefault(); if (e.key === 'Enter' && document.activeElement.tagName === 'BUTTON') return; f(); }
+});
+addEventListener('keyup', e => keys.delete(e.key));
+const $ = id => document.getElementById(id);
+$('bStart').onclick = start; $('bEnd').onclick = end; $('bReset').onclick = reset; $('bAbort').onclick = przerwij; $('bTest').onclick = test;
+function przelaczDzwiek() { dzwiekWl = !dzwiekWl; $('bDzwiek').firstChild.textContent = 'Dźwięk wody: ' + (dzwiekWl ? 'wł.' : 'wył.'); $('bDzwiek').setAttribute('aria-pressed', dzwiekWl); glosnosc(); }
+$('bDzwiek').onclick = przelaczDzwiek;
+function przelaczHud() { $('hud').classList.toggle('ukryj'); $('log').classList.toggle('ukryj'); }
+$('bHud').onclick = przelaczHud;
+$('bKopiuj').onclick = async () => {
+  const txt = 'czas_s\tt_od_startu_s\tkod\tnazwa\n' + dziennik.map(w => [w.t, w.rel, w.code, w.name].join('\t')).join('\n');
+  try { await navigator.clipboard.writeText(txt); $('bKopiuj').textContent = 'Skopiowano'; } catch { $('bKopiuj').textContent = 'Kopiowanie zablokowane'; }
+  setTimeout(() => $('bKopiuj').textContent = 'Kopiuj dziennik', 1800);
+};
+$('bWyczysc').onclick = () => { dziennik.length = 0; lista.textContent = ''; };
+
+// ---------- VR (WebXR): A start, spust marker testowy, B zakończ ----------
+const bVR = $('bVR');
+async function sprawdzVR() {
+  try {
+    if (navigator.xr && await navigator.xr.isSessionSupported('immersive-vr')) return;
+  } catch (e) { /* ramka może blokować WebXR */ }
+  bVR.disabled = true; bVR.textContent = 'VR niedostępne tutaj';
+  bVR.title = 'Otwórz stronę w przeglądarce gogli (np. Meta Quest Browser) przez https albo localhost.';
+}
+sprawdzVR();
+bVR.onclick = async () => {
+  try {
+    const s = await navigator.xr.requestSession('immersive-vr', {optionalFeatures: ['local-floor']});
+    renderer.xr.setReferenceSpaceType('local-floor');
+    await renderer.xr.setSession(s);
+    camera.rotation.set(0, 0, 0);
+    s.addEventListener('end', () => camera.position.set(0, EYE, 0));
+  } catch (e) { bVR.textContent = 'Nie udało się wejść w VR'; console.warn(e); }
+};
+let poprzednie = {};
+function przyciskiXR() {
+  const s = renderer.xr.getSession(); if (!s) return;
+  for (const src of s.inputSources) {
+    if (!src.gamepad || src.handedness !== 'right') continue;
+    const b = src.gamepad.buttons, teraz = {spust: b[0]?.pressed, a: b[4]?.pressed, b: b[5]?.pressed};
+    if (teraz.a && !poprzednie.a) start();
+    if (teraz.spust && !poprzednie.spust) test();
+    if (teraz.b && !poprzednie.b) end();
+    poprzednie = teraz;
+  }
+}
+
+// ---------- Pętla ----------
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+const zegar = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(zegar.getDelta(), .1);
+  if (!renderer.xr.isPresenting) look(dt); else przyciskiXR();
+  sesjaUpdate();
+  renderer.render(scene, camera);
+});
+console.log('ENTER/A: START | SPACJA/spust: TEST | E/B: END | R: RESET | ESC: przerwij | M: dźwięk | H: panel');
+}
+</script>
+</body>
+</html>
