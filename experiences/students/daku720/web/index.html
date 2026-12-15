@@ -536,14 +536,14 @@ function startDzwiek() {
   try {
     if (!audio) {
       const ac = new (window.AudioContext || window.webkitAudioContext)(), master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
-      const fale = ac.createBufferSource(); fale.buffer = szum(ac, 6, true); fale.loop = true;
-      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
-      const faleG = ac.createGain(); faleG.gain.value = .5;
-      fale.connect(lp).connect(faleG).connect(master); fale.start();
-      const wiatr = ac.createBufferSource(); wiatr.buffer = szum(ac, 5, false); wiatr.loop = true;
-      const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = .6;
-      const wiatrG = ac.createGain(); wiatrG.gain.value = .03;
-      wiatr.connect(bp).connect(wiatrG).connect(master); wiatr.start();
+      // Tło: nagranie fal (CC0, zapętlone z przenikaniem), zamiast dawnego generowanego szumu.
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2500;
+      const faleG = ac.createGain(); faleG.gain.value = 0;
+      lp.connect(faleG).connect(master);
+      fetch(A + 'dzwieki/tlo_fale.ogg').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => {
+        const fale = ac.createBufferSource(); fale.buffer = buf; fale.loop = true; fale.connect(lp); fale.start();
+      }).catch(e => dbg('audio', 'brak tła fal', e));
+      const wiatrG = ac.createGain(); wiatrG.gain.value = 0;
       const kop = ac.createBiquadFilter(); kop.type = 'bandpass'; kop.frequency.value = 2400; kop.Q.value = 1.2;
       const kopG = ac.createGain(); kopG.gain.value = 0; kop.connect(kopG).connect(master);
       const kopSrc = ac.createBufferSource(); kopSrc.buffer = szum(ac, 2, false); kopSrc.loop = true; kopSrc.connect(kop); kopSrc.start();
@@ -556,7 +556,7 @@ function startDzwiek() {
 }
 function glosnosc() { if (!audio) return; const g = audio.master.gain, t = audio.ac.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(dzwiekWl ? .5 : 0, t + 2.5); audio.ui.gain.setValueAtTime(dzwiekWl ? .7 : 0, t); }
 // Nagrania CC0 (zob. assets/wyspa/dzwieki/LICENCJA.txt): pojedyncze uderzenia fal i mewy.
-const NAGRANIA = {fala: ['fala_1', 'fala_2'], mewa: ['mewa_1', 'mewa_2', 'mewa_3', 'mewa_4', 'mewa_5']};
+const NAGRANIA = {fala: ['fala_1', 'fala_2', 'fala_3', 'fala_4', 'fala_5', 'fala_6'], mewa: ['mewa_1', 'mewa_2', 'mewa_3', 'mewa_4', 'mewa_5']};
 function wczytajNagrania(ac) {
   for (const [rodzaj, pliki] of Object.entries(NAGRANIA)) audio.nagrania[rodzaj] = [];
   for (const [rodzaj, pliki] of Object.entries(NAGRANIA)) for (const n of pliki)
@@ -581,9 +581,8 @@ function dzwiekKlatka(czas, kopie) {
   if (poprzFala < .97 && fala >= .97) zagrajNagranie('fala', .25 + .45 * blisko, (Math.random() - .5) * .8, 1200 + 6000 * blisko);
   poprzFala = fala;
   if (czas > nastMewa) { nastMewa = czas + 12 + Math.random() * 25; zagrajNagranie('mewa', .12 + Math.random() * .14, (Math.random() - .5) * 1.6, 5000 + Math.random() * 6000); }
-  audio.faleG.gain.setTargetAtTime(.25 + .55 * fala ** 3, t, .3);
-  audio.lp.frequency.setTargetAtTime(500 + 900 * fala ** 2, t, .3);
-  audio.wiatrG.gain.setTargetAtTime(.02 + .03 * (.5 + .5 * Math.sin(czas * .21)), t, .5);
+  audio.faleG.gain.setTargetAtTime(.55 + .25 * fala ** 2, t, .6);             // tło lekko oddycha razem z falą
+  audio.lp.frequency.setTargetAtTime(1600 + 2400 * fala ** 2, t, .6);
   audio.kopG.gain.setTargetAtTime(kopie ? .25 : 0, t, .04);
 }
 
@@ -1218,7 +1217,8 @@ const zegar = new THREE.Clock();
 const pokazNacisnij = () => setTimeout(() => { tytulGotowy = true; $('nacisnij').classList.add('gotowy'); }, 1200);
 // Muzyka gra od ekranu tytułowego przez menu i sama cichnie przy przejściu do samouczka.
 // Przeglądarka nie puści dźwięku bez gestu: jeśli autoodtwarzanie jest zablokowane, najpierw ekran „Kliknij, żeby wejść”.
-const muzyka = new Audio(A + 'muzyka/podwodny_motyw.ogg'); muzyka.loop = true; muzyka.volume = 0; muzyka.preload = 'auto';
+const MUZYKI = {m1: 'menu_skrzynia.ogg', m2: 'menu_piraci.ogg', m3: 'menu_wioska.ogg', m4: 'podwodny_motyw.ogg'};   // do odsłuchu: #m2 itd. w adresie
+const muzyka = new Audio(A + 'muzyka/' + (MUZYKI[FLAGI.find(f => MUZYKI[f])] || MUZYKI.m1)); muzyka.loop = true; muzyka.volume = 0; muzyka.preload = 'auto';
 const GLOS_MUZYKI = .5;
 let muz = {v: 0, cel: 0, tempo: 1};
 function muzykaDo(cel, sek) { muz.cel = cel; muz.tempo = Math.abs(cel - muz.v) / Math.max(.01, sek); if (cel > 0 && muzyka.paused) muzyka.play().catch(() => {}); }

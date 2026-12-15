@@ -1,0 +1,7 @@
+Wszystkie utwory: licencja Creative Commons Zero (CC0) http://creativecommons.org/publicdomain/zero/1.0/
+Pobrane 15.12.2026 z OpenGameArt.org, przekonwertowane do OGG.
+
+menu_skrzynia.ogg = "Chest of Adventure", Eldritch Grim, https://opengameart.org/content/chest-of-adventure
+menu_piraci.ogg   = "Pirate Adventure", Eldritch Grim, https://opengameart.org/content/pirate-adventure
+menu_wioska.ogg   = "Sea side Village", KarateStudios, https://opengameart.org/content/seaside-village
+podwodny_motyw.ogg = "Underwater Theme II", Cleyton Kauffman, https://opengameart.org/content/underwater-theme-ii (readme z paczki: podwodny_motyw_LICENCJA.txt)
