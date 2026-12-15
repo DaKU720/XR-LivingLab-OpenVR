@@ -428,7 +428,7 @@ function startDzwiek() {
       const kop = ac.createBiquadFilter(); kop.type = 'bandpass'; kop.frequency.value = 2400; kop.Q.value = 1.2;
       const kopG = ac.createGain(); kopG.gain.value = 0; kop.connect(kopG).connect(master);
       const kopSrc = ac.createBufferSource(); kopSrc.buffer = szum(ac, 2, false); kopSrc.loop = true; kopSrc.connect(kop); kopSrc.start();
-      audio = {ac, master, faleG, lp, wiatrG, kopG};
+      audio = {ac, master, faleG, lp, wiatrG, kopG, krokBuf: szum(ac, 2, false)};
     }
     audio.ac.resume(); glosnosc();
   } catch (e) { console.warn('Dźwięk niedostępny', e); }
@@ -441,6 +441,26 @@ function dzwiekKlatka(czas, kopie) {
   audio.lp.frequency.setTargetAtTime(500 + 900 * fala ** 2, t, .3);
   audio.wiatrG.gain.setTargetAtTime(.02 + .03 * (.5 + .5 * Math.sin(czas * .21)), t, .5);
   audio.kopG.gain.setTargetAtTime(kopie ? .25 : 0, t, .04);
+}
+
+// Krok po piasku: krótki szum w dwóch warstwach (głuche stąpnięcie + chrzęst ziaren).
+// Mokry piasek przy wodzie brzmi niżej i ciężej, suchy jaśniej. Lewa i prawa stopa lekko w stereo.
+let krokNr = 0;
+function krokPiasek(mokry) {
+  if (!audio) return;
+  const ac = audio.ac, t = ac.currentTime, los = () => .85 + Math.random() * .3;
+  const pan = ac.createStereoPanner ? ac.createStereoPanner() : null;
+  if (pan) { pan.pan.value = (krokNr++ % 2 ? .12 : -.12); pan.connect(audio.master); }
+  const wyj = pan || audio.master;
+  const warstwa = (typ, freq, q, glos, atak, zanik) => {
+    const src = ac.createBufferSource(); src.buffer = audio.krokBuf; src.playbackRate.value = los();
+    const f = ac.createBiquadFilter(); f.type = typ; f.frequency.value = freq * los(); f.Q.value = q;
+    const g = ac.createGain(); g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(glos * los(), t + atak); g.gain.exponentialRampToValueAtTime(.001, t + zanik);
+    src.connect(f).connect(g).connect(wyj); src.start(t, Math.random() * 1.5, zanik + .05);
+  };
+  warstwa('lowpass', mokry ? 220 : 320, .7, mokry ? .55 : .4, .012, .14);        // stąpnięcie
+  warstwa('bandpass', mokry ? 650 : 1500, mokry ? .8 : 1.1, mokry ? .12 : .22, .02, mokry ? .16 : .22); // chrzęst
 }
 
 // =================== Markery (tryb OFF: konsola + dziennik) ===================
@@ -485,7 +505,12 @@ function ruch(dt) {
   for (const z of ZNALEZISKA) {                                   // nie wchodzimy do dołu, stoimy na brzegu
     const dd = Math.hypot(gracz.x - z.x, gracz.z - z.z); if (dd < 1.1) { gracz.x = z.x + (gracz.x - z.x) / dd * 1.1; gracz.z = z.z + (gracz.z - z.z) / dd * 1.1; }
   }
-  const kolysanie = (f || b) ? Math.sin(performance.now() / 180) * .025 : 0;
+  // Krok przy każdym przejściu fazy przez zero (co ok. 0,57 s); wtedy kamera jest najniżej.
+  const faza = performance.now() / 180, idzie = !!(f || b);
+  const kolysanie = idzie ? Math.abs(Math.sin(faza)) * .03 - .015 : 0;
+  const polKrok = Math.floor(faza / Math.PI);
+  if (idzie && ruch.polKrok !== undefined && polKrok !== ruch.polKrok) krokPiasek(wysokoscBazowa(gracz.x, gracz.z) < .45);
+  ruch.polKrok = idzie ? polKrok : undefined;
   camera.position.set(gracz.x, Math.max(wysokoscBazowa(gracz.x, gracz.z), .2) + OCZY + kolysanie, gracz.z);
   camera.rotation.set(gracz.pitch, gracz.yaw, 0);
 }
