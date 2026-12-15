@@ -1,0 +1,18 @@
+Modele otoczenia wyspy: Poly Haven (https://polyhaven.com), licencja CC0 1.0 (domena publiczna).
+Pobrane 2026-12-15 przez API Poly Haven (wersja 1k glTF), potem w Blenderze 5.3 (tryb w tle):
+siatki uproszczone modyfikatorem Decimate, tekstury zmniejszone do 512 px (JPG, PNG tam, gdzie liście mają przezroczystość),
+całość zapisana jako jeden plik GLB.
+
+Plik                        Model Poly Haven              Strona
+ship_pinnace.glb            Ship Pinnace                  https://polyhaven.com/a/ship_pinnace
+modular_wooden_pier.glb     Modular Wooden Pier           https://polyhaven.com/a/modular_wooden_pier
+cannon_01.glb               Cannon 01                     https://polyhaven.com/a/cannon_01
+wooden_barrels_01.glb       Wooden Barrels 01             https://polyhaven.com/a/wooden_barrels_01
+wooden_crate_01.glb         Wooden Crate 01               https://polyhaven.com/a/wooden_crate_01
+wooden_lantern_01.glb       Wooden Lantern 01             https://polyhaven.com/a/wooden_lantern_01
+fern_02.glb                 Fern 02                       https://polyhaven.com/a/fern_02
+anthurium_botany_01.glb     Anthurium Botany 01           https://polyhaven.com/a/anthurium_botany_01
+calathea_orbifolia_01.glb   Calathea Orbifolia 01         https://polyhaven.com/a/calathea_orbifolia_01
+pachira_aquatica_01.glb     Pachira Aquatica 01           https://polyhaven.com/a/pachira_aquatica_01
+
+Licencja: https://creativecommons.org/publicdomain/zero/1.0/

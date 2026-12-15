@@ -223,7 +223,7 @@ if (DEBUG) {
   console.log('%cWyspa odkryć: tryb debug. W konsoli: gra.stan(), gra.odkop(1), gra.skocz("refleksja"), gra.tp(x, z), gra.markery()', 'background:#1d2626;color:#ffc857;padding:4px 8px');
 }
 const A = '../assets/wyspa/';
-const R_WYSPY = 28, OCZY = 1.6, ZASIEG_KOPANIA = 3.6;
+const R_WYSPY = 33, OCZY = 1.6, ZASIEG_KOPANIA = 3.6;
 const T_INTRO = 25, T_LIMIT_CWICZENIA = 235, T_REFLEKSJA = 30, T_OUTRO = 20;
 
 // Znaleziska: pozycja, model, opis do dziennika i sekret widoczny dopiero po obróceniu.
@@ -276,7 +276,7 @@ sky.material.uniforms.sunPosition.value.copy(sunDir);
 const slonce = new THREE.DirectionalLight(0xfff2dc, 2.6);
 slonce.position.copy(sunDir).multiplyScalar(60);
 slonce.castShadow = true; slonce.shadow.mapSize.set(2048, 2048);
-Object.assign(slonce.shadow.camera, {left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 160});
+Object.assign(slonce.shadow.camera, {left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 170});
 slonce.shadow.bias = -.0005;
 scene.add(slonce);
 scene.add(new THREE.HemisphereLight(0xcfeeff, 0xe6d3a8, .5));
@@ -396,8 +396,8 @@ function dodajPalme(x, z, h, pochyl, kat, faza) {
 }
 {
   let s = 7; const los = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 14; i++) {
-    const a = i / 14 * Math.PI * 2 + los() * .3, d = R_WYSPY * (.42 + los() * .3), x = Math.cos(a) * d, z = Math.sin(a) * d;
+  for (let i = 0; i < 18; i++) {
+    const a = i / 18 * Math.PI * 2 + los() * .3, d = R_WYSPY * (.42 + los() * .3), x = Math.cos(a) * d, z = Math.sin(a) * d;
     if (ZNALEZISKA.some(f => Math.hypot(f.x - x, f.z - z) < 3.5) || Math.hypot(x - START.x, z - START.z) < 4) continue;
     dodajPalme(x, z, 3.8 + los() * 2.4, .8 + los() * 1.4, -a + Math.PI + (los() - .5), los() * 6);
   }
@@ -473,6 +473,78 @@ function probkiPowierzchni(f) {
   }
   return wyn;
 }
+// =================== Otoczenie: statek, pomost, szczątki, rośliny (Poly Haven, CC0, odchudzone w Blenderze) ===================
+const O = A + 'otoczenie/';
+const STATEK = {x: -48, z: -62, kat: 0, glebokosc: 2.6};      // na kotwicy, widać go już ze startu (po lewej, na wprost słońca)
+STATEK.kat = Math.atan2(-STATEK.x, -STATEK.z) + Math.PI / 2;  // burtą do wyspy
+let statek = null;
+// Kąt od środka wyspy: pomost wychodzi w morze w stronę statku, szczątki leżą na brzegu przy skrzyni.
+const KAT_POMOSTU = Math.atan2(STATEK.z, STATEK.x) + .28;
+const ROZBITEK = {x: -26.5, z: -8.5};
+function wariantyModelu(m) {                                    // paczki roślin mają kilka wariantów obok siebie: każdy osobno
+  return m.children.map(c => {
+    const w = c.clone(true); w.position.set(0, 0, 0);
+    const b = new THREE.Box3().setFromObject(w), s = b.getCenter(new THREE.Vector3());
+    w.position.set(-s.x, -b.min.y, -s.z);
+    const g = new THREE.Group(); g.add(w); return g;
+  });
+}
+const cienie = (m, rzuca = true) => { m.traverse(o => { if (o.isMesh) { o.castShadow = rzuca; o.receiveShadow = true; } }); return m; };
+function poloz(m, x, z, {zanurz = 0, obrot = 0, skala = 1, pochyl = [0, 0]} = {}) {
+  m.position.set(x, wysokosc(x, z) - zanurz, z); m.rotation.set(pochyl[0], obrot, pochyl[1]); m.scale.multiplyScalar(skala);
+  scene.add(m); return m;
+}
+// Wysokość pokładu pomostu w układzie modelu: promienie z góry w kilku miejscach wzdłuż, mediana trafień.
+function wysokoscPokladu(m) {
+  const b = new THREE.Box3().setFromObject(m), rc = new THREE.Raycaster(), y = [];
+  for (let i = 0; i < 9; i++) {
+    const z = b.min.z + (.2 + i * .075) * (b.max.z - b.min.z);
+    rc.set(new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y + 1, z), new THREE.Vector3(0, -1, 0));
+    const h = rc.intersectObject(m, true)[0]; if (h) y.push(h.point.y);
+  }
+  y.sort((a, b) => a - b); return y.length ? y[y.length >> 1] : b.min.y + 1.2;
+}
+async function zbudujOtoczenie() {
+  const wczytaj = n => wczytajGLTF(O + n + '.glb').catch(e => { console.warn('Brak modelu otoczenia:', n, e); return null; });
+  const [st, pom, arm, bec, skr, lat, par, ant, kal, pach] = await Promise.all(
+    ['ship_pinnace', 'modular_wooden_pier', 'cannon_01', 'wooden_barrels_01', 'wooden_crate_01', 'wooden_lantern_01',
+     'fern_02', 'anthurium_botany_01', 'calathea_orbifolia_01', 'pachira_aquatica_01'].map(wczytaj));
+  if (st) {
+    const b = new THREE.Box3().setFromObject(st);
+    statek = new THREE.Group(); st.position.y = -b.min.y - STATEK.glebokosc; statek.add(cienie(st, false));
+    statek.position.set(STATEK.x, 0, STATEK.z); statek.rotation.y = STATEK.kat; scene.add(statek);
+  }
+  let poklad = null;
+  if (pom) {
+    const yP = wysokoscPokladu(pom), b = new THREE.Box3().setFromObject(pom);
+    const d0 = R_WYSPY * .86, kx = Math.cos(KAT_POMOSTU), kz = Math.sin(KAT_POMOSTU);
+    const g = new THREE.Group(); g.add(cienie(pom)); pom.position.set(-(b.min.x + b.max.x) / 2, .8 - yP, -b.min.z);
+    g.position.set(kx * d0, 0, kz * d0); g.rotation.y = Math.atan2(kx, kz); scene.add(g);   // lokalne +z w morze
+    poklad = {g, y: .8};
+  }
+  if (lat && poklad) { const l = cienie(lat); l.position.set(.9, poklad.y, 1.2); poklad.g.add(l); }
+  const R = ROZBITEK;
+  if (arm) { dopasuj(arm, 2.4); poloz(cienie(arm), R.x, R.z, {zanurz: .35, obrot: .9, pochyl: [.08, -.12]}); }
+  if (bec) poloz(cienie(bec), R.x + 2.6, R.z + 2.2, {zanurz: .05, obrot: -.6});
+  if (skr) poloz(cienie(skr), R.x - .6, R.z - 2.8, {zanurz: .12, obrot: .4, pochyl: [0, .18], skala: 1.2});
+  // Rośliny: kępy u stóp palm i rozsiane po środku wyspy. Omijają kopce, start, skrzynię z tytułu i szczątki.
+  const rosliny = [[par, 1.1, 1.7], [ant, 1.6, 2.4], [kal, 1.5, 2.2], [pach, .9, 1.4]].filter(r => r[0]).map(([m, a, b]) => ({w: wariantyModelu(m), a, b}));
+  if (!rosliny.length) return;
+  let s = 11; const los = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const wolne = (x, z) => !ZNALEZISKA.some(f => Math.hypot(f.x - x, f.z - z) < 3.2) && Math.hypot(x - START.x, z - START.z) > 3
+    && Math.hypot(x - BOH.x, z - BOH.z) > 3.5 && Math.hypot(x - R.x, z - R.z) > 4.5 && wysokosc(x, z) > .5;
+  const posadz = (x, z, tylkoNiskie) => {
+    if (!wolne(x, z)) return;
+    const r = rosliny[Math.floor(los() * (tylkoNiskie ? Math.min(3, rosliny.length) : rosliny.length))];
+    const w = r.w[Math.floor(los() * r.w.length)].clone(true);
+    poloz(cienie(w, false), x, z, {zanurz: .03, obrot: los() * 6.28, skala: r.a + los() * (r.b - r.a)});
+  };
+  for (const p of palmy) for (let i = 0; i < 3; i++) { const a = los() * 6.28, d = .9 + los() * 1.6; posadz(p.grupa.position.x + Math.cos(a) * d, p.grupa.position.z + Math.sin(a) * d, true); }
+  for (let i = 0; i < 46; i++) { const a = los() * 6.28, d = R_WYSPY * (.3 + los() * .5); posadz(Math.cos(a) * d, Math.sin(a) * d, false); }
+  dbg('zasoby', 'otoczenie gotowe, obiektów w scenie:', scene.children.length);
+}
+const otoczenieGotowe = zbudujOtoczenie().catch(e => console.warn('Otoczenie niewczytane:', e));
+
 const gotowe = Promise.all(ZNALEZISKA.map(async f => {
   f.obiekt = await zbudujModel(f); scene.add(f.obiekt); zakopPozycja(f);
   f.kopiec = zbudujKopiec(f); f.probki = probkiPowierzchni(f);
@@ -1024,7 +1096,7 @@ $('bRozpocznij').onclick = rozpocznij;
 // Tytuł: zbliżenie na uchyloną skrzynię na brzegu, po chwili „Naciśnij dowolny klawisz”.
 // Klawisz uruchamia dźwięk (przeglądarka pozwala dopiero po geście), kamera cofa się i z lewej wjeżdża menu.
 let tytulGotowy = false, introK = 0, bohater = null;
-const BOH = {x: -6, z: 22}; BOH.y = wysokoscBazowa(BOH.x, BOH.z);
+const BOH = {x: -7, z: 26}; BOH.y = wysokoscBazowa(BOH.x, BOH.z);
 const BOH_KAT = Math.atan2(-BOH.x, -BOH.z);                         // kierunek od skrzyni w głąb wyspy
 function zbudujBohatera(wzor) {
   const grupa = wzor.clone(true); grupa.position.set(BOH.x, BOH.y + .22, BOH.z); grupa.rotation.set(.06, BOH_KAT + .5, -.05); scene.add(grupa);
@@ -1239,7 +1311,7 @@ function bramka() {
   muzyka.play().then(() => { wpuszczony = true; muzykaDo(GLOS_MUZYKI, 4); pokazNacisnij(); })
     .catch(() => { dbg('audio', 'autoodtwarzanie zablokowane: ekran wejścia'); $('wejscie').classList.add('jest'); $('bWejdz').focus(); });
 }
-gotowe.then(() => {
+Promise.all([gotowe, otoczenieGotowe]).then(() => {
   $('zaslona').style.opacity = 0; bramka();
   const skrzynia = ZNALEZISKA.find(f => f.typ === 'skrzynia');
   if (skrzynia?.obiekt) zbudujBohatera(skrzynia.obiekt);
@@ -1261,6 +1333,7 @@ renderer.setAnimationLoop(() => {
     p.grupa.rotation.z = w * .025; p.korona.rotation.z = w * .06;
     p.liscie.forEach((l, i) => { l.rotation.x = Math.sin(czas * 2.3 + i + p.faza) * .06; });
   }
+  if (statek) { statek.position.y = .18 * Math.sin(czas * .55); statek.rotation.z = .025 * Math.sin(czas * .42); statek.rotation.x = .01 * Math.sin(czas * .31 + 1); }
   for (const f of ZNALEZISKA) if (f.blysk && f.blysk.visible) { const s = .35 + .3 * Math.max(0, Math.sin(czas * 2 + f.id * 2)) ** 4; f.blysk.scale.setScalar(s); }
   przebieg(dt);
   if (tryb === 'tytul' || tryb === 'menu' || tryb === 'koniec') kameraIntro(czas, dt);
