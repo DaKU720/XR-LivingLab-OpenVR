@@ -151,7 +151,8 @@ body.kino #napisKino.jest{opacity:1}
     <li style="--i:0"><button id="bRozpocznij" data-opis="Wyjdź na plażę i odkop to, co skrywa piasek. Kilka minut, bez pośpiechu.">Rozpocznij</button></li>
     <li style="--i:1"><button data-opis="[W] [A] [S] [D] chodzenie, mysz: rozglądanie. Przytrzymaj [LPM], żeby kopać. [F] podnosi znalezisko i otwiera dziennik. [ESC] przerywa.">Sterowanie</button></li>
     <li style="--i:2"><button id="mDzwiek" data-opis="Szum fal, wiatr w palmach i chrzęst piasku. Najlepiej w słuchawkach.">Dźwięk: wł.</button></li>
-    <li style="--i:3"><button data-opis="Dawid K. Modele i tekstury: Poly Haven (CC0). Obraz: Iwan Ajwazowski, „Dziewiąta fala”, domena publiczna. Dźwięki powstają w przeglądarce.">Autorzy i licencje</button></li>
+    <li style="--i:3"><button id="mWyspa" data-opis="Plan A: okrągła plaża. Plan B: wyspa ze wzgórzami i nierównym brzegiem, zrobiona w Blenderze. Gra wczyta się od nowa.">Wyspa: plan A</button></li>
+    <li style="--i:4"><button data-opis="Dawid K. Modele i tekstury: Poly Haven (CC0). Obraz: Iwan Ajwazowski, „Dziewiąta fala”, domena publiczna. Dźwięki powstają w przeglądarce.">Autorzy i licencje</button></li>
   </ul>
   <p id="mOpis" aria-live="polite"></p>
 </nav>
@@ -197,12 +198,17 @@ body.kino #napisKino.jest{opacity:1}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js"></script>
+<script src="../assets/wyspa/teren_b/teren_b.js"></script>
 <script>
 {
 // =================== Konfiguracja ===================
 const FLAGI = location.hash.slice(1).split('-');           // #test, #debug albo #debug-test
 const SPEED = FLAGI.includes('test') ? 10 : 1;              // test: oś czasu 10x szybciej
 const DEBUG = FLAGI.includes('debug');
+// Teren: plan A (okrągła wyspa z wzoru) albo plan B (wyspa z Blendera, A.N.T. Landscape). Wybór w menu, pamiętany w przeglądarce; #planb w adresie wymusza B.
+const PLAN_ZAPIS = 'wyspa-plan';
+const planZapisany = () => { try { return localStorage.getItem(PLAN_ZAPIS); } catch (e) { return null; } };
+const PLAN_B = !!window.TEREN_B && (FLAGI.includes('planb') || planZapisany() === 'b');
 
 // =================== Debug: log w konsoli, wewnętrzne sprawdzenia, nakładka ===================
 const T0 = performance.now(), bledyCheck = [];
@@ -289,7 +295,14 @@ new THREE.RGBELoader().setDataType(THREE.UnsignedByteType).load(A + 'secluded_be
 
 // =================== Teren wyspy ===================
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function wysokoscB(x, z) {                                   // mapa wysokości planu B, interpolacja dwuliniowa
+  const {n, rozmiar, cm} = window.TEREN_B, k = (n - 1) / rozmiar;
+  const fx = Math.max(0, Math.min(n - 1.001, (x + rozmiar / 2) * k)), fz = Math.max(0, Math.min(n - 1.001, (z + rozmiar / 2) * k));
+  const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, h = (a, b) => cm[b * n + a] / 100;
+  return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v;
+}
 function wysokoscBazowa(x, z) {
+  if (PLAN_B) return wysokoscB(x, z);
   const d = Math.hypot(x, z) / R_WYSPY;
   const baza = 1.7 * (1 - smooth(.5, 1.05, d)) - 1.2 * smooth(.95, 1.4, d) - .15;
   const wydmy = (.28 * Math.sin(x * .27) * Math.cos(z * .23) + .1 * Math.sin(x * .8 + z * .6)) * (1 - smooth(.55, .95, d));
@@ -748,12 +761,14 @@ addEventListener('mousemove', e => {
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
 let mysz = false;
 function ruch(dt) {
+  const bylX = gracz.x, bylZ = gracz.z;
   const f = (klawisze.has('w') ? 1 : 0) - (klawisze.has('s') ? 1 : 0), b = (klawisze.has('d') ? 1 : 0) - (klawisze.has('a') ? 1 : 0);
   const sp = 2.6 * dt;
   gracz.x += (-Math.sin(gracz.yaw) * f + Math.cos(gracz.yaw) * b) * sp;
   gracz.z += (-Math.cos(gracz.yaw) * f - Math.sin(gracz.yaw) * b) * sp;
   const d = Math.hypot(gracz.x, gracz.z), max = R_WYSPY * .93;
   if (d > max) { gracz.x *= max / d; gracz.z *= max / d; }
+  if (PLAN_B && wysokosc(gracz.x, gracz.z) < -.15) { gracz.x = bylX; gracz.z = bylZ; }   // brzeg planu B jest nieregularny: nie wchodzimy głęboko w morze
   for (const z of ZNALEZISKA) {                                   // nie wchodzimy do dołu, stoimy na brzegu
     const dd = Math.hypot(gracz.x - z.x, gracz.z - z.z); if (dd < 1.1) { gracz.x = z.x + (gracz.x - z.x) / dd * 1.1; gracz.z = z.z + (gracz.z - z.z) / dd * 1.1; }
   }
@@ -1135,6 +1150,13 @@ menuBtns.forEach(b => {
   b.addEventListener('mouseenter', () => b.focus({preventScroll: true}));
 });
 $('mDzwiek').onclick = przelaczDzwiek;
+$('mWyspa').textContent = 'Wyspa: plan ' + (PLAN_B ? 'B' : 'A');
+if (!window.TEREN_B) $('mWyspa').disabled = true;
+$('mWyspa').onclick = () => {
+  try { localStorage.setItem(PLAN_ZAPIS, PLAN_B ? 'a' : 'b'); } catch (e) { /* bez pamięci przeglądarki zostaje #planb w adresie */ }
+  const flagi = FLAGI.filter(f => f && f !== 'planb'); if (!PLAN_B) flagi.push('planb');
+  location.hash = flagi.join('-'); location.reload();
+};
 function pokazMenu() {
   if (bohater) bohater.widoczny = true;
   if (wpuszczony) muzykaDo(GLOS_MUZYKI, 3);
