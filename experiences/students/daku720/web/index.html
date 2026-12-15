@@ -98,7 +98,6 @@ body.kino #pasekG,body.kino #pasekD{transform:none}
 body.ogladanie #winieta{opacity:1}
 #akcja{position:fixed;left:50%;bottom:6vh;transform:translateX(-50%);width:min(660px,92vw);text-align:center;pointer-events:none;transition:opacity .5s,transform .5s}
 #akcja.ukryj{transform:translate(-50%,10px)}
-#aHak{margin:0 0 14px;font-family:Fraunces,Georgia,serif;font-style:italic;font-size:clamp(19px,2.2vw,25px);line-height:1.3;text-shadow:0 2px 14px rgba(0,0,0,.85)}
 #bCzytaj{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;min-height:0;padding:5px 26px 5px 8px;text-align:left;border-radius:999px;background:rgba(12,9,4,.66);border:1px solid rgba(243,230,200,.4);font-size:18px;font-weight:600;color:#fbf3df}
 #bCzytaj:hover{background:rgba(40,28,12,.8)}
 .pieczec{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#b8452c,#7a1f12 72%);color:#f6ead0;font:700 21px/1 Fraunces,Georgia,serif;box-shadow:0 0 0 3px rgba(122,31,18,.35),inset 0 -2px 5px rgba(0,0,0,.4);animation:pieczec 2.2s ease-in-out infinite}
@@ -126,7 +125,6 @@ body.kino #napisKino.jest{opacity:1}
 <body>
 <div id="winieta"></div>
 <div id="akcja" class="ukryj">
-  <p id="aHak"></p>
   <button id="bCzytaj" aria-label="F: zbadaj znalezisko, szczegóły w dzienniku">
     <svg class="lupa" viewBox="0 0 64 64" aria-hidden="true">
       <defs>
@@ -138,7 +136,7 @@ body.kino #napisKino.jest{opacity:1}
       <path d="M47 47l2 2M51 51l2 2" stroke="#2a1708" stroke-width="1.6" stroke-linecap="round"/>
       <line x1="37.5" y1="37.5" x2="43" y2="43" stroke="url(#lMosiadz)" stroke-width="11" stroke-linecap="butt"/>
       <circle cx="25" cy="25" r="18" fill="url(#lSzklo)"/>
-      <text x="25" y="35" text-anchor="middle" font-family="'Pirata One',Georgia,serif" font-size="28" fill="#3a2410">F</text>
+      <text x="25" y="35" text-anchor="middle" font-family="'Roboto Condensed',Arial,sans-serif" font-weight="700" font-size="27" fill="#3a2410">F</text>
       <circle cx="25" cy="25" r="18" fill="none" stroke="url(#lMosiadz)" stroke-width="5"/>
       <circle cx="25" cy="25" r="15.2" fill="none" stroke="#6b4612" stroke-width=".9" opacity=".7"/>
       <path class="blik" d="M13.5 19.5a12.5 12.5 0 0 1 7-7.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>
@@ -242,25 +240,22 @@ const A = '../assets/wyspa/';
 const R_WYSPY = 28, OCZY = 1.6, ZASIEG_KOPANIA = 3.6;
 const T_INTRO = 25, T_LIMIT_CWICZENIA = 235, T_REFLEKSJA = 30, T_OUTRO = 20;
 
-// Znaleziska: pozycja, model, opis do dziennika, haczyk (zacheta do czytania) i sekret widoczny dopiero po obróceniu.
+// Znaleziska: pozycja, model, opis do dziennika i sekret widoczny dopiero po obróceniu.
 // szkic: podpis rysunku w dzienniku; muzyka: opcjonalny plik (assets/wyspa/muzyka/...) grany przy otwarciu wpisu.
 // Kody markerów: 20+n kopanie, 30+n podniesienie, 40+n dziennik, 50+n odłożenie, 60+n odkrycie, 70+n sekret.
 const ZNALEZISKA = [
   {id: 1, x: 7, z: -9, typ: 'obraz', tytul: 'Dziewiąta fala', meta: 'Iwan Ajwazowski, 1850, olej na płótnie',
    opis: 'Burza trwała całą noc. Ze statku został złamany maszt i kilku ludzi, którzy kurczowo się go trzymają. Za nimi rośnie fala. Żeglarze wierzyli, że dziewiąta z kolei jest najgroźniejsza. Ale spójrz wyżej: słońce przebija się przez chmury i zalewa wodę złotem. Może tym razem się uda. Oryginał wisi w Muzeum Rosyjskim w Petersburgu.',
-   hak: 'Rozbitkowie, ogromna fala… a w tle wschodzi słońce. Dlaczego akurat słońce?',
    szkic: 'Odbitka wklejona do dziennika', muzyka: null,
    sekret: 'Na odwrocie ktoś wydrapał nożem: „Dziewiąta minęła. Płyniemy dalej”.',
    zrodlo: 'Reprodukcja: Wikimedia Commons (Google Art Project), domena publiczna. Rama: Poly Haven, CC0.'},
   {id: 2, x: -10, z: -3, typ: 'skrzynia', tytul: 'Skrzynia żeglarska', meta: 'Rekwizyt 3D, nie zabytek',
    opis: 'Ktoś zakopał ją tu dawno temu i już nie wrócił. W takich skrzyniach żeglarze wozili cały dobytek: ubrania, listy z domu, kilka monet na czarną godzinę. Co trzymał w niej właściciel, tego się nie dowiesz. Możesz za to zgadywać.',
-   hak: 'Pusta. Ktoś ją zakopał i nie wrócił. Kto?',
    szkic: 'Szkic z natury, plaża po zachodniej stronie', muzyka: null,
    sekret: 'Od spodu wyryta kotwica i dwie litery: J. M. Właściciel chciał, żeby ktoś kiedyś to znalazł.',
    zrodlo: 'Model „Treasure Chest”: Poly Haven, CC0.'},
   {id: 3, x: 4, z: 10, typ: 'muszla', tytul: 'Muszla Lambis', meta: 'Skan 3D muszli ślimaka morskiego',
    opis: 'Kiedyś mieszkał w niej ślimak z ciepłych mórz. Długie, wygięte kolce wyglądają jak palce, dlatego po angielsku mówi się na nią spider conch, muszla pająk. Przyłóż ją do ucha: szumi, choć prawdziwe morze masz kilka kroków dalej.',
-   hak: 'Kolce wyglądają jak palce. Kto w niej mieszkał?',
    szkic: 'Szkic z natury, piasek przy brzegu', muzyka: null,
    sekret: 'Z wnętrza muszli wysypuje się garść piasku. Jest ciemniejszy niż ten na plaży: przypłynął z daleka.',
    zrodlo: 'Model „Lambis Shell”: Poly Haven, CC0.'},
@@ -899,7 +894,7 @@ function dzwiekKartki() {
 }
 let muzykaWpisu = null;
 function grajMuzykeWpisu(f) {
-  if (!f.muzyka) return;                                               // hak: plik w assets/wyspa/muzyka/, opisany w BACKLOG
+  if (!f.muzyka) return;                                               // plik w assets/wyspa/muzyka/, opisany w BACKLOG
   muzykaWpisu = new Audio(A + 'muzyka/' + f.muzyka); muzykaWpisu.volume = dzwiekWl ? .45 : 0; muzykaWpisu.play().catch(() => {});
 }
 function zatrzymajMuzykeWpisu() {
@@ -929,14 +924,14 @@ function znajdzSekret(f) {
 }
 $('bOdloz').onclick = odloz;
 $('bCzytaj').onclick = otworzDziennik;
-// Oglądanie z bliska: winieta przyciemnia brzegi, na dole haczyk i duży przycisk F (pieczęć).
+// Oglądanie z bliska: winieta przyciemnia brzegi, na dole duży przycisk F (pieczęć).
 // Wskazówkę o obracaniu widać, dopóki gracz pierwszy raz nie obróci przedmiotu.
 let akcjaDla = null, obracal = false;
 function akcjaKlatka() {
   const on = tryb === 'gra' && !!trzymany && !kartaOtwarta && animPodn >= .6;
   document.body.classList.toggle('ogladanie', tryb === 'gra' && !!trzymany);
   if (!ogl.auto) obracal = true;
-  if (on && akcjaDla !== trzymany) { akcjaDla = trzymany; $('aHak').textContent = trzymany.hak; dzwiekPomocy(); }
+  if (on && akcjaDla !== trzymany) { akcjaDla = trzymany; dzwiekPomocy(); }
   if (!trzymany) akcjaDla = null;
   $('aObrot').classList.toggle('brak', obracal);
   $('akcja').classList.toggle('ukryj', !on);
