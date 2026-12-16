@@ -51,9 +51,9 @@ Czas liczony od wybrania „Rozpocznij” w menu (marker START). Sesja trwa oko�
 |---|---|---|---|
 | przed startem | ekran tytułowy, menu | zbliżenie na skrzynię na brzegu, menu: Rozpocznij, Sterowanie, Głośność, Autorzy i licencje | |
 | 0 | start | paski kinowe, muzyka menu cichnie | 1 START |
-| 0-19 | samouczek | 3 ujęcia wyspy z krótkimi napisami (ok. 14 s), potem kamera płynnie zjeżdża do oczu gracza | |
-| ok. 19-44 | wprowadzenie | „Twoja kolej”, podpowiedzi ruchu, gracz rozgląda się i idzie do błysku nad kopcem | |
-| ok. 44 | ćwiczenie | kopanie, podnoszenie, obracanie, dziennik, odkładanie na plażę | 15 EXERCISE |
+| 0-16 | samouczek | 2 ujęcia wyspy z krótkimi napisami (ok. 11,5 s), potem kamera płynnie zjeżdża do oczu gracza | |
+| ok. 16-41 | wprowadzenie | podpowiedź „WASD, aby chodzić”, gracz rozgląda się i idzie do błysku nad kopcem | |
+| ok. 41 | ćwiczenie | kopanie, podnoszenie, obracanie, dziennik, odkładanie na plażę | 15 EXERCISE |
 | do 235 albo 2,5 s po odłożeniu 4. znaleziska | refleksja (30 s) | paski kinowe wracają, pytanie refleksyjne | 16 REFLECTION |
 | +30 | zakończenie (20 s) | „Fale wracają na brzeg. Posłuchaj ich jeszcze przez chwilę.” | 17 OUTRO |
 | ok. 285 | koniec | ekran „Zakończ / Jeszcze raz” | 2 END |

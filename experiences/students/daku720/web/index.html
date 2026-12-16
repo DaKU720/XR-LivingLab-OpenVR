@@ -183,7 +183,7 @@ body.kino #napisKino.jest{opacity:1}
   <p id="aObrot">Przeciągnij myszą, żeby obrócić. Kółko przybliża.</p>
 </div>
 <div id="napisKino" aria-live="polite"></div>
-<p id="ruchPodp" class="ukryj" role="status">Twoja kolej &nbsp;<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> idź, myszą się rozglądasz</p>
+<p id="ruchPodp" class="ukryj" role="status"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, aby chodzić</p>
 <div id="zaslona"></div>
 <div id="wejscie"><button id="bWejdz">Kliknij, żeby wejść na wyspę</button></div>
 <div class="pasek" id="pasekG"></div><div class="pasek" id="pasekD"></div>
@@ -1356,13 +1356,11 @@ function rozpocznij() {
 // Samouczek: kilka ujęć wyspy z twardymi cięciami, kamera powoli jedzie w każdym ujęciu.
 // od/do: pozycja kamery na początku i końcu ujęcia, cel: punkt, na który patrzy.
 const UJECIA = [
-  {sek: 4.5, od: [31, 7, 20], do: [27, 6, 24], cel: [0, 1, 0],
-   tekst: 'Witaj na wyspie. Nikt cię tu nie pogania: masz kilka minut tylko dla siebie.'},
+  {sek: 5, od: [31, 7, 20], do: [27, 6, 24], cel: [0, 1, 0],
+   tekst: 'Witaj na Wyspie odkryć. Odpręż się i poczuj jak poszukiwacz skarbów.'},
   // Kopiec z obrazem od północy, gdzie nie zasłania go wydma. Wysokości liczone od piasku, bo kopiec leży ok. 1,5 m nad morzem.
-  {sek: 4.5, od: [ZNALEZISKA[0].x - 1.3, wysokoscBazowa(ZNALEZISKA[0].x - 1.3, ZNALEZISKA[0].z + 4) + 1.9, ZNALEZISKA[0].z + 4], do: [ZNALEZISKA[0].x - .8, wysokoscBazowa(ZNALEZISKA[0].x - .8, ZNALEZISKA[0].z + 2.9) + 1.5, ZNALEZISKA[0].z + 2.9], cel: [ZNALEZISKA[0].x, wysokoscBazowa(ZNALEZISKA[0].x, ZNALEZISKA[0].z) + .35, ZNALEZISKA[0].z],
-   tekst: 'W piasku leżą ukryte cztery znaleziska. Zdradza je błysk nad kopcem.'},
-  {sek: 5, od: [-3, 2.6, 9.5], do: [-1.5, 2.3, 8.5], cel: [START.x, 1, START.z - 4],
-   tekst: 'Stań przy kopcu, przytrzymaj [LPM] i kop. [F] podnosi znalezisko. Przeciągnij myszą, żeby je obrócić: niektóre coś skrywają.'},
+  {sek: 6.5, od: [ZNALEZISKA[0].x - 1.3, wysokoscBazowa(ZNALEZISKA[0].x - 1.3, ZNALEZISKA[0].z + 4) + 1.9, ZNALEZISKA[0].z + 4], do: [ZNALEZISKA[0].x - .8, wysokoscBazowa(ZNALEZISKA[0].x - .8, ZNALEZISKA[0].z + 2.9) + 1.5, ZNALEZISKA[0].z + 2.9], cel: [ZNALEZISKA[0].x, wysokoscBazowa(ZNALEZISKA[0].x, ZNALEZISKA[0].z) + .35, ZNALEZISKA[0].z],
+   tekst: 'Stań przy kopcu, przytrzymaj [LPM] i kop. [F] podnosi znalezisko. Obracaj je swobodnie kontrolerem lub myszką, aby dostrzec więcej szczegółów.'},
 ];
 const WEJSCIE = 2.6;
 const POMIJANIE = false;                  // decyzja Stevena 2026-12-15: samouczka na razie nie da się pominąć (ENTER)
