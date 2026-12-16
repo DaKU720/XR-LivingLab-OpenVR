@@ -1420,11 +1420,16 @@ $('bRozpocznij').onclick = rozpocznij;
 // Tytuł: zbliżenie na uchyloną skrzynię na brzegu, po chwili „Naciśnij dowolny klawisz”.
 // Klawisz uruchamia dźwięk (przeglądarka pozwala dopiero po geście), kamera cofa się i z lewej wjeżdża menu.
 let tytulGotowy = false, introK = 0, bohater = null;
+// Ujęcia tytułu i menu ustawione wolną kamerą (#kamera). Bez zapisu zostają ujęcia liczone w pozaKamery().
+const FOV_GRA = 70;
+const KAMERY = (() => { try { return JSON.parse(localStorage.getItem('wyspa-kamery')) || {}; } catch { return {}; } })();
+function ustawFov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
 // Skrzynia z tytułu: brzeg od strony galeonu, statek i pomost w tle tytułu i menu.
 const BOH = {x: -19.5, z: -22.5}; BOH.y = wysokoscBazowa(BOH.x, BOH.z);
 const BOH_KAT = Math.atan2(-BOH.x, -BOH.z);                         // kierunek od skrzyni w głąb wyspy
 function zbudujBohatera(wzor) {
-  const grupa = wzor.clone(true); grupa.position.set(BOH.x, BOH.y + .22, BOH.z); grupa.rotation.set(.06, BOH_KAT + .5, -.05); scene.add(grupa);
+  const grupa = wzor.clone(true); grupa.position.set(BOH.x, BOH.y, BOH.z); grupa.rotation.set(.06, BOH_KAT + .5, -.05); scene.add(grupa);
+  grupa.position.y += BOH.y - new THREE.Box3().setFromObject(grupa).min.y - .06;   // środek modelu nie leży na dnie skrzyni: bez tego wisiała nad piaskiem
   const swiatlo = new THREE.PointLight(0xffc15a, 0, 3.2, 2); swiatlo.position.set(BOH.x, BOH.y + .6, BOH.z); scene.add(swiatlo);
   const aura = new THREE.Sprite(new THREE.SpriteMaterial({map: blyskTex(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true}));
   aura.position.set(BOH.x, BOH.y + .55, BOH.z); aura.scale.setScalar(1.4); scene.add(aura);
@@ -1440,10 +1445,12 @@ function bohaterKlatka(czas) {
 // Kadr menu ma być czysty: krzak nie może wyrosnąć przed kamerą ani przy niej (zasłaniał skrzynię i tekst menu).
 // Klin ±0,9 rad od kierunku patrzenia, do 1,5 m za skrzynię, plus 2,5 m wokół kamery.
 function wKadrzeMenu(x, z) {
-  const a = BOH_KAT - .3, kx = BOH.x + Math.sin(a) * 6.2, kz = BOH.z + Math.cos(a) * 6.2;
+  const a = BOH_KAT - .3, m = KAMERY.menu;
+  const kx = m ? m.p[0] : BOH.x + Math.sin(a) * 6.2, kz = m ? m.p[2] : BOH.z + Math.cos(a) * 6.2;
+  const cx = m ? m.l[0] : BOH.x, cz = m ? m.l[2] : BOH.z;
   const dx = x - kx, dz = z - kz, d = Math.hypot(dx, dz);
   if (d < 2.5) return true;
-  const kat = Math.atan2(BOH.x - kx, BOH.z - kz) - Math.atan2(dx, dz);
+  const kat = Math.atan2(cx - kx, cz - kz) - Math.atan2(dx, dz);
   return d < 7.7 && Math.abs(Math.atan2(Math.sin(kat), Math.cos(kat))) < .9;
 }
 function pozaKamery(czas, k) {
@@ -1454,8 +1461,12 @@ function pozaKamery(czas, k) {
   const p2 = new THREE.Vector3(C.x + Math.sin(a2) * r2, C.y + 1.5, C.z + Math.cos(a2) * r2);
   const fw = C.clone().sub(p2).setY(0).normalize(), lewo = new THREE.Vector3(fw.z, 0, -fw.x);
   const l2 = C.clone().addScaledVector(lewo, 2.1).add(new THREE.Vector3(0, 1.2, 0));   // skrzynia w prawej części kadru, menu po lewej
+  const t = KAMERY.tytul, m = KAMERY.menu;
+  if (t) { p1.fromArray(t.p); l1.fromArray(t.l); }
+  if (m) { p2.fromArray(m.p); l2.fromArray(m.l); }
   const e = k * k * (3 - 2 * k);
   camera.position.lerpVectors(p1, p2, e); camera.lookAt(l1.lerp(l2, e));
+  ustawFov((t?.fov ?? FOV_GRA) * (1 - e) + (m?.fov ?? FOV_GRA) * e);
 }
 function kameraIntro(czas, dt) {
   const cel = tryb === 'tytul' ? 0 : 1;
@@ -1463,6 +1474,100 @@ function kameraIntro(czas, dt) {
   if (kadrTest) kadrTest(); else pozaKamery(czas, introK);
 }
 let kadrTest = null;   // gra.kadr(): próbne ujęcia z Playwright
+
+// Wolna kamera, tylko z #kamera w adresie: Steven sam ustawia ujęcia tytułu i menu, zapis w localStorage.
+const WOLNA_DOSTEPNA = FLAGI.includes('kamera');
+const wolna = {wl: false, yaw: 0, pitch: 0, v: 3, klaw: new Set(), info: '', infoDo: 0, odsw: 0};
+const wolnaPanel = document.createElement('pre');
+wolnaPanel.style.cssText = 'position:fixed;top:12px;right:12px;z-index:50;margin:0;padding:10px 14px;background:rgba(8,12,16,.86);color:#f3ead7;font:13px/1.5 ui-monospace,monospace;border:1px solid #5b5448;pointer-events:none;white-space:pre';
+if (WOLNA_DOSTEPNA) document.body.append(wolnaPanel);
+const zaokr = v => Math.round(v * 100) / 100;
+function wolnaTekst() {
+  if (!wolna.wl) return 'F2: wolna kamera';
+  const p = camera.position, z = n => KAMERY[n] ? 'zapisane' : 'domyślne';
+  return [
+    'WOLNA KAMERA (F2 wyłącza)',
+    'klik: złap mysz   WASD: ruch   Q/E: dół/góra',
+    'Shift: szybciej   kółko: prędkość   [ ]: kąt widzenia',
+    'T: podgląd tytuł/menu',
+    '1: zapisz jako tytuł   2: zapisz jako menu',
+    'C: kopiuj ustawienia   R: wróć do domyślnych',
+    '',
+    `pozycja ${zaokr(p.x)} ${zaokr(p.y)} ${zaokr(p.z)}   fov ${Math.round(camera.fov)}   prędkość ${zaokr(wolna.v)}`,
+    `tytuł: ${z('tytul')}   menu: ${z('menu')}   widok: ${tryb === 'tytul' ? 'tytuł' : 'menu'}`,
+    performance.now() < wolna.infoDo ? '> ' + wolna.info : '',
+  ].join('\n');
+}
+function wolnaInfo(t) { wolna.info = t; wolna.infoDo = performance.now() + 3000; wolnaPanel.textContent = wolnaTekst(); }
+function wolnaWlacz(on) {
+  wolna.wl = on; wolna.klaw.clear();
+  if (on) { const d = camera.getWorldDirection(new THREE.Vector3()); wolna.yaw = Math.atan2(-d.x, -d.z); wolna.pitch = Math.asin(d.y); }
+  else document.exitPointerLock?.();
+  wolnaPanel.textContent = wolnaTekst();
+}
+function wolnaZapisz(nazwa) {
+  const d = camera.getWorldDirection(new THREE.Vector3());
+  KAMERY[nazwa] = {p: camera.position.toArray().map(zaokr), l: camera.position.clone().addScaledVector(d, 5).toArray().map(zaokr), fov: Math.round(camera.fov)};
+  localStorage.setItem('wyspa-kamery', JSON.stringify(KAMERY));
+  wolnaInfo(`zapisano ujęcie ${nazwa === 'tytul' ? 'tytułu' : 'menu'}` + (nazwa === 'menu' ? ' (krzaki z kadru znikną po odświeżeniu)' : ''));
+}
+function wolnaPodglad() {
+  if (tryb === 'menu') {
+    tryb = 'tytul'; introK = 0; $('menu').classList.remove('wjazd'); $('menu').classList.add('ukryj'); $('tytul').classList.remove('ukryj');
+  } else if (tryb === 'tytul') { tryb = 'menu'; introK = 1; pokazMenu(); }
+}
+function wolnaKlatka(dt) {
+  const k = wolna.klaw, v = wolna.v * (k.has('shift') ? 4 : 1) * dt;
+  const przod = new THREE.Vector3(-Math.sin(wolna.yaw) * Math.cos(wolna.pitch), Math.sin(wolna.pitch), -Math.cos(wolna.yaw) * Math.cos(wolna.pitch));
+  const prawo = new THREE.Vector3(Math.cos(wolna.yaw), 0, -Math.sin(wolna.yaw));
+  if (k.has('w')) camera.position.addScaledVector(przod, v);
+  if (k.has('s')) camera.position.addScaledVector(przod, -v);
+  if (k.has('d')) camera.position.addScaledVector(prawo, v);
+  if (k.has('a')) camera.position.addScaledVector(prawo, -v);
+  if (k.has('e')) camera.position.y += v;
+  if (k.has('q')) camera.position.y -= v;
+  camera.lookAt(camera.position.clone().add(przod));
+  if ((wolna.odsw += dt) > .1) { wolna.odsw = 0; wolnaPanel.textContent = wolnaTekst(); }
+}
+if (WOLNA_DOSTEPNA) {
+  wolnaPanel.textContent = wolnaTekst();
+  // Faza przechwytywania: gdy wolna kamera działa, klawisze i kliki nie trafiają do menu ani do ekranu tytułu.
+  addEventListener('keydown', e => {
+    if (e.key === 'F2') {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (wolna.wl || ['tytul', 'menu'].includes(tryb)) wolnaWlacz(!wolna.wl);
+      else wolnaInfo('wolna kamera działa na tytule i w menu');
+      return;
+    }
+    if (!wolna.wl) return;
+    e.stopImmediatePropagation();
+    if (e.key === 'Escape') return;   // ESC zwalnia mysz (robi to przeglądarka), nie może wejść do menu ani go zamknąć
+    e.preventDefault();
+    const k = e.key.toLowerCase(); wolna.klaw.add(k);
+    if (e.repeat) return;
+    if (k === '1') wolnaZapisz('tytul');
+    else if (k === '2') wolnaZapisz('menu');
+    else if (k === 't') wolnaPodglad();
+    else if (k === '[' || k === ']') ustawFov(Math.max(20, Math.min(100, camera.fov + (k === ']' ? 2 : -2))));
+    else if (k === 'r') { delete KAMERY.tytul; delete KAMERY.menu; localStorage.removeItem('wyspa-kamery'); wolnaInfo('wrócono do ujęć domyślnych'); }
+    else if (k === 'c') {
+      const json = JSON.stringify(KAMERY); console.log('wyspa-kamery', json);
+      navigator.clipboard?.writeText(json).then(() => wolnaInfo('skopiowano, wklej w czacie'), () => wolnaInfo('schowek niedostępny, ustawienia są w konsoli (F12)'));
+    }
+  }, true);
+  addEventListener('keyup', e => { if (wolna.wl) { wolna.klaw.delete(e.key.toLowerCase()); e.stopImmediatePropagation(); } }, true);
+  addEventListener('blur', () => wolna.klaw.clear());
+  for (const typ of ['pointerdown', 'click']) addEventListener(typ, e => {
+    if (!wolna.wl) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (typ === 'click' && document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock?.()?.catch?.(() => {});
+  }, true);
+  addEventListener('mousemove', e => {
+    if (!wolna.wl || document.pointerLockElement !== renderer.domElement) return;
+    wolna.yaw -= e.movementX * .0022 * czulosc; wolna.pitch = Math.max(-1.5, Math.min(1.5, wolna.pitch - e.movementY * .0022 * czulosc));
+  });
+  addEventListener('wheel', e => { if (wolna.wl) wolna.v = Math.max(.2, Math.min(40, wolna.v * (e.deltaY < 0 ? 1.2 : 1 / 1.2))); }, {passive: true});
+}
 const menuBtns = [...document.querySelectorAll('#menu li button, #menu li input')];
 const pauzaBtns = [...document.querySelectorAll('#pauza li button, #pauza li input')];
 [...menuBtns, ...pauzaBtns].forEach(b => {
@@ -1783,7 +1888,9 @@ renderer.setAnimationLoop(() => {
   if (statek) { statek.position.y = .18 * Math.sin(czas * .55); statek.rotation.z = .025 * Math.sin(czas * .42); statek.rotation.x = .01 * Math.sin(czas * .31 + 1); }
   for (const f of ZNALEZISKA) if (f.blysk && f.blysk.visible) { const s = .35 + .3 * Math.max(0, Math.sin(czas * 2 + f.id * 2)) ** 4; f.blysk.scale.setScalar(s); }
   przebieg(dt);
-  if (tryb === 'tytul' || tryb === 'menu' || tryb === 'napisy' || (tryb === 'sterowanie' && sterPowrot === 'menu') || tryb === 'koniec') kameraIntro(czas, dt);
+  if (wolna.wl) wolnaKlatka(dt);
+  else if (tryb === 'tytul' || tryb === 'menu' || tryb === 'napisy' || (tryb === 'sterowanie' && sterPowrot === 'menu') || tryb === 'koniec') kameraIntro(czas, dt);
+  else ustawFov(FOV_GRA);
   bohaterKlatka(czas); muzykaKlatka(dt);
   kopie = false; let kontekst = null;
   if (tryb === 'gra') {
