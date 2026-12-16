@@ -81,6 +81,20 @@ body.kino #pomoc{top:calc(11vh + 20px)}
 .nacisnij{margin:0;font-size:22px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#fff4da;text-shadow:0 0 2px rgba(0,0,0,.9),0 2px 14px rgba(0,0,0,.9);opacity:0;transition:opacity 1.2s}
 .nacisnij.gotowy{opacity:1;animation:puls 2.6s ease-in-out 1.2s infinite}
 @keyframes puls{50%{opacity:.55}}
+#napisy{position:fixed;inset:0;overflow:hidden;background:linear-gradient(90deg,rgba(2,8,11,.9),rgba(2,8,11,.8) 50%,rgba(2,8,11,.9));opacity:1;transition:opacity 1s;cursor:pointer}
+#napisy.ukryj{opacity:0;visibility:hidden;transition:opacity 1s,visibility 0s 1s}
+#napisy .rolka{position:absolute;left:50%;top:0;width:min(620px,88vw);transform:translate(-50%,100vh);text-align:center;color:#ece1c6}
+#napisy.jedzie .rolka{animation:rolka var(--czas,60s) linear forwards}
+@keyframes rolka{to{transform:translate(-50%,calc(-100% - 10vh))}}
+#napisy .logo{margin:0 0 10px}
+#napisy .autor{font-size:21px;letter-spacing:.06em;margin:0 0 18vh}
+#napisy h3{margin:0 0 6px;font:700 14px/1.3 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--acc)}
+#napisy .blok{margin:0 0 9vh}
+#napisy .blok p{margin:0 0 4px;font-size:19px;line-height:1.45}
+#napisy .blok small{display:block;font-size:14.5px;color:#b9ad92;margin:2px 0 10px}
+#napisy .final{margin:22vh 0 0;font-family:Fraunces,Georgia,serif;font-style:italic;font-size:clamp(26px,3vw,34px);color:#f6e7c1}
+#napisy .wyjscie{position:fixed;right:20px;bottom:16px;margin:0;font-size:14px;color:#b9ad92}
+@media (prefers-reduced-motion:reduce){#napisy{overflow-y:auto}#napisy .rolka{position:relative;transform:translateX(-50%);padding:10vh 0}#napisy.jedzie .rolka{animation:none}}
 #menu ul{list-style:none;margin:0;padding:0;width:min(340px,84vw)}
 #menu li{border-bottom:1px solid rgba(243,230,200,.2);opacity:0;transform:translateX(-14px);transition:opacity .6s,transform .6s;transition-delay:calc(var(--i) * 90ms + .3s)}
 #menu li:nth-child(1){border-bottom-color:rgba(243,230,200,.38)}
@@ -151,10 +165,30 @@ body.kino #napisKino.jest{opacity:1}
     <li style="--i:0"><button id="bRozpocznij" data-opis="Wyjdź na plażę i odkop to, co skrywa piasek. Kilka minut, bez pośpiechu.">Rozpocznij</button></li>
     <li style="--i:1"><button data-opis="[W] [A] [S] [D] chodzenie, mysz: rozglądanie. Przytrzymaj [LPM], żeby kopać. [F] podnosi znalezisko i otwiera dziennik. [ESC] przerywa.">Sterowanie</button></li>
     <li style="--i:2"><button id="mDzwiek" data-opis="Szum fal, wiatr w palmach i chrzęst piasku. Najlepiej w słuchawkach.">Dźwięk: wł.</button></li>
-    <li style="--i:3"><button data-opis="Dawid K. Modele i tekstury: Poly Haven (CC0). Obraz: Iwan Ajwazowski, „Dziewiąta fala”, domena publiczna. Dźwięki powstają w przeglądarce.">Autorzy i licencje</button></li>
+    <li style="--i:3"><button id="mNapisy" data-opis="Dawid K., indeks s35108. Kto zrobił modele, muzykę i obraz, i na jakich licencjach.">Autorzy i licencje</button></li>
   </ul>
   <p id="mOpis" aria-live="polite"></p>
 </nav>
+
+<section id="napisy" class="ukryj" aria-label="Autorzy i licencje">
+  <div class="rolka">
+    <p class="logo">Wyspa odkryć</p>
+    <p class="autor">Dawid K. · s35108</p>
+    <div class="blok"><h3>Pomysł, projekt i kod</h3><p>Dawid K.</p><small>XR Living Lab</small></div>
+    <div class="blok"><h3>Muzyka w menu</h3><p>„Pirate Cave Ambience with Relaxing Music”</p><small>Realms of Ambience, YouTube: youtube.com/watch?v=D6ard0kwYnE</small></div>
+    <div class="blok"><h3>Odgłosy wyspy</h3><p>„Tropical Island Ambience &amp; Optional Music”</p><small>Ollie Ambience, YouTube: youtube.com/watch?v=kkOuS-4GBlE</small>
+      <p>Fale i mewy: jasinski, transitking, RandomMind, Rango Mango</p><small>OpenGameArt.org, CC0 · opengameart.org/content/beach-ocean-waves, …/water-waves, …/sea-and-river-wave-sounds, …/solo-seagull-sound-effects</small>
+      <p>Kroki, kopanie i dźwięki interfejsu</p><small>generowane w przeglądarce</small></div>
+    <div class="blok"><h3>Muzyka dodatkowa</h3><p>Eldritch Grim, KarateStudios, Cleyton Kauffman</p><small>OpenGameArt.org, CC0 · opengameart.org/content/chest-of-adventure, …/pirate-adventure, …/seaside-village, …/underwater-theme-ii</small></div>
+    <div class="blok"><h3>Obraz</h3><p>Iwan Ajwazowski, „Dziewiąta fala” (1850)</p><small>Wikimedia Commons (Google Art Project), domena publiczna · commons.wikimedia.org</small></div>
+    <div class="blok"><h3>Modele 3D · Poly Haven, CC0</h3><p>Treasure Chest</p><small>Rico Cilliers · polyhaven.com/a/treasure_chest</small><p>Lambis Shell</p><small>Kuutti Siitonen · polyhaven.com/a/lambis_shell</small><p>Fancy Picture Frame 02</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/fancy_picture_frame_02</small><p>Ship Pinnace</p><small>James Ray Cock, Rico Cilliers, Nicolò Zubbini, Yann Kervran · polyhaven.com/a/ship_pinnace</small><p>Modular Wooden Pier</p><small>Rico Cilliers · polyhaven.com/a/modular_wooden_pier</small><p>Cannon 01</p><small>Yann Kervran, James Ray Cock · polyhaven.com/a/cannon_01</small><p>Wooden Barrels 01</p><small>James Ray Cock · polyhaven.com/a/wooden_barrels_01</small><p>Wooden Crate 01</p><small>James Ray Cock · polyhaven.com/a/wooden_crate_01</small><p>Wooden Lantern 01</p><small>James Ray Cock · polyhaven.com/a/wooden_lantern_01</small><p>Fern 02</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/fern_02</small><p>Anthurium Botany 01</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/anthurium_botany_01</small><p>Calathea Orbifolia 01</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/calathea_orbifolia_01</small><p>Pachira Aquatica 01</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/pachira_aquatica_01</small><p>Palmy</p><small>generowane kodem</small></div>
+    <div class="blok"><h3>Piasek i światło · Poly Haven, CC0</h3><p>Coast Sand 01</p><small>Rob Tuytel · polyhaven.com/a/coast_sand_01</small><p>Secluded Beach (HDRI)</p><small>Greg Zaal, Rico Cilliers · polyhaven.com/a/secluded_beach</small></div>
+    <div class="blok"><h3>Kroje pisma</h3><p>Roboto Condensed, Pirata One, Fraunces, Caveat</p><small>Google Fonts, SIL Open Font License 1.1 · fonts.google.com</small></div>
+    <div class="blok"><h3>Silnik</h3><p>three.js</p><small>licencja MIT · threejs.org</small></div>
+    <p class="final">Dzięki za grę</p>
+  </div>
+  <p class="wyjscie">Dowolny klawisz albo klik: powrót do menu</p>
+</section>
 
 <section id="koniec" class="warstwa ukryj">
   <h2>Dziękuję za wspólny spacer</h2>
@@ -1148,6 +1182,26 @@ function wejdzDoMenu() {
   startDzwiek(); dzwiekCiecia(); tryb = 'menu'; pokazMenu();
 }
 addEventListener('pointerdown', () => { if (tryb === 'tytul') wejdzDoMenu(); });
+// Napisy końcowe: przewijają się same, muzyka menu leci od początku. Klawisz albo klik wraca do menu.
+let napisyKoniec = 0;
+function pokazNapisy() {
+  tryb = 'napisy'; dzwiekCiecia();
+  $('menu').classList.remove('wjazd'); $('menu').classList.add('ukryj');
+  const n = $('napisy'), rolka = n.querySelector('.rolka');
+  n.classList.remove('ukryj', 'jedzie');
+  rolka.style.setProperty('--czas', Math.round((rolka.offsetHeight + innerHeight * 1.1) / 45) + 's');   // ok. 45 px na sekundę
+  requestAnimationFrame(() => n.classList.add('jedzie'));
+  muzyka.currentTime = 0; muz.v = 0; muzykaDo(GLOS_MUZYKI, 2);
+  clearTimeout(napisyKoniec);
+}
+function zamknijNapisy() {
+  if (tryb !== 'napisy') return;
+  clearTimeout(napisyKoniec); $('napisy').classList.add('ukryj'); tryb = 'menu'; pokazMenu();
+  setTimeout(() => $('mNapisy').focus({preventScroll: true}), 750);
+}
+$('mNapisy').onclick = pokazNapisy;
+$('napisy').addEventListener('click', zamknijNapisy);
+$('napisy').addEventListener('animationend', () => { napisyKoniec = setTimeout(zamknijNapisy, 2500); });
 $('bZakoncz').onclick = () => { doMenu(); };
 $('bJeszcze').onclick = () => { doMenu(); setTimeout(rozpocznij, 300); };
 
@@ -1207,6 +1261,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if ($('wejscie').classList.contains('jest') && !wpuszczony) { e.preventDefault(); wpusc(); return; }
   if (tryb === 'tytul') { e.preventDefault(); wejdzDoMenu(); return; }
+  if (tryb === 'napisy') { e.preventDefault(); zamknijNapisy(); return; }
   if (tryb === 'menu' && ['ArrowDown', 'ArrowUp', 's', 'w'].includes(k)) {
     e.preventDefault(); const i = menuBtns.indexOf(document.activeElement), d = (k === 'ArrowDown' || k === 's') ? 1 : -1;
     menuBtns[(i + d + menuBtns.length) % menuBtns.length].focus(); return;
@@ -1337,7 +1392,7 @@ renderer.setAnimationLoop(() => {
   if (statek) { statek.position.y = .18 * Math.sin(czas * .55); statek.rotation.z = .025 * Math.sin(czas * .42); statek.rotation.x = .01 * Math.sin(czas * .31 + 1); }
   for (const f of ZNALEZISKA) if (f.blysk && f.blysk.visible) { const s = .35 + .3 * Math.max(0, Math.sin(czas * 2 + f.id * 2)) ** 4; f.blysk.scale.setScalar(s); }
   przebieg(dt);
-  if (tryb === 'tytul' || tryb === 'menu' || tryb === 'koniec') kameraIntro(czas, dt);
+  if (tryb === 'tytul' || tryb === 'menu' || tryb === 'napisy' || tryb === 'koniec') kameraIntro(czas, dt);
   bohaterKlatka(czas); muzykaKlatka(dt);
   kopie = false; let kontekst = null;
   if (tryb === 'gra') {

@@ -19,6 +19,6 @@ Licencja: Creative Commons Zero (CC0) http://creativecommons.org/publicdomain/ze
 Źródło: https://opengameart.org/content/sea-and-river-wave-sounds (pobrane 15.12.2026)
 
 tlo_wyspa.ogg = fragment 2:02:00-2:05:03 nagrania „🌴 Tropical Island Ambience & Optional Music 🌴 Sea of Thieves” (YouTube, MP3 ok. 4 h), zapętlony przenikaniem 3 s, podgłośniony o 12 dB
-Autor kanału: [DO UZUPEŁNIENIA]
-Źródło: [LINK DO UZUPEŁNIENIA]
+Autor kanału: Ollie Ambience (https://www.youtube.com/@ollieambience)
+Źródło: https://www.youtube.com/watch?v=kkOuS-4GBlE
 Licencja: NIEZNANA, nie CC0. Dodane na wyraźną decyzję Stevena 16.12.2026. Fallback w kodzie: tlo_fale.ogg (CC0).
