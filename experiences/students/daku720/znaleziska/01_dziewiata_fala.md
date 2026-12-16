@@ -20,3 +20,6 @@
 ## Do rozbudowy
 - Pełny obraz w dzienniku (na płótnie ramy jest przycięty do środka, bo rama jest pionowa).
 - Zbliżenia detali: rozbitkowie na maszcie, światło na fali.
+
+## Dźwięki
+- Do ustalenia ze Stevenem: dźwięk po wykopaniu i tło strony w dzienniku.

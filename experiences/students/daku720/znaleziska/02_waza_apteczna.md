@@ -29,3 +29,6 @@
 - Zbliżenie na maszkaron z korkiem i na smoka na smyczy.
 - Fragment Siennika po polsku (domena publiczna) odręcznym krojem w dzienniku.
 - Rysunek babki zwyczajnej obok szkicu wazy.
+
+## Dźwięki
+- Do ustalenia ze Stevenem: dźwięk po wykopaniu i tło strony w dzienniku.

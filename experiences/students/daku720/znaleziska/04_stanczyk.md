@@ -21,3 +21,7 @@
 ## Do rozbudowy
 - Wymiary i historia obrazu (sprawdzić w katalogu Muzeum Narodowego w Warszawie, nie wpisywać z pamięci).
 - Lepsza odbitka w wyższej rozdzielczości (Wikimedia Commons, domena publiczna), bo tekstura z modelu ma 2048 x 1024 px.
+
+## Dźwięki
+- Po wykopaniu (pomysł Stevena, do ustalenia): coś smutnego z epoki albo śmiech ludzi, którzy się z niego śmieją.
+- Tło strony w dzienniku (pomysł Stevena, do ustalenia): śmiech i muzyka balu zza drzwi, z pogłosem.

@@ -64,3 +64,6 @@ Podpis do dziennika w grze, gdyby cytat tam trafił: „Opis: Katarzyna Jaworska
 - Szyld „APTEKA-АПТЕКА” jako szkic na marginesie strony dziennika.
 - Aptekarz Karwacki i rok 1809 jako najstarszy ślad apteki, w której wisiało godło.
 - Dopełnić ucięte fragmenty po rozwinięciu opisu na stronie muzeum.
+
+## Dźwięki
+- Do ustalenia ze Stevenem: dźwięk po wykopaniu i tło strony w dzienniku.

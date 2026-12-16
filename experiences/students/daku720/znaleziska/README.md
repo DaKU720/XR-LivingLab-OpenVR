@@ -12,3 +12,17 @@ Jeden plik na znalezisko. W każdym: fakty o obiekcie, źródła i licencje, tek
 Zasady:
 - Styl dziennika podróżnika, ale bez zmyślonej fabuły: żadnych rejsów, zgubionych ładunków ani wymyślonych napisów. Tylko fakty o obiekcie i to, co widać.
 - Tekst opisu z muzeum wolno skopiować tylko wtedy, gdy licencja na to pozwala (CC BY, CC0, domena publiczna). Przy „© all rights reserved” do gry trafiają fakty opisane własnymi słowami.
+
+## Dźwięki per znalezisko (decyzja Stevena, 2026-12-16)
+
+Każde znalezisko dostaje własne dźwięki. Ustalamy je razem ze Stevenem, osobno dla każdego przedmiotu. Agent niczego tu nie wybiera sam, tylko proponuje.
+
+- **Po wykopaniu:** krótki dźwięk związany z przedmiotem i jego epoką, zamiast obecnego wspólnego. Pomysł do Stańczyka: coś smutnego z tamtych czasów albo śmiech ludzi, którzy się z niego śmieją.
+- **Dziennik, po „Zbadaj”:** animacja przerzucania kartek z dźwiękiem kartek, wspólna dla wszystkich.
+- **Tło strony:** gdy animacja dojdzie do strony z opisem, pod czytaniem gra cicho tło obrazu albo przedmiotu (pętla). Pomysł do Stańczyka: śmiech i muzyka balu zza drzwi, z pogłosem. Cichnie po zamknięciu dziennika i słucha suwaka głośności.
+- Każdy dźwięk tylko na licencji CC0, CC BY albo z domeny publicznej. Źródło trafia do `pl/LICENCJE_ZASOBOW.md`, do BACKLOG (Zasoby) i do sekcji „Dźwięki” w pliku znaleziska.
+- Stan ustaleń: sekcja „Dźwięki” w pliku każdego znaleziska.
+
+## Wygląd dziennika (referencja Stevena, 2026-12-16)
+
+Kartka starego notatnika: plamy, zagięcia, przyklejone zdjęcie w sepii w prawym górnym rogu, pismo odręczne, kreska pod tytułem, dopisek z sekretem na dole kartki. Referencja to tylko wzór układu (plik Stevena: `~/Downloads/Antique Diary Entry_ Stańczyk(1).png`), nie zasób do gry.
