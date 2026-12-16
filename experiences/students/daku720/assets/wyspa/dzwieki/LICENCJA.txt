@@ -17,3 +17,8 @@ tlo_fale.ogg = fragment 0-92 s nagrania "VistulaShort.mp3" (fale na Wiśle), zap
 Autor: RandomMind (OpenGameArt.org), "Sea and river wave sounds"
 Licencja: Creative Commons Zero (CC0) http://creativecommons.org/publicdomain/zero/1.0/
 Źródło: https://opengameart.org/content/sea-and-river-wave-sounds (pobrane 15.12.2026)
+
+tlo_wyspa.ogg = fragment 2:02:00-2:05:03 nagrania „🌴 Tropical Island Ambience & Optional Music 🌴 Sea of Thieves” (YouTube, MP3 ok. 4 h), zapętlony przenikaniem 3 s, podgłośniony o 12 dB
+Autor kanału: [DO UZUPEŁNIENIA]
+Źródło: [LINK DO UZUPEŁNIENIA]
+Licencja: NIEZNANA, nie CC0. Dodane na wyraźną decyzję Stevena 16.12.2026. Fallback w kodzie: tlo_fale.ogg (CC0).
