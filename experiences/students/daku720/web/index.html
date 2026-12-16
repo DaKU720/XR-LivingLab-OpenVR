@@ -877,7 +877,7 @@ function resetZnalezisk() {
     scene.attach(f.obiekt); zakopPozycja(f);
     const p = f.kopiec.mesh.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, f.kopiec.start[i]);
     p.needsUpdate = true; f.kopiec.mesh.geometry.computeVertexNormals();
-    f.stan = 'zakopany'; f.postep = 0; f.odkryty = false; f.blysk.visible = true;
+    f.stan = 'zakopany'; f.postep = 0; f.odkryty = false; f.ponownie = false; f.blysk.visible = true;
   }
 }
 
@@ -1127,6 +1127,13 @@ function celujKopiec() {
   const f = cele.find(f => f.kopiec.mesh === traf.object || f.obiekt.getObjectById(traf.object.id));
   return {f, pkt: traf.point, wPrzedmiot: traf.object !== f.kopiec.mesh};
 }
+// Odłożone znaleziska można wziąć jeszcze raz do ręki (F) i wrócić do wpisu w dzienniku.
+function celujOdlozony() {
+  rc.setFromCamera(srodek, camera); rc.far = ZASIEG_KOPANIA;
+  const cele = ZNALEZISKA.filter(f => f.stan === 'odlozony' && !odkladane.some(o => o.f === f));
+  const traf = rc.intersectObjects(cele.map(f => f.obiekt), true)[0];
+  return traf ? cele.find(f => f.obiekt.getObjectById(traf.object.id)) : null;
+}
 function kop(cel, dt) {
   const {f, pkt} = cel, g = f.kopiec.mesh.geometry, p = g.attributes.position, R = .42;
   let zmiana = 0;
@@ -1207,12 +1214,14 @@ function auryKlatka(dt) {
 let trzymany = null, animPodn = 0;
 const ogl = {x: 0, y: 0, zoom: 0, auto: true};                  // obrót i przybliżenie trzymanego przedmiotu
 function podnies(f) {
-  dbg('znal', 'podniesiono', f.tytul, 'postęp', f.postep.toFixed(2));
+  const ponownie = f.stan === 'odlozony'; f.ponownie = ponownie;
+  dbg('znal', ponownie ? 'oglądam ponownie' : 'podniesiono', f.tytul, 'postęp', f.postep.toFixed(2));
   sprawdz(f.postep >= .7, 'podniesienie przed odkopaniem', f.postep);
   f.stan = 'podniesiony'; f.blysk.visible = false; trzymany = f; animPodn = 0; Object.assign(ogl, {x: 0, y: 0, zoom: 0, auto: true});
   f.startPoz = f.obiekt.position.clone(); f.startQ = f.obiekt.quaternion.clone(); f.startPitch = gracz.pitch;
-  marker(30 + f.id, 'FOUND_' + f.id);
   document.exitPointerLock?.(); $('celownik').classList.add('brak');
+  if (ponownie) return;
+  marker(30 + f.id, 'FOUND_' + f.id);
   const nr = ZNALEZISKA.filter(z => z.stan === 'odlozony').length + 1;
   pokazToast(`Znalezisko ${nr} / ${ZNALEZISKA.length}`, f.tytul);
 }
@@ -1236,10 +1245,20 @@ function odloz() {
   dbg('znal', 'odkładam', trzymany?.tytul);
   sprawdz(!!trzymany, 'odloz() bez trzymanego przedmiotu');
   const f = trzymany; if (!f) return; trzymany = null; zamknijDziennik();
-  const i = ZNALEZISKA.filter(z => z.stan === 'odlozony').length, [x, z] = PLAZA[i];
-  f.stan = 'odlozony'; marker(50 + f.id, 'PLACED_' + f.id);
-  const y = wysokoscBazowa(x, z) + (plaski(f) ? .8 : .35);
-  odkladane.push({f, od: f.obiekt.position.clone(), odQ: f.obiekt.quaternion.clone(), do: new THREE.Vector3(x, y, z), doQ: new THREE.Quaternion().setFromEuler(new THREE.Euler(plaski(f) ? -.12 : 0, Math.atan2(START.x - x, START.z + 3 - z), 0)), t: 0});
+  const ponownie = f.ponownie; f.ponownie = false;
+  if (!ponownie) f.miejsce = PLAZA[ZNALEZISKA.filter(z => z.stan === 'odlozony').length];
+  const [x, z] = f.miejsce;
+  f.stan = 'odlozony'; if (!ponownie) marker(50 + f.id, 'PLACED_' + f.id);
+  const doQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(plaski(f) ? -.12 : 0, Math.atan2(START.x - x, START.z + 3 - z), 0));
+  let y = wysokoscBazowa(x, z) + .8;
+  if (!plaski(f)) {   // przedmiot stawiamy spodem na piasku (godło ma środek wyżej niż waza i z .35 wchodziło w piasek)
+    const p0 = f.obiekt.position.clone(), q0 = f.obiekt.quaternion.clone();
+    f.obiekt.position.set(0, 0, 0); f.obiekt.quaternion.copy(doQ); f.obiekt.updateMatrixWorld(true);
+    y = wysokoscBazowa(x, z) - new THREE.Box3().setFromObject(f.obiekt).min.y + .03;
+    f.obiekt.position.copy(p0); f.obiekt.quaternion.copy(q0); f.obiekt.updateMatrixWorld(true);
+  }
+  odkladane.push({f, od: f.obiekt.position.clone(), odQ: f.obiekt.quaternion.clone(), do: new THREE.Vector3(x, y, z), doQ, t: 0});
+  if (ponownie) return;
   const zostalo = ZNALEZISKA.filter(z => z.stan !== 'odlozony').length;
   if (zostalo) wskaz({tekst: zostalo === 1 ? 'Zostało jeszcze jedno znalezisko. Szukaj błysku.' : `Zostały jeszcze ${zostalo} znaleziska. Szukaj błysków.`, sek: 6});
   if (ZNALEZISKA.every(z => z.stan === 'odlozony')) setTimeout(() => { if (etap === 'cwiczenie') doRefleksji(); }, 2500);
@@ -1739,8 +1758,8 @@ function przebieg(dt) {
   if (etap === 'wprowadzenie') {
     if (te >= T_INTRO) doCwiczenia();
   } else if (etap === 'cwiczenie' && t >= T_LIMIT_CWICZENIA && !trzymany) doRefleksji();
-  else if (etap === 'refleksja' && te >= T_REFLEKSJA) doOutro();
-  else if (etap === 'outro' && te >= T_OUTRO) koniecSesji();
+  else if (etap === 'refleksja' && te >= T_REFLEKSJA && !trzymany) doOutro();
+  else if (etap === 'outro' && te >= T_OUTRO && !trzymany) koniecSesji();
   const znal = ZNALEZISKA.filter(f => f.stan === 'odlozony').length;
   $('hud').innerHTML = `<span class="hEt">Znaleziska</span><span class="hLicz">${znal}<i>/ ${ZNALEZISKA.length}</i></span><span class="hCzas">${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}${SPEED > 1 ? ' · test 10×' : ''}</span>`;
 }
@@ -1796,7 +1815,7 @@ addEventListener('keydown', e => {
   else if (k === 'm') przelaczDzwiek();
   else if (k === 'f' && kartaOtwarta) odloz();
   else if (k === 'f' && trzymany) otworzDziennik();
-  else if (k === 'f') { const c = celujKopiec(); if (c && c.f.postep >= .7 && c.f.stan !== 'podniesiony') podnies(c.f); }
+  else if (k === 'f') { if (tryb !== 'gra') return; const c = celujKopiec(); if (c && c.f.postep >= .7 && c.f.stan !== 'podniesiony') podnies(c.f); else { const o = celujOdlozony(); if (o) podnies(o); } }
 });
 addEventListener('keyup', e => klawisze.delete(e.key.toLowerCase()));
 function przelaczDzwiek() { dzwiekWl = !dzwiekWl; $('bDzwiek').textContent = 'Dźwięk: ' + (dzwiekWl ? 'wł.' : 'wył.') + ' (M)'; glosnosc(); }
@@ -1937,6 +1956,7 @@ renderer.setAnimationLoop(() => {
       else if (cel) kontekst = mysz ? ['Kopiesz… ' + Math.round(cel.f.postep / .7 * 100) + '%', 'kopanie'] : ['Przytrzymaj [LPM], żeby kopać.', 'kopiec'];
       if (cel && cel.wPrzedmiot && cel.f.postep >= .7 && mysz) podnies(cel.f);
     }
+    if (!trzymany && !kartaOtwarta && !kontekst) { const o = celujOdlozony(); if (o) kontekst = [`${o.tytul}. [F] weź do ręki i obejrzyj jeszcze raz.`, 'odlozony' + o.id]; }
     if (kartaOtwarta) pomoc('');
     else if (trzymany) pomoc('');
     else if (kontekst) pomoc(...kontekst);
