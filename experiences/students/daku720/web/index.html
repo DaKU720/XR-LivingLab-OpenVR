@@ -1420,9 +1420,12 @@ $('bRozpocznij').onclick = rozpocznij;
 // Tytuł: zbliżenie na uchyloną skrzynię na brzegu, po chwili „Naciśnij dowolny klawisz”.
 // Klawisz uruchamia dźwięk (przeglądarka pozwala dopiero po geście), kamera cofa się i z lewej wjeżdża menu.
 let tytulGotowy = false, introK = 0, bohater = null;
-// Ujęcia tytułu i menu ustawione wolną kamerą (#kamera). Bez zapisu zostają ujęcia liczone w pozaKamery().
+// Wolna kamera (#kamera) zapisuje własne ujęcia w localStorage, mają pierwszeństwo przed KADRY_INTRO.
 const FOV_GRA = 70;
-const KAMERY = (() => { try { return JSON.parse(localStorage.getItem('wyspa-kamery')) || {}; } catch { return {}; } })();
+// Ujęcia Stevena z 16.12 (wolna kamera): tytuł nad zakopaną ramą Stańczyka, menu na galeon i pomost.
+const KADRY_INTRO = {tytul: {p: [4.06, 2.42, 11.27], l: [2.22, .28, 7.14], fov: 70}, menu: {p: [-11.91, 2.68, -16.55], l: [-15, 2.66, -20.48], fov: 70}};
+const ZAPIS = (() => { try { return JSON.parse(localStorage.getItem('wyspa-kamery')) || {}; } catch { return {}; } })();
+const KAMERY = {...KADRY_INTRO, ...ZAPIS};
 function ustawFov(f) { if (Math.abs(camera.fov - f) > 1e-3) { camera.fov = f; camera.updateProjectionMatrix(); } }
 // Skrzynia z tytułu: brzeg od strony galeonu, statek i pomost w tle tytułu i menu.
 const BOH = {x: -19.5, z: -22.5}; BOH.y = wysokoscBazowa(BOH.x, BOH.z);
@@ -1454,23 +1457,18 @@ function wKadrzeMenu(x, z) {
   return d < 7.7 && Math.abs(Math.atan2(Math.sin(kat), Math.cos(kat))) < .9;
 }
 function pozaKamery(czas, k) {
-  const C = new THREE.Vector3(BOH.x, BOH.y + .3, BOH.z);
-  const a1 = BOH_KAT + .25 * Math.sin(czas * .11), r1 = 3 - .25 * Math.sin(czas * .17);
-  const p1 = new THREE.Vector3(C.x + Math.sin(a1) * r1, C.y + .45 + .08 * Math.sin(czas * .3), C.z + Math.cos(a1) * r1), l1 = C.clone().add(new THREE.Vector3(0, .6, 0));   // cel nad skrzynią: w kadrze mieszczą się maszty galeonu
-  const a2 = BOH_KAT - .3 + .06 * Math.sin(czas * .07), r2 = 6.2;
-  const p2 = new THREE.Vector3(C.x + Math.sin(a2) * r2, C.y + 1.5, C.z + Math.cos(a2) * r2);
-  const fw = C.clone().sub(p2).setY(0).normalize(), lewo = new THREE.Vector3(fw.z, 0, -fw.x);
-  const l2 = C.clone().addScaledVector(lewo, 2.1).add(new THREE.Vector3(0, 1.2, 0));   // skrzynia w prawej części kadru, menu po lewej
-  const t = KAMERY.tytul, m = KAMERY.menu;
-  if (t) { p1.fromArray(t.p); l1.fromArray(t.l); }
-  if (m) { p2.fromArray(m.p); l2.fromArray(m.l); }
-  const e = k * k * (3 - 2 * k);
-  camera.position.lerpVectors(p1, p2, e); camera.lookAt(l1.lerp(l2, e));
-  ustawFov((t?.fov ?? FOV_GRA) * (1 - e) + (m?.fov ?? FOV_GRA) * e);
+  const t = KAMERY.tytul, m = KAMERY.menu, e = k * k * (3 - 2 * k);
+  const p1 = new THREE.Vector3().fromArray(t.p), p2 = new THREE.Vector3().fromArray(m.p);
+  const kolys = .05 * Math.sin(czas * .3);   // lekki oddech kamery, żeby kadr nie stał martwo
+  camera.position.lerpVectors(p1, p2, e);
+  const luk = Math.min(15, p1.distanceTo(p2) * .35) * Math.sin(Math.PI * e);   // przelot łukiem ponad koronami palm
+  camera.position.y += kolys + luk;
+  camera.lookAt(new THREE.Vector3().fromArray(t.l).lerp(new THREE.Vector3().fromArray(m.l), e).setY(t.l[1] * (1 - e) + m.l[1] * e + kolys + luk * .75));
+  ustawFov(t.fov * (1 - e) + m.fov * e);
 }
 function kameraIntro(czas, dt) {
   const cel = tryb === 'tytul' ? 0 : 1;
-  introK += Math.sign(cel - introK) * Math.min(Math.abs(cel - introK), dt / 2.4);
+  introK += Math.sign(cel - introK) * Math.min(Math.abs(cel - introK), dt / 3.2);   // dłużej niż wcześniej: kamera przelatuje ok. 40 m przez wyspę
   if (kadrTest) kadrTest(); else pozaKamery(czas, introK);
 }
 let kadrTest = null;   // gra.kadr(): próbne ujęcia z Playwright
@@ -1486,14 +1484,14 @@ if (WOLNA_DOSTEPNA) document.body.append(wolnaPanel);
 const zaokr = v => Math.round(v * 100) / 100;
 function wolnaTekst() {
   if (!wolna.wl) return 'K: wolna kamera';
-  const p = camera.position, z = n => KAMERY[n] ? 'zapisane' : 'domyślne';
+  const p = camera.position, z = n => ZAPIS[n] ? 'własne' : 'z kodu';
   return [
     'WOLNA KAMERA (K wyłącza)',
     'klik: złap mysz   WASD: ruch   Q/E: dół/góra',
     'Shift: szybciej   kółko: prędkość   [ ]: kąt widzenia',
     'T: podgląd tytuł/menu',
     '1: zapisz jako tytuł   2: zapisz jako menu',
-    'C: kopiuj ustawienia   R: wróć do domyślnych',
+    'C: kopiuj ustawienia   R: wróć do ujęć z kodu',
     '',
     `pozycja ${zaokr(p.x)} ${zaokr(p.y)} ${zaokr(p.z)}   fov ${Math.round(camera.fov)}   prędkość ${zaokr(wolna.v)}`,
     `tytuł: ${z('tytul')}   menu: ${z('menu')}   widok: ${tryb === 'tytul' ? 'tytuł' : 'menu'}`,
@@ -1510,7 +1508,7 @@ function wolnaWlacz(on) {
 function wolnaZapisz(nazwa) {
   const d = camera.getWorldDirection(new THREE.Vector3());
   KAMERY[nazwa] = {p: camera.position.toArray().map(zaokr), l: camera.position.clone().addScaledVector(d, 5).toArray().map(zaokr), fov: Math.round(camera.fov)};
-  localStorage.setItem('wyspa-kamery', JSON.stringify(KAMERY));
+  ZAPIS[nazwa] = KAMERY[nazwa]; localStorage.setItem('wyspa-kamery', JSON.stringify(ZAPIS));
   wolnaInfo(`zapisano ujęcie ${nazwa === 'tytul' ? 'tytułu' : 'menu'}` + (nazwa === 'menu' ? ' (krzaki z kadru znikną po odświeżeniu)' : ''));
 }
 function wolnaPodglad() {
@@ -1551,7 +1549,7 @@ if (WOLNA_DOSTEPNA) {
     else if (k === '2') wolnaZapisz('menu');
     else if (k === 't') wolnaPodglad();
     else if (k === '[' || k === ']') ustawFov(Math.max(20, Math.min(100, camera.fov + (k === ']' ? 2 : -2))));
-    else if (k === 'r') { delete KAMERY.tytul; delete KAMERY.menu; localStorage.removeItem('wyspa-kamery'); wolnaInfo('wrócono do ujęć domyślnych'); }
+    else if (k === 'r') { Object.assign(KAMERY, KADRY_INTRO); delete ZAPIS.tytul; delete ZAPIS.menu; localStorage.removeItem('wyspa-kamery'); wolnaInfo('wrócono do ujęć z kodu'); }
     else if (k === 'c') {
       const json = JSON.stringify(KAMERY); console.log('wyspa-kamery', json);
       navigator.clipboard?.writeText(json).then(() => wolnaInfo('skopiowano, wklej w czacie'), () => wolnaInfo('schowek niedostępny, ustawienia są w konsoli (F12)'));
