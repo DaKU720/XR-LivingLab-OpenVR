@@ -185,7 +185,7 @@ body.kino #napisKino.jest{opacity:1}
   <p class="logo">Wyspa odkryć</p>
   <ul>
     <li style="--i:0"><button id="bRozpocznij" data-opis="Wyjdź na plażę i odkop to, co skrywa piasek. Kilka minut, bez pośpiechu.">Rozpocznij</button></li>
-    <li style="--i:1"><button data-opis="[W] [A] [S] [D] chodzenie, [Shift] sprint, mysz: rozglądanie. Przytrzymaj [LPM], żeby kopać. [F] podnosi znalezisko i otwiera dziennik, [ESC] je odkłada. Poza oglądaniem [ESC] przerywa.">Sterowanie</button></li>
+    <li style="--i:1"><button data-opis="[W] [A] [S] [D] chodzenie, [Shift] sprint, [Spacja] skok, mysz: rozglądanie. Przytrzymaj [LPM], żeby kopać. [F] podnosi znalezisko i otwiera dziennik, [ESC] je odkłada. Poza oglądaniem [ESC] przerywa.">Sterowanie</button></li>
     <li style="--i:2"><label class="suwak"><span>Głośność <output id="mGlosW">100%</output></span><input type="range" id="mGlos" min="0" max="100" step="5" value="100" data-opis="Przesuń suwak myszą albo klawiszami [←] [→], [A] [D]. Muzyka i dźwięki zmieniają się od razu. Najlepiej w słuchawkach."></label></li>
     <li style="--i:3"><button id="mNapisy" data-opis="Dawid K., indeks s35108. Kto zrobił modele, muzykę i obraz, i na jakich licencjach.">Autorzy i licencje</button></li>
   </ul>
@@ -248,7 +248,7 @@ body.kino #napisKino.jest{opacity:1}
 <details id="panel" class="brak">
   <summary>Panel prowadzącego (markery, tryb OFF)</summary>
   <div class="btns">
-    <button id="bTest">Marker testowy (SPACJA)</button>
+    <button id="bTest">Marker testowy (T)</button>
     <button id="bEnd">Zakończ sesję (E)</button>
     <button id="bReset">Reset (R)</button>
     <button id="bDzwiek">Dźwięk: wł. (M)</button>
@@ -338,9 +338,41 @@ scene.add(camera);
 const sky = new THREE.Sky(); sky.scale.setScalar(2500); scene.add(sky);
 // Popołudnie (16.12): słońce 22° nad horyzontem (wcześniej 32°), cieplejsze światło, dłuższe cienie, nadal jasno.
 const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(68), THREE.MathUtils.degToRad(200));
-Object.assign(sky.material.uniforms, {});
-sky.material.uniforms.turbidity.value = 5.5; sky.material.uniforms.rayleigh.value = 1.5;
-sky.material.uniforms.mieCoefficient.value = .004; sky.material.uniforms.mieDirectionalG.value = .85;
+// Niebo (16.12 wieczór): przejrzyste powietrze i nasycony błękit w zenicie, biel zostaje tylko przy słońcu i nad horyzontem.
+sky.material.uniforms.turbidity.value = 2.2; sky.material.uniforms.rayleigh.value = 2.4;
+sky.material.uniforms.mieCoefficient.value = .0025; sky.material.uniforms.mieDirectionalG.value = .8;
+sky.material.fragmentShader = sky.material.fragmentShader.replace('gl_FragColor = vec4( retColor, 1.0 );', `
+  float jasn = dot(retColor, vec3(.299, .587, .114));
+  vec3 kol = mix(vec3(jasn), retColor, 1.5);                                   // nasycenie
+  kol = mix(kol, kol * vec3(.62, .82, 1.08), smoothstep(.04, .55, direction.y)); // głębszy błękit wyżej
+  gl_FragColor = vec4(max(kol, 0.0), 1.0);`);
+// Chmury: kopuła z szumem fBm, przesuwa się z wiatrem. Rzadkie cumulusy, gęstsze nad horyzontem.
+const chmuryU = {uT: {value: 0}, uSlonce: {value: sunDir.clone()}};
+{
+  const g = new THREE.SphereGeometry(2000, 48, 24, 0, Math.PI * 2, 0, Math.PI * .5);
+  const m = new THREE.ShaderMaterial({uniforms: chmuryU, transparent: true, depthWrite: false, side: THREE.BackSide, fog: false,
+    vertexShader: 'varying vec3 vK; void main(){ vK = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `
+      uniform float uT; uniform vec3 uSlonce; varying vec3 vK;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+        return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+      float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a * n(p); p = p * 2.03 + 7.1; a *= .5; } return s; }
+      void main(){
+        if (vK.y < .01) discard;
+        vec2 uv = vK.xz / (vK.y + .12) * 1.6 + vec2(uT * .004, uT * .0015);
+        float d = fbm(uv), gest = smoothstep(.5, .74, d);
+        float gora = fbm(uv + uSlonce.xz * .06);                                // od strony słońca jaśniejsze brzegi
+        float a = gest * smoothstep(.01, .14, vK.y) * .9;
+        if (a < .01) discard;
+        vec3 jasna = vec3(1.0, .97, .92) * 1.25, cien = vec3(.62, .66, .74);
+        vec3 c = mix(cien, jasna, clamp(.55 + (d - gora) * 3. + .35 * max(dot(vK, uSlonce), 0.), 0., 1.));
+        gl_FragColor = vec4(c, a);
+        #include <tonemapping_fragment>
+        #include <encodings_fragment>
+      }`});
+  const chmury = new THREE.Mesh(g, m); chmury.renderOrder = -1; chmury.frustumCulled = false; scene.add(chmury);
+}
 sky.material.uniforms.sunPosition.value.copy(sunDir);
 
 const slonce = new THREE.DirectionalLight(0xffdcae, 2.7);
@@ -430,29 +462,7 @@ wodaMat.onBeforeCompile = s => {
 const woda = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600, 260, 260), wodaMat);
 woda.rotation.x = -Math.PI / 2; woda.position.y = .05; scene.add(woda);
 
-// =================== Mewy w locie i ślady stóp (16.12) ===================
-// Mewy: proste bryły (tułów i dwa skrzydła), krążą nad wyspą, machają albo szybują.
-const mewy = [];
-{
-  const bialy = new THREE.MeshStandardMaterial({color: 0xf4f4f0, roughness: .8}), szary = new THREE.MeshStandardMaterial({color: 0x8a8f96, roughness: .8, side: THREE.DoubleSide});
-  const skrzydloGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, -.12), new THREE.Vector3(0, 0, .14), new THREE.Vector3(.75, 0, .02), new THREE.Vector3(.75, 0, .02), new THREE.Vector3(0, 0, -.12), new THREE.Vector3(.7, 0, -.1)]);
-  skrzydloGeo.computeVertexNormals();
-  for (let i = 0; i < 6; i++) {
-    const g = new THREE.Group(), tulow = new THREE.Mesh(new THREE.SphereGeometry(.12, 8, 6), bialy); tulow.scale.set(1, .9, 2.6); g.add(tulow);
-    const l = new THREE.Mesh(skrzydloGeo, szary), p = new THREE.Mesh(skrzydloGeo, szary); p.scale.x = -1; g.add(l, p);
-    g.scale.setScalar(1.6); scene.add(g); mewy.push({g, l, p, r: 14 + Math.random() * 30, h: 11 + Math.random() * 12, w: (.12 + Math.random() * .1) * (Math.random() < .5 ? 1 : -1), f: Math.random() * 6.28, cx: (Math.random() - .5) * 20, cz: (Math.random() - .5) * 20});
-  }
-}
-function mewyKlatka(czas) {
-  for (const m of mewy) {
-    const a = m.f + czas * m.w, x = m.cx + Math.cos(a) * m.r, z = m.cz + Math.sin(a) * m.r;
-    m.g.position.set(x, m.h + Math.sin(czas * .7 + m.f) * 1.2, z);
-    m.g.rotation.set(0, -a + (m.w > 0 ? Math.PI : 0), (m.w > 0 ? -1 : 1) * .25);   // przechył w stronę skrętu
-    const macha = Math.sin(czas * .35 + m.f) > -.2;                              // na zmianę macha i szybuje
-    const k = macha ? Math.sin(czas * 9 + m.f) * .55 : .08;
-    m.l.rotation.z = k; m.p.rotation.z = -k;
-  }
-}
+// =================== Ślady stóp (16.12) ===================
 // Ślady stóp: przy każdym kroku ciemniejszy owal w piasku, na zmianę lewa i prawa stopa; bledną po ok. 40 s, najwyżej 70 naraz.
 const slady = [], sladGeo = new THREE.CircleGeometry(.5, 16); sladGeo.rotateX(-Math.PI / 2);
 { const p = sladGeo.attributes.position; for (let i = 0; i < p.count; i++) if (p.getZ(i) > 0) p.setX(i, p.getX(i) * .72); }   // pięta węższa niż przód stopy
@@ -569,6 +579,23 @@ function probkiPowierzchni(f) {
 // Kolizje pni: wierzchołki modelu na wysokości gracza (0,2-1,9 m nad piaskiem) grupowane w kratki 0,5 m,
 // każda kratka to okrąg w miejscu pnia. Działa też dla palm wygiętych i podwójnych (pień na tej wysokości jest gdzie indziej niż podstawa).
 const kolizje = [], PROMIEN_GRACZA = .3;
+// Kolizje przeszkód (kamienie, kłody, beczki): okręgi z wierzchołków 12 cm - 1,9 m nad gruntem, z zapamiętaną wysokością,
+// żeby dało się przez niską przeszkodę przeskoczyć. Krzaki i kamyki bez kolizji.
+function dodajKolizje(obj) {
+  obj.updateWorldMatrix(true, true); const kratki = new Map(), v = new THREE.Vector3();
+  obj.traverse(o => {
+    if (!o.isMesh) return; const pos = o.geometry.attributes.position, krok = Math.max(1, Math.floor(pos.count / 4000));
+    for (let i = 0; i < pos.count; i += krok) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); const nad = v.y - wysokoscBazowa(v.x, v.z); if (nad < .12 || nad > 1.9) continue;
+      const k = Math.floor(v.x / .5) + ',' + Math.floor(v.z / .5); if (!kratki.has(k)) kratki.set(k, []); kratki.get(k).push([v.x, v.z, v.y]);
+    }
+  });
+  for (const pkt of kratki.values()) {
+    const x = pkt.reduce((a, q) => a + q[0], 0) / pkt.length, z = pkt.reduce((a, q) => a + q[1], 0) / pkt.length;
+    const r = Math.max(.12, ...pkt.map(q => Math.hypot(q[0] - x, q[1] - z)));
+    kolizje.push({x, z, r: r + PROMIEN_GRACZA, gora: Math.max(...pkt.map(q => q[2]))});
+  }
+}
 function dodajKolizjePnia(obj, y0) {
   obj.updateWorldMatrix(true, true); const kratki = new Map(), v = new THREE.Vector3();
   obj.traverse(o => {
@@ -645,9 +672,9 @@ async function zbudujOtoczenie() {
   }
   if (lat && poklad) { const l = cienie(lat); l.position.set(.9, poklad.y, 1.2); poklad.g.add(l); }
   const R = ROZBITEK;
-  if (arm) { dopasuj(arm, 2.4); poloz(cienie(arm), R.x, R.z, {zanurz: .35, obrot: .9, pochyl: [.08, -.12]}); }
-  if (bec) poloz(cienie(bec), R.x + 2.6, R.z + 2.2, {zanurz: .05, obrot: -.6});
-  if (skr) poloz(cienie(skr), R.x - .6, R.z - 2.8, {zanurz: .12, obrot: .4, pochyl: [0, .18], skala: 1.2});
+  if (arm) { dopasuj(arm, 2.4); poloz(cienie(arm), R.x, R.z, {zanurz: .35, obrot: .9, pochyl: [.08, -.12]}); dodajKolizje(arm); }
+  if (bec) { poloz(cienie(bec), R.x + 2.6, R.z + 2.2, {zanurz: .05, obrot: -.6}); dodajKolizje(bec); }
+  if (skr) { poloz(cienie(skr), R.x - .6, R.z - 2.8, {zanurz: .12, obrot: .4, pochyl: [0, .18], skala: 1.2}); dodajKolizje(skr); }
   // Rośliny: kępy u stóp palm i rozsiane po środku wyspy. Omijają kopce, start, skrzynię z tytułu i szczątki.
   const rosliny = [[par, 1.1, 1.7], [ant, 1.6, 2.4], [kal, 1.5, 2.2], [pach, .9, 1.4]].filter(r => r[0]).map(([m, a, b]) => ({w: wariantyModelu(m), a, b}));
   if (!rosliny.length) return;
@@ -671,20 +698,8 @@ async function zbudujOtoczenie() {
 }
 const otoczenieGotowe = zbudujOtoczenie().catch(e => console.warn('Otoczenie niewczytane:', e));
 // =================== Dodatki (16.12): skały, kamienie, obóz rozbitka, drewno, drugi statek. Poly Haven, CC0 ===================
-// Numery jak na liście dla Stevena; #numery w adresie pokazuje je nad modelami.
 const OBOZ = {x: 13, z: 13};
 let statek2 = null;
-function etykietaNr(tekst) {
-  const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d');
-  g.fillStyle = 'rgba(0,0,0,.75)'; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fill();
-  g.fillStyle = '#fff'; g.font = '700 60px Roboto Condensed, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(tekst, 64, 68);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.CanvasTexture(c), depthTest: false})); sp.scale.set(1, 1, 1); sp.renderOrder = 10; return sp;
-}
-const NUMERY = FLAGI.includes('numery'), oznaczone = new Set();
-function numer(nr, m, wys = 1.2) {                                // etykieta tylko nad pierwszym egzemplarzem danego numeru
-  if (!NUMERY || !m || oznaczone.has(nr)) return; oznaczone.add(nr);
-  const b = new THREE.Box3().setFromObject(m), e = etykietaNr(String(nr)); e.position.set((b.min.x + b.max.x) / 2, b.max.y + wys, (b.min.z + b.max.z) / 2); scene.add(e);
-}
 function brzeg(kat) {                                              // odległość od środka, gdzie piasek schodzi do wody
   for (let d = R_WYSPY * .6; d < R_WYSPY * 1.4; d += .25) if (wysokosc(Math.cos(kat) * d, Math.sin(kat) * d) < .25) return d;
   return R_WYSPY;
@@ -700,39 +715,39 @@ async function zbudujDodatki() {
   const wolne = (x, z, r = 0) => !zajete.some(([zx, zz, zr]) => Math.hypot(zx - x, zz - z) < zr + r) && !palmy.some(p => Math.hypot(p.grupa.position.x - x, p.grupa.position.z - z) < 1 + r);
   const klon = m => cienie(m.clone(true));
   // 1. Rafa skalna daleko w morzu (kawał wybrzeża 60 m, zmniejszony).
-  if (rafa) { const r = klon(rafa); dopasuj(r, 34); poloz(r, 58, 30, {zanurz: 1.2, obrot: 2.2}); numer(1, r); }
+  if (rafa) { const r = klon(rafa); dopasuj(r, 34); poloz(r, 58, 30, {zanurz: 1.2, obrot: 2.2}); }
   // 2. Duże skały na linii brzegu.
   if (skala) for (let i = 0; i < 7; i++) {
     const a = los() * 6.28, d = brzeg(a) - .5 - los() * 1.5, x = Math.cos(a) * d, z = Math.sin(a) * d; if (!wolne(x, z, 2.5)) continue;
-    const r = klon(skala); r.scale.setScalar(.7 + los() * .9); poloz(r, x, z, {zanurz: .35, obrot: los() * 6.28}); numer(2, r);
+    const r = klon(skala); r.scale.setScalar(.7 + los() * .9); poloz(r, x, z, {zanurz: .35, obrot: los() * 6.28}); dodajKolizje(r);
   }
   // 3. Płaskie skałki wystające z piasku.
   if (piaskowe) for (let i = 0; i < 6; i++) {
     const a = los() * 6.28, d = R_WYSPY * (.35 + los() * .45), x = Math.cos(a) * d, z = Math.sin(a) * d; if (!wolne(x, z, 2.5)) continue;
-    const r = klon(piaskowe); r.scale.setScalar(.5 + los() * .5); poloz(r, x, z, {zanurz: .15, obrot: los() * 6.28}); numer(3, r);
+    const r = klon(piaskowe); r.scale.setScalar(.5 + los() * .5); poloz(r, x, z, {zanurz: .15, obrot: los() * 6.28}); dodajKolizje(r);
   }
   // 4-5. Pojedyncze kamienie (modele mają 10-30 cm, powiększamy do 0,3-1,2 m).
   for (const [nr, m, n, a, b] of [[4, kam7, 14, .5, 1.2], [5, kam9, 12, .3, .8]]) if (m) for (let i = 0; i < n; i++) {
     const k = los() * 6.28, d = R_WYSPY * (.1 + .8 * Math.sqrt(los())), x = Math.cos(k) * d, z = Math.sin(k) * d; if (!wolne(x, z, .5)) continue;
-    const r = klon(m); dopasuj(r, a + los() * (b - a)); poloz(r, x, z, {zanurz: .05, obrot: los() * 6.28, pochyl: [(los() - .5) * .4, (los() - .5) * .4]}); numer(nr, r);
+    const r = klon(m); dopasuj(r, a + los() * (b - a)); poloz(r, x, z, {zanurz: .05, obrot: los() * 6.28, pochyl: [(los() - .5) * .4, (los() - .5) * .4]}); dodajKolizje(r);
   }
   // 6. Kamyki: pięć wariantów, rozsypane garściami.
   if (kamyki) { const w = wariantyModelu(kamyki); for (let k = 0; k < 10; k++) {
     const a = los() * 6.28, d = R_WYSPY * (.1 + .78 * Math.sqrt(los())), cx = Math.cos(a) * d, cz = Math.sin(a) * d;
     for (let i = 0, n = 3 + Math.floor(los() * 5); i < n; i++) {
       const x = cx + (los() - .5) * 1.6, z = cz + (los() - .5) * 1.6; if (!wolne(x, z)) continue;
-      const r = cienie(w[Math.floor(los() * w.length)].clone(true), false); r.scale.setScalar(2 + los() * 2.5); poloz(r, x, z, {zanurz: .02, obrot: los() * 6.28}); numer(6, r);
+      const r = cienie(w[Math.floor(los() * w.length)].clone(true), false); r.scale.setScalar(2 + los() * 2.5); poloz(r, x, z, {zanurz: .02, obrot: los() * 6.28});
     }
   } }
   // 8, 11, 12. Obóz rozbitka: kłoda do siedzenia, wiadro, chrust.
   const ox = OBOZ.x, oz = OBOZ.z;
-  if (wiadro) { const r = klon(wiadro); poloz(r, ox + 1.4, oz - .7, {zanurz: .02, obrot: 1.1}); numer(8, r); }
-  if (pien) { const r = klon(pien); poloz(r, ox - .3, oz + 1.9, {zanurz: .1, obrot: .25}); numer(11, r, 1.6);
-    const r2 = klon(pien); r2.scale.setScalar(1.3); const a = .6, d = brzeg(a) - 2.5; poloz(r2, Math.cos(a) * d, Math.sin(a) * d, {zanurz: .12, obrot: 1.9}); }   // drugi pień wyrzucony na plażę
-  if (galezie) { const w = wariantyModelu(galezie); for (let i = 0; i < 3; i++) { const r = cienie(w[i % w.length].clone(true)); poloz(r, ox - 1.6 + i * .25, oz - 1.1 + i * .15, {zanurz: .02, obrot: los() * 6.28, skala: 1.2}); numer(12, r); } }
+  if (wiadro) { const r = klon(wiadro); poloz(r, ox + 1.4, oz - .7, {zanurz: .02, obrot: 1.1}); dodajKolizje(r); }
+  if (pien) { const r = klon(pien); poloz(r, ox - .3, oz + 1.9, {zanurz: .1, obrot: .25}); dodajKolizje(r);
+    const r2 = klon(pien); r2.scale.setScalar(1.3); const a = .6, d = brzeg(a) - 2.5; poloz(r2, Math.cos(a) * d, Math.sin(a) * d, {zanurz: .12, obrot: 1.9}); dodajKolizje(r2); }   // drugi pień wyrzucony na plażę
+  if (galezie) { const w = wariantyModelu(galezie); for (let i = 0; i < 3; i++) { const r = cienie(w[i % w.length].clone(true)); poloz(r, ox - 1.6 + i * .25, oz - 1.1 + i * .15, {zanurz: .02, obrot: los() * 6.28, skala: 1.2}); } }
   // 15. Drugi statek daleko na horyzoncie, powoli dryfuje.
   if (holender) { statek2 = new THREE.Group(); const h = cienie(holender, false), b = new THREE.Box3().setFromObject(h); h.position.y = -b.min.y - 2.2; statek2.add(h);
-    statek2.position.set(170, 0, -250); statek2.rotation.y = .9; scene.add(statek2); numer(15, statek2, 4); }
+    statek2.position.set(170, 0, -250); statek2.rotation.y = .9; scene.add(statek2); }
   dbg('zasoby', 'dodatki gotowe');
 }
 const dodatkiGotowe = zbudujDodatki().catch(e => console.warn('Dodatki niewczytane:', e));
@@ -897,7 +912,11 @@ function dzwiekCiecia() {
 // Krok po piasku: krótki szum w dwóch warstwach (głuche stąpnięcie + chrzęst ziaren).
 // Mokry piasek przy wodzie brzmi niżej i ciężej, suchy jaśniej. Lewa i prawa stopa lekko w stereo.
 let krokNr = 0;
-function krokPiasek(mokry) {
+function ladowanie(v, mokry) {                                     // lądowanie po skoku: głośniejsze, niższe stąpnięcie obiema stopami
+  if (!audio) return; const sila = Math.min(1, v / 5.5);
+  krokPiasek(mokry, 1.6 * sila + .5); setTimeout(() => krokPiasek(mokry, .9 * sila + .3), 45);
+}
+function krokPiasek(mokry, glosnosc = 1) {
   if (!audio) return;
   const ac = audio.ac, t = ac.currentTime, los = () => .85 + Math.random() * .3;
   const pan = ac.createStereoPanner ? ac.createStereoPanner() : null;
@@ -907,7 +926,7 @@ function krokPiasek(mokry) {
     const src = ac.createBufferSource(); src.buffer = audio.krokBuf; src.playbackRate.value = los();
     const f = ac.createBiquadFilter(); f.type = typ; f.frequency.value = freq * los(); f.Q.value = q;
     const g = ac.createGain(); g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(glos * los(), t + atak); g.gain.exponentialRampToValueAtTime(.001, t + zanik);
+    g.gain.linearRampToValueAtTime(glos * glosnosc * los(), t + atak); g.gain.exponentialRampToValueAtTime(.001, t + zanik);
     src.connect(f).connect(g).connect(wyj); src.start(t, Math.random() * 1.5, zanik + .05);
   };
   warstwa('lowpass', mokry ? 220 : 320, .7, mokry ? .55 : .4, .012, .14);        // stąpnięcie
@@ -930,6 +949,7 @@ function marker(code, name) {
 
 // =================== Gracz: chodzenie i rozglądanie ===================
 const gracz = {x: START.x, z: START.z, yaw: START.yaw, pitch: 0};
+const skok = {h: 0, v: 0};                                       // skok spacją: wysokość stóp nad gruntem i prędkość pionowa
 const klawisze = new Set();
 let zablokowany = false;
 const $ = id => document.getElementById(id);
@@ -962,7 +982,9 @@ function ruch(dt) {
   gracz.z += (-Math.cos(gracz.yaw) * f - Math.sin(gracz.yaw) * b) * sp;
   const d = Math.hypot(gracz.x, gracz.z), max = R_WYSPY * .93;
   if (d > max) { gracz.x *= max / d; gracz.z *= max / d; }
-  for (const k of kolizje) {                                      // pnie palm: wypychamy gracza na brzeg okręgu
+  const stopy = Math.max(wysokoscBazowa(gracz.x, gracz.z), .2) + skok.h;
+  for (const k of kolizje) {                                      // pnie i przeszkody: wypychamy gracza na brzeg okręgu
+    if (k.gora !== undefined && stopy > k.gora - .05) continue;     // nad niską przeszkodą przelatujemy w skoku
     const dx = gracz.x - k.x, dz = gracz.z - k.z, dd = Math.hypot(dx, dz);
     if (dd < k.r && dd > 1e-4) { gracz.x = k.x + dx / dd * k.r; gracz.z = k.z + dz / dd * k.r; }
   }
@@ -974,9 +996,13 @@ function ruch(dt) {
   ruch.faza = (ruch.faza || 0) + dt * (1000 / 180) * (1 + .45 * ruch.bieg); const faza = ruch.faza;
   const kolysanie = idzie ? Math.abs(Math.sin(faza)) * (.03 + .018 * ruch.bieg) - .015 : 0;
   const polKrok = Math.floor(faza / Math.PI);
-  if (idzie && ruch.polKrok !== undefined && polKrok !== ruch.polKrok) { krokPiasek(wysokoscBazowa(gracz.x, gracz.z) < .45); dodajSlad(); }
-  ruch.polKrok = idzie ? polKrok : undefined;
-  camera.position.set(gracz.x, Math.max(wysokoscBazowa(gracz.x, gracz.z), .2) + OCZY + kolysanie, gracz.z);
+  if (idzie && !skok.h && ruch.polKrok !== undefined && polKrok !== ruch.polKrok) { krokPiasek(wysokoscBazowa(gracz.x, gracz.z) < .45); dodajSlad(); }
+  ruch.polKrok = idzie && !skok.h ? polKrok : undefined;
+  if (skok.h > 0 || skok.v > 0) {                                 // lot: grawitacja, przy lądowaniu głuchy stuk w piasek i dwa ślady
+    skok.v -= 13 * dt; skok.h += skok.v * dt;
+    if (skok.h <= 0) { const v = -skok.v; skok.h = skok.v = 0; ladowanie(v, wysokoscBazowa(gracz.x, gracz.z) < .45); dodajSlad(); dodajSlad(); }
+  }
+  camera.position.set(gracz.x, Math.max(wysokoscBazowa(gracz.x, gracz.z), .2) + OCZY + (skok.h ? 0 : kolysanie) + skok.h, gracz.z);
   camera.rotation.set(gracz.pitch, gracz.yaw, 0);
 }
 
@@ -1458,7 +1484,8 @@ addEventListener('keydown', e => {
   if (tryb === 'menu') return;                                     // Enter i spacja klikają przycisk z fokusem
   else if (k === 'Enter' && tryb === 'przelot' && przelot && POMIJANIE) { przelot.ujecie = UJECIA.length - 1; przelot.t = 1e9; }
   else if (k === 'Escape') { if (kartaOtwarta) { zamknijDziennik(); return; } if (trzymany) { if (animPodn >= .6) odloz(); return; } przerwij(); }   // ESC przy oglądaniu odkłada przedmiot
-  else if (k === ' ') { e.preventDefault(); if (started !== null) marker(3, 'TEST'); }
+  else if (k === ' ') { e.preventDefault(); if (tryb === 'gra' && !trzymany && !kartaOtwarta && !skok.h && !skok.v) skok.v = 4.3; }   // skok (ok. 70 cm)
+  else if (k === 't') { if (started !== null) marker(3, 'TEST'); }   // marker testowy (protokół kursu: SPACJA, tu zajęta przez skok)
   else if (k === 'e') { if (trzymany) return; koniecSesji(); }
   else if (k === 'r') reset();
   else if (k === 'm') przelaczDzwiek();
@@ -1512,7 +1539,7 @@ function debugKlatka(dt) {
   ].join('\n');
   if (dbgSnap >= 5) { dbgSnap = 0; dbg('stan', 'migawka'); console.table(ZNALEZISKA.map(f => ({id: f.id, tytul: f.tytul, stan: f.stan, postep: +(f.postep ?? 0).toFixed(2)}))); }
 }
-window.gra = {
+window.gra = {sky, skok,
   stan: () => ({tryb, etap, t: +czasSesji().toFixed(1), gracz: {...gracz}, trzymany: trzymany?.tytul ?? null, karta: kartaOtwarta, bledyCheck: [...bledyCheck], fps}),
   znaleziska: ZNALEZISKA,
   markery: () => console.table(dziennik),
@@ -1574,8 +1601,8 @@ Promise.all([gotowe, otoczenieGotowe]).then(() => {
 setTimeout(() => { $('zaslona').style.opacity = 0; if (!wpuszczony && !$('wejscie').classList.contains('jest')) bramka(); }, 8000);   // gdyby któryś model się nie wczytał
 renderer.setAnimationLoop(() => {
   const dt = Math.min(zegar.getDelta(), .1), czas = zegar.elapsedTime;
-  mewyKlatka(czas); sladyKlatka();
-  wodaU.uT.value = czas; wodaNorm.offset.set(czas * .012, czas * .007); wodaNorm2.offset.set(-czas * .006, czas * .01);
+  sladyKlatka();
+  chmuryU.uT.value = czas; wodaU.uT.value = czas; wodaNorm.offset.set(czas * .012, czas * .007); wodaNorm2.offset.set(-czas * .006, czas * .01);
   for (const p of palmy) {                                     // wiatr: palma lekko się kołysze
     const w = Math.sin(czas * .6 + p.faza) * .5 + Math.sin(czas * 1.7 + p.faza * 2) * .2;
     p.grupa.rotation.z = w * .012; p.korona.rotation.x = Math.sin(czas * .9 + p.faza) * .006;   // model obraca się wokół podstawy: małe kąty
