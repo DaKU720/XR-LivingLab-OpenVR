@@ -1476,17 +1476,19 @@ function kameraIntro(czas, dt) {
 let kadrTest = null;   // gra.kadr(): próbne ujęcia z Playwright
 
 // Wolna kamera, tylko z #kamera w adresie: Steven sam ustawia ujęcia tytułu i menu, zapis w localStorage.
+// Klawisz K, bo F2 w Vivaldi otwiera szybkie polecenia przeglądarki.
 const WOLNA_DOSTEPNA = FLAGI.includes('kamera');
+addEventListener('hashchange', () => location.reload());   // flagi czytane są raz przy starcie
 const wolna = {wl: false, yaw: 0, pitch: 0, v: 3, klaw: new Set(), info: '', infoDo: 0, odsw: 0};
 const wolnaPanel = document.createElement('pre');
 wolnaPanel.style.cssText = 'position:fixed;top:12px;right:12px;z-index:50;margin:0;padding:10px 14px;background:rgba(8,12,16,.86);color:#f3ead7;font:13px/1.5 ui-monospace,monospace;border:1px solid #5b5448;pointer-events:none;white-space:pre';
 if (WOLNA_DOSTEPNA) document.body.append(wolnaPanel);
 const zaokr = v => Math.round(v * 100) / 100;
 function wolnaTekst() {
-  if (!wolna.wl) return 'F2: wolna kamera';
+  if (!wolna.wl) return 'K: wolna kamera';
   const p = camera.position, z = n => KAMERY[n] ? 'zapisane' : 'domyślne';
   return [
-    'WOLNA KAMERA (F2 wyłącza)',
+    'WOLNA KAMERA (K wyłącza)',
     'klik: złap mysz   WASD: ruch   Q/E: dół/góra',
     'Shift: szybciej   kółko: prędkość   [ ]: kąt widzenia',
     'T: podgląd tytuł/menu',
@@ -1533,7 +1535,7 @@ if (WOLNA_DOSTEPNA) {
   wolnaPanel.textContent = wolnaTekst();
   // Faza przechwytywania: gdy wolna kamera działa, klawisze i kliki nie trafiają do menu ani do ekranu tytułu.
   addEventListener('keydown', e => {
-    if (e.key === 'F2') {
+    if (e.key.toLowerCase() === 'k' && !e.repeat) {
       e.preventDefault(); e.stopImmediatePropagation();
       if (wolna.wl || ['tytul', 'menu'].includes(tryb)) wolnaWlacz(!wolna.wl);
       else wolnaInfo('wolna kamera działa na tytule i w menu');
