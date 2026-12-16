@@ -202,7 +202,7 @@ body.kino #napisKino.jest{opacity:1}
       <p>Kroki, kopanie i dźwięki interfejsu</p><small>generowane w przeglądarce</small></div>
     <div class="blok"><h3>Muzyka dodatkowa</h3><p>Eldritch Grim, KarateStudios, Cleyton Kauffman</p><small>OpenGameArt.org, CC0 · opengameart.org/content/chest-of-adventure, …/pirate-adventure, …/seaside-village, …/underwater-theme-ii</small></div>
     <div class="blok"><h3>Obraz</h3><p>Iwan Ajwazowski, „Dziewiąta fala” (1850)</p><small>Wikimedia Commons (Google Art Project), domena publiczna · commons.wikimedia.org</small></div>
-    <div class="blok"><h3>Modele 3D · Poly Haven, CC0</h3><p>Treasure Chest</p><small>Rico Cilliers · polyhaven.com/a/treasure_chest</small><p>Lambis Shell</p><small>Kuutti Siitonen · polyhaven.com/a/lambis_shell</small><p>Fancy Picture Frame 02</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/fancy_picture_frame_02</small><p>Ship Pinnace</p><small>James Ray Cock, Rico Cilliers, Nicolò Zubbini, Yann Kervran · polyhaven.com/a/ship_pinnace</small><p>Modular Wooden Pier</p><small>Rico Cilliers · polyhaven.com/a/modular_wooden_pier</small><p>Cannon 01</p><small>Yann Kervran, James Ray Cock · polyhaven.com/a/cannon_01</small><p>Wooden Barrels 01</p><small>James Ray Cock · polyhaven.com/a/wooden_barrels_01</small><p>Wooden Crate 01</p><small>James Ray Cock · polyhaven.com/a/wooden_crate_01</small><p>Wooden Lantern 01</p><small>James Ray Cock · polyhaven.com/a/wooden_lantern_01</small><p>Fern 02</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/fern_02</small><p>Anthurium Botany 01</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/anthurium_botany_01</small><p>Calathea Orbifolia 01</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/calathea_orbifolia_01</small><p>Pachira Aquatica 01</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/pachira_aquatica_01</small><p>Palmy</p><small>generowane kodem</small></div>
+    <div class="blok"><h3>Modele 3D · Poly Haven, CC0</h3><p>Treasure Chest</p><small>Rico Cilliers · polyhaven.com/a/treasure_chest</small><p>Lambis Shell</p><small>Kuutti Siitonen · polyhaven.com/a/lambis_shell</small><p>Fancy Picture Frame 02</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/fancy_picture_frame_02</small><p>Ship Pinnace</p><small>James Ray Cock, Rico Cilliers, Nicolò Zubbini, Yann Kervran · polyhaven.com/a/ship_pinnace</small><p>Modular Wooden Pier</p><small>Rico Cilliers · polyhaven.com/a/modular_wooden_pier</small><p>Cannon 01</p><small>Yann Kervran, James Ray Cock · polyhaven.com/a/cannon_01</small><p>Wooden Barrels 01</p><small>James Ray Cock · polyhaven.com/a/wooden_barrels_01</small><p>Wooden Crate 01</p><small>James Ray Cock · polyhaven.com/a/wooden_crate_01</small><p>Wooden Lantern 01</p><small>James Ray Cock · polyhaven.com/a/wooden_lantern_01</small><p>Fern 02</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/fern_02</small><p>Anthurium Botany 01</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/anthurium_botany_01</small><p>Calathea Orbifolia 01</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/calathea_orbifolia_01</small><p>Pachira Aquatica 01</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/pachira_aquatica_01</small><p>Palmy: Free Palm TreeZ v3, Palm tree v2</p><small>Nobiax (yughues) · opengameart.org/content/free-palm-treez-v3, …/palm-tree-v2 · CC0</small><p>Palma low poly</p><small>Julius · opengameart.org/content/palm-tree-v2-low-poly-edition · CC0</small></div>
     <div class="blok"><h3>Piasek i światło · Poly Haven, CC0</h3><p>Coast Sand 01</p><small>Rob Tuytel · polyhaven.com/a/coast_sand_01</small><p>Secluded Beach (HDRI)</p><small>Greg Zaal, Rico Cilliers · polyhaven.com/a/secluded_beach</small></div>
     <div class="blok"><h3>Kroje pisma</h3><p>Roboto Condensed, Pirata One, Fraunces, Caveat</p><small>Google Fonts, SIL Open Font License 1.1 · fonts.google.com</small></div>
     <div class="blok"><h3>Silnik</h3><p>three.js</p><small>licencja MIT · threejs.org</small></div>
@@ -394,67 +394,21 @@ wodaMat.onBeforeCompile = s => {
 const woda = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600, 260, 260), wodaMat);
 woda.rotation.x = -Math.PI / 2; woda.position.y = .05; scene.add(woda);
 
-// =================== Palmy (proceduralne; do wymiany na model, zob. BACKLOG) ===================
-function teksturaLiscia() {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d');
-  g.strokeStyle = '#5a7a2a'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, 64); g.lineTo(512, 64); g.stroke();
-  for (let x = 6; x < 500; x += 9) {
-    const dl = 58 * Math.sin(Math.PI * Math.min(1, x / 470)) + 6, odc = 90 + 50 * Math.random();
-    for (const s of [-1, 1]) {
-      g.strokeStyle = `hsl(${odc},${45 + Math.random() * 15}%,${26 + Math.random() * 12}%)`; g.lineWidth = 4;
-      g.beginPath(); g.moveTo(x, 64); g.quadraticCurveTo(x + 10, 64 + s * dl * .5, x + 22, 64 + s * dl); g.stroke();
-    }
-  }
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
-}
-function teksturaPnia() {
-  const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
-  for (let y = 0; y < 256; y += 16) { g.fillStyle = `hsl(30,${22 + Math.random() * 8}%,${30 + Math.random() * 8}%)`; g.fillRect(0, y, 64, 16); g.fillStyle = 'rgba(30,18,8,.45)'; g.fillRect(0, y + 12, 64, 4); }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 6); t.encoding = THREE.sRGBEncoding; return t;
-}
-const lisMat = new THREE.MeshStandardMaterial({map: teksturaLiscia(), alphaTest: .4, transparent: false, side: THREE.DoubleSide, roughness: .7, envMapIntensity: .5});
-lisMat.map.format = THREE.RGBAFormat;
-const pienMat = new THREE.MeshStandardMaterial({map: teksturaPnia(), roughness: .95});
-const kokosMat = new THREE.MeshStandardMaterial({color: 0x4a3218, roughness: .8});
-function geoLiscia(L) {
-  const g = new THREE.PlaneGeometry(L, 1.15, 16, 2); g.translate(L / 2, 0, 0); g.rotateX(-Math.PI / 2);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i) / L, z = p.getZ(i); p.setY(i, -1.1 * x * x * L * .45 - Math.abs(z) * .35); }
-  g.computeVertexNormals(); return g;
-}
-const palmy = [];
-function dodajPalme(x, z, h, pochyl, kat, faza) {
-  const y0 = wysokosc(x, z), grupa = new THREE.Group(); grupa.position.set(x, y0 - .1, z); grupa.rotation.y = kat; scene.add(grupa);
-  const krzywa = new THREE.CatmullRomCurve3([0, .33, .66, 1].map(t => new THREE.Vector3(pochyl * t * t, t * h, 0)));
-  // Pień: rura wzdłuż krzywej, potem każdy pierścień przeskalowany: grubszy u dołu, z wypukłościami co kilkadziesiąt cm.
-  const SEG = 40, RAD = 12, geoPien = new THREE.TubeGeometry(krzywa, SEG, .2, RAD), pp = geoPien.attributes.position, v = new THREE.Vector3();
-  for (let i = 0; i <= SEG; i++) {
-    const t = i / SEG, c = krzywa.getPointAt(t), sk = (1.25 - .5 * t + .35 * Math.max(0, 1 - t * 8)) * (1 + .07 * Math.max(0, Math.sin(t * h * 16)));
-    for (let j = 0; j <= RAD; j++) { const k = i * (RAD + 1) + j; v.fromBufferAttribute(pp, k).sub(c).multiplyScalar(sk).add(c); pp.setXYZ(k, v.x, v.y, v.z); }
-  }
-  geoPien.computeVertexNormals();
-  const pien = new THREE.Mesh(geoPien, pienMat); pien.castShadow = pien.receiveShadow = true; grupa.add(pien);
-  const korona = new THREE.Group(); korona.position.copy(krzywa.getPointAt(1)); grupa.add(korona);
-  const zgrubienie = new THREE.Mesh(new THREE.SphereGeometry(.24, 12, 8), pienMat); zgrubienie.scale.y = 1.3; korona.add(zgrubienie);
-  const n = 11;                                                      // zewnętrzne liście opadają
-  for (let i = 0; i < n; i++) {
-    const lis = new THREE.Mesh(geoLiscia(2.8 + Math.random() * .9), lisMat); lis.castShadow = true;
-    lis.rotation.set(0, i / n * Math.PI * 2 + Math.random() * .3, .15 + Math.random() * .3);
-    korona.add(lis);
-  }
-  for (let i = 0; i < 5; i++) {                                      // młode liście w środku sterczą w górę
-    const lis = new THREE.Mesh(geoLiscia(1.8 + Math.random() * .5), lisMat); lis.castShadow = true;
-    lis.rotation.set(0, i / 5 * Math.PI * 2 + .3, -.55 - Math.random() * .25); korona.add(lis);
-  }
-  for (let i = 0; i < 4; i++) { const k = new THREE.Mesh(new THREE.SphereGeometry(.14, 12, 8), kokosMat); k.castShadow = true; k.position.set(Math.cos(i * 1.6) * .24, -.22 - (i % 2) * .08, Math.sin(i * 1.6) * .24); korona.add(k); }
-  palmy.push({grupa, korona, faza, liscie: korona.children.filter(c => c.geometry.type === 'PlaneGeometry')});
+// =================== Palmy: modele Nobiax i Julius (CC0, OpenGameArt), zob. assets/wyspa/palmy/LICENCJA.txt ===================
+// Miejsca liczone od razu (wokół nich sadzi się rośliny), modele dochodzą po wczytaniu (wczytajPalmy niżej).
+const palmy = [], PALMY_MODELE = ['01_prosta', '02_wygieta', '03_podwojna', '04_podwojna_wygieta', '05_potrojna', '06_v2', '07_lowpoly'];
+function dodajPalme(x, z, h, kat, faza, wariant) {
+  const grupa = new THREE.Group(); grupa.position.set(x, wysokosc(x, z) - .1, z); grupa.rotation.y = kat; scene.add(grupa);
+  const korona = new THREE.Group(); grupa.add(korona);
+  palmy.push({grupa, korona, faza, h, wariant, liscie: []});
 }
 {
-  let s = 7; const los = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 18; i++) {
-    const a = i / 18 * Math.PI * 2 + los() * .3, d = R_WYSPY * (.42 + los() * .3), x = Math.cos(a) * d, z = Math.sin(a) * d;
+  let s = 11; const los = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 40 && palmy.length < 26; i++) {
+    const a = los() * Math.PI * 2, d = R_WYSPY * (.18 + .62 * Math.sqrt(los())), x = Math.cos(a) * d, z = Math.sin(a) * d;
     if (ZNALEZISKA.some(f => Math.hypot(f.x - x, f.z - z) < 3.5) || Math.hypot(x - START.x, z - START.z) < 4) continue;
-    dodajPalme(x, z, 3.8 + los() * 2.4, .8 + los() * 1.4, -a + Math.PI + (los() - .5), los() * 6);
+    if (palmy.some(p => Math.hypot(p.grupa.position.x - x, p.grupa.position.z - z) < 3.2)) continue;
+    dodajPalme(x, z, 5 + los() ** 1.4 * 5.5, los() * Math.PI * 2, los() * 6, Math.floor(los() * PALMY_MODELE.length));   // wysokość 5-10,5 m
   }
 }
 
@@ -528,24 +482,15 @@ function probkiPowierzchni(f) {
   }
   return wyn;
 }
-// =================== Pokaz palm do wyboru (#palmy w adresie): 16 modeli w dwóch rzędach przed startem, numer nad każdą ===================
-const PALMY_TEST = ['01_nobiax_prosta', '02_nobiax_wygieta', '03_nobiax_podwojna', '04_nobiax_podwojna_wygieta', '05_nobiax_potrojna', '06_nobiax_v2',
-  '07_julius_lowpoly', '08_kenney_palma', '09_kenney_wygieta', '10_kenney_wysoka_detal', '11_fabinho_egzotyczna', '12_fabinho_egzotyczna_wygieta',
-  '13_fabinho_dziwna', '14_fabinho_dziwna_wygieta', '15_nologo_ccby', '16_ouren_ccby'];
-function etykietaNr(tekst) {
-  const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d');
-  g.fillStyle = 'rgba(0,0,0,.75)'; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fill();
-  g.fillStyle = '#fff'; g.font = '700 64px Roboto Condensed, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(tekst, 64, 68);
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.CanvasTexture(c), depthTest: false})); sp.scale.set(1.1, 1.1, 1); return sp;
-}
-if (FLAGI.includes('palmy')) PALMY_TEST.forEach((n, i) => {
-  const x = -10.5 + (i % 8) * 3, z = i < 8 ? -1 : -7;
-  gltf.load(A + 'palmy_test/' + n + '.glb', g => {
-    const m = g.scene;
-    m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; const mt = o.material; if (mt.map) { mt.alphaTest = .5; mt.transparent = false; } mt.side = THREE.DoubleSide; } });
-    m.position.set(x, wysokosc(x, z) - .05, z); scene.add(m);
-    const e = etykietaNr(String(i + 1)); e.position.set(x, wysokosc(x, z) + 6.8, z); scene.add(e);
-  }, undefined, e => dbg('zasoby', 'brak palmy', n, e));
+// Liście mają kanał alfa: alphaTest zamiast półprzezroczystości, inaczej woda i niebo prześwitują przez palmy.
+Promise.all(PALMY_MODELE.map(n => wczytajGLTF(A + 'palmy/' + n + '.glb').catch(e => { dbg('zasoby', 'brak palmy', n, e); return null; }))).then(modele => {
+  for (const m of modele) if (m) m.traverse(o => {
+    if (!o.isMesh) return; o.castShadow = o.receiveShadow = true;
+    const mt = o.material; mt.transparent = false; mt.depthWrite = true; mt.alphaTest = .5; mt.side = THREE.DoubleSide; mt.needsUpdate = true;
+  });
+  const sa = modele.filter(Boolean); if (!sa.length) return;
+  for (const p of palmy) { const k = (modele[p.wariant] || sa[0]).clone(true); k.scale.setScalar(p.h / 6); p.korona.add(k); }
+  dbg('zasoby', 'palmy z modeli:', palmy.length);
 });
 // =================== Otoczenie: statek, pomost, szczątki, rośliny (Poly Haven, CC0, odchudzone w Blenderze) ===================
 const O = A + 'otoczenie/';
@@ -1435,10 +1380,9 @@ setTimeout(() => { $('zaslona').style.opacity = 0; if (!wpuszczony && !$('wejsci
 renderer.setAnimationLoop(() => {
   const dt = Math.min(zegar.getDelta(), .1), czas = zegar.elapsedTime;
   wodaU.uT.value = czas;
-  for (const p of palmy) {                                     // wiatr: palma się kołysze, liście trzepoczą
+  for (const p of palmy) {                                     // wiatr: palma lekko się kołysze
     const w = Math.sin(czas * .6 + p.faza) * .5 + Math.sin(czas * 1.7 + p.faza * 2) * .2;
-    p.grupa.rotation.z = w * .025; p.korona.rotation.z = w * .06;
-    p.liscie.forEach((l, i) => { l.rotation.x = Math.sin(czas * 2.3 + i + p.faza) * .06; });
+    p.grupa.rotation.z = w * .012; p.korona.rotation.x = Math.sin(czas * .9 + p.faza) * .006;   // model obraca się wokół podstawy: małe kąty
   }
   if (statek) { statek.position.y = .18 * Math.sin(czas * .55); statek.rotation.z = .025 * Math.sin(czas * .42); statek.rotation.x = .01 * Math.sin(czas * .31 + 1); }
   for (const f of ZNALEZISKA) if (f.blysk && f.blysk.visible) { const s = .35 + .3 * Math.max(0, Math.sin(czas * 2 + f.id * 2)) ** 4; f.blysk.scale.setScalar(s); }
