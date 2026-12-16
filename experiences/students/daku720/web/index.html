@@ -96,7 +96,8 @@ body.kino #pomoc{top:calc(11vh + 20px)}
 #napisy .blok p{margin:0 0 4px;font-size:19px;line-height:1.45}
 #napisy .blok small{display:block;font-size:14.5px;color:#b9ad92;margin:2px 0 10px}
 #napisy .final{margin:22vh 0 0;font-family:Fraunces,Georgia,serif;font-style:italic;font-size:clamp(26px,3vw,34px);color:#f6e7c1}
-#napisy .wyjscie{position:fixed;right:20px;bottom:16px;margin:0;font-size:14px;color:#b9ad92}
+#napisy .wyjscie{position:fixed;right:28px;bottom:22px;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:4px 10px;background:transparent;border:0;border-radius:0;color:#fff;font:700 20px/1 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.6)}
+#napisy .wyjscie:hover{background:transparent;opacity:.85}
 @media (prefers-reduced-motion:reduce){#napisy{overflow-y:auto}#napisy .rolka{position:relative;transform:translateX(-50%);padding:10vh 0}#napisy.jedzie .rolka{animation:none}}
 #menu ul{list-style:none;margin:0;padding:0;width:min(340px,84vw)}
 #menu li{border-bottom:1px solid rgba(243,230,200,.2);opacity:0;transform:translateX(-14px);transition:opacity .6s,transform .6s;transition-delay:calc(var(--i) * 90ms + .3s)}
@@ -209,7 +210,13 @@ body.kino #napisKino.jest{opacity:1}
     <div class="blok"><h3>Silnik</h3><p>three.js</p><small>licencja MIT · threejs.org</small></div>
     <p class="final">Dzięki za grę</p>
   </div>
-  <p class="wyjscie">Dowolny klawisz albo klik: powrót do menu</p>
+  <button id="bNapisyWroc" class="wyjscie" aria-label="ESC: powrót do menu">
+    <svg class="klawisz" viewBox="0 0 56 40" aria-hidden="true">
+      <rect x="2" y="5" width="52" height="30" rx="7" fill="rgba(0,0,0,.28)" stroke="#fff" stroke-width="2.4"/>
+      <text x="28" y="25.6" text-anchor="middle" font-family="'Roboto Condensed',Arial,sans-serif" font-weight="700" font-size="15" letter-spacing="1" fill="#fff">ESC</text>
+    </svg>
+    <span>Powrót</span>
+  </button>
 </section>
 
 <section id="koniec" class="warstwa ukryj">
