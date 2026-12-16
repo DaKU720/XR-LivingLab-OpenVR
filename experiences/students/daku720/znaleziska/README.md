@@ -15,6 +15,8 @@ Zasady:
 
 ## Dźwięki per znalezisko (decyzja Stevena, 2026-12-16)
 
+Stan: odłożone na później (Steven, 2026-12-16), poza zakresem oddania 18.12.
+
 Każde znalezisko dostaje własne dźwięki. Ustalamy je razem ze Stevenem, osobno dla każdego przedmiotu. Agent niczego tu nie wybiera sam, tylko proponuje.
 
 - **Po wykopaniu:** krótki dźwięk związany z przedmiotem i jego epoką, zamiast obecnego wspólnego. Pomysł do Stańczyka: coś smutnego z tamtych czasów albo śmiech ludzi, którzy się z niego śmieją.
