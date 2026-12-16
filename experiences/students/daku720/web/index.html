@@ -404,11 +404,17 @@ function dodajPalme(x, z, h, kat, faza, wariant) {
 }
 {
   let s = 11; const los = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  // Omijamy kopce, start, miejsca odkładania (PLAZA), skrzynię z ekranu tytułowego (-7, 26) i szczątki (-26,5, -8,5).
+  const zajete = [...ZNALEZISKA.map(f => [f.x, f.z, 3.5]), [START.x, START.z, 4], ...PLAZA.map(([x, z]) => [x, z, 2.5]), [-7, 26, 4], [-26.5, -8.5, 5]];
+  const wolne = (x, z) => !zajete.some(([zx, zz, r]) => Math.hypot(zx - x, zz - z) < r) && !palmy.some(p => Math.hypot(p.grupa.position.x - x, p.grupa.position.z - z) < 3.2);
+  const posadzPalme = (x, z) => dodajPalme(x, z, 5 + los() ** 1.4 * 5.5, los() * Math.PI * 2, los() * 6, Math.floor(los() * PALMY_MODELE.length));   // wysokość 5-10,5 m
   for (let i = 0; i < 40 && palmy.length < 26; i++) {
     const a = los() * Math.PI * 2, d = R_WYSPY * (.18 + .62 * Math.sqrt(los())), x = Math.cos(a) * d, z = Math.sin(a) * d;
-    if (ZNALEZISKA.some(f => Math.hypot(f.x - x, f.z - z) < 3.5) || Math.hypot(x - START.x, z - START.z) < 4) continue;
-    if (palmy.some(p => Math.hypot(p.grupa.position.x - x, p.grupa.position.z - z) < 3.2)) continue;
-    dodajPalme(x, z, 5 + los() ** 1.4 * 5.5, los() * Math.PI * 2, los() * 6, Math.floor(los() * PALMY_MODELE.length));   // wysokość 5-10,5 m
+    if (wolne(x, z)) posadzPalme(x, z);
+  }
+  for (let i = 0, n = 0; i < 60 && n < 10; i++) {                  // środek wyspy: dodatkowe palmy, żeby nie było pusto
+    const a = los() * Math.PI * 2, d = R_WYSPY * .38 * Math.sqrt(los()), x = Math.cos(a) * d, z = Math.sin(a) * d;
+    if (wolne(x, z)) { posadzPalme(x, z); n++; }
   }
 }
 
@@ -549,17 +555,22 @@ async function zbudujOtoczenie() {
   // Rośliny: kępy u stóp palm i rozsiane po środku wyspy. Omijają kopce, start, skrzynię z tytułu i szczątki.
   const rosliny = [[par, 1.1, 1.7], [ant, 1.6, 2.4], [kal, 1.5, 2.2], [pach, .9, 1.4]].filter(r => r[0]).map(([m, a, b]) => ({w: wariantyModelu(m), a, b}));
   if (!rosliny.length) return;
-  let s = 11; const los = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  let s = 1 + Math.floor(Math.random() * 2e9); const los = () => (s = (s * 16807) % 2147483647) / 2147483647;   // co uruchomienie inny układ
   const wolne = (x, z) => !ZNALEZISKA.some(f => Math.hypot(f.x - x, f.z - z) < 3.2) && Math.hypot(x - START.x, z - START.z) > 3
+    && !PLAZA.some(([px, pz]) => Math.hypot(px - x, pz - z) < 1.6)
     && Math.hypot(x - BOH.x, z - BOH.z) > 3.5 && Math.hypot(x - R.x, z - R.z) > 4.5 && wysokosc(x, z) > .5;
   const posadz = (x, z, tylkoNiskie) => {
     if (!wolne(x, z)) return;
     const r = rosliny[Math.floor(los() * (tylkoNiskie ? Math.min(3, rosliny.length) : rosliny.length))];
     const w = r.w[Math.floor(los() * r.w.length)].clone(true);
-    poloz(cienie(w, false), x, z, {zanurz: .03, obrot: los() * 6.28, skala: r.a + los() * (r.b - r.a)});
+    poloz(cienie(w, false), x, z, {zanurz: .03, obrot: los() * 6.28, skala: (r.a + los() * (r.b - r.a)) * (.65 + los() * .7), pochyl: [(los() - .5) * .24, (los() - .5) * .24]});
   };
-  for (const p of palmy) for (let i = 0; i < 3; i++) { const a = los() * 6.28, d = .9 + los() * 1.6; posadz(p.grupa.position.x + Math.cos(a) * d, p.grupa.position.z + Math.sin(a) * d, true); }
-  for (let i = 0; i < 46; i++) { const a = los() * 6.28, d = R_WYSPY * (.3 + los() * .5); posadz(Math.cos(a) * d, Math.sin(a) * d, false); }
+  for (const p of palmy) for (let i = 0, n = Math.floor(los() * 6); i < n; i++) { const a = los() * 6.28, d = .8 + los() * 2; posadz(p.grupa.position.x + Math.cos(a) * d, p.grupa.position.z + Math.sin(a) * d, true); }
+  for (let k = 0; k < 14; k++) {                                   // kępy: 2-7 roślin wokół losowego punktu
+    const a = los() * 6.28, d = R_WYSPY * (.12 + .72 * Math.sqrt(los())), cx = Math.cos(a) * d, cz = Math.sin(a) * d;
+    for (let i = 0, n = 2 + Math.floor(los() * 6); i < n; i++) { const b = los() * 6.28, r = .4 + los() * 2.2; posadz(cx + Math.cos(b) * r, cz + Math.sin(b) * r, false); }
+  }
+  for (let i = 0; i < 30; i++) { const a = los() * 6.28, d = R_WYSPY * (.08 + .8 * Math.sqrt(los())); posadz(Math.cos(a) * d, Math.sin(a) * d, false); }   // pojedyncze
   dbg('zasoby', 'otoczenie gotowe, obiektów w scenie:', scene.children.length);
 }
 const otoczenieGotowe = zbudujOtoczenie().catch(e => console.warn('Otoczenie niewczytane:', e));
