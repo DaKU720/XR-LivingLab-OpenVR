@@ -11,7 +11,7 @@
 <title>Wyspa odkryć</title>
 <meta name="claude:search" content="Spokojna gra 3D w przeglądarce: tropikalna wyspa z palmami i szumem morza, na której gracz odkopuje zakopane dzieła sztuki i artefakty, podnosi je i ogląda z opisem. Widok z oczu gracza, menu z widokiem na wyspę, około pięciu minut. Ćwiczenie uważnego oglądania z markerami zdarzeń.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,400&family=Caveat:wght@600&family=Roboto+Condensed:wght@400;600;700&family=Pirata+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,400&family=Caveat:wght@600&family=Great+Vibes&family=Cormorant+Garamond:ital,wght@1,600&family=Roboto+Condensed:wght@400;600;700&family=Pirata+One&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--glass:rgba(10,28,34,.72);--ink:#fbf7ee;--dim:#cfe0e2;--acc:#ffc857}
 *{box-sizing:border-box;min-width:0}
@@ -33,33 +33,52 @@ button.main{background:var(--acc);border-color:var(--acc);color:#2a1d00;font-wei
 #pomoc{position:fixed;left:20px;top:20px;max-width:min(460px,calc(100vw - 40px));background:rgba(0,0,0,.8);color:#fff;padding:14px 18px;border-radius:0;font-size:18px;line-height:1.45;white-space:pre-line;pointer-events:none;transition:opacity .25s,top 1s cubic-bezier(.6,0,.3,1);z-index:5}
 body.kino #pomoc{top:calc(11vh + 20px)}
 #pomoc kbd{display:inline-block;min-width:1.7em;padding:0 6px;margin:0 1px;border-radius:3px;background:#fff;color:#000;font:700 15px/1.55 'Roboto Condensed',system-ui,sans-serif;text-align:center}
-#dziennik{position:fixed;right:3vw;top:50%;transform:translateY(-50%);width:min(48vw,760px);max-height:calc(100vh - 40px);perspective:1800px;z-index:6}
-#dziennik.ukryj{opacity:1}
-#dziennik .kartka{position:relative;max-height:calc(100vh - 40px);overflow:auto;color:#2b1d0e;padding:30px 36px 24px;transform-origin:50% 0;
-  transform:rotate(.5deg);transition:transform .8s cubic-bezier(.2,.9,.25,1),opacity .45s;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .24 0 0 0 0 .1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E"),
-    radial-gradient(ellipse at 45% 35%,#f5e9cc 40%,#e9d6a8 75%,#cfb07a 100%);
-  box-shadow:inset 0 0 70px rgba(120,76,24,.5),inset 0 0 14px rgba(90,55,15,.45),0 30px 70px rgba(0,0,0,.5)}
-#dziennik.ukryj .kartka{transform:rotateX(-82deg) translateY(-30px) scale(.92) rotate(-2deg);opacity:0}
-#dziennik .uklad{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
-#dziennik .szkic{margin:2px 0 10px;text-align:center}
-#dziennik .szkic img{display:block;margin:0 auto;max-width:100%;max-height:30vh;mix-blend-mode:multiply;clip-path:inset(0 100% 0 0)}
-#dziennik .szkic img.obraz{filter:sepia(.85) contrast(1.15) saturate(.7) brightness(1.02);border:6px solid rgba(60,38,14,.75);outline:1px solid rgba(60,38,14,.4);outline-offset:4px;transform:rotate(-1.2deg)}
-#dziennik:not(.ukryj) .szkic img{animation:rysuj 1.6s .55s cubic-bezier(.4,0,.3,1) forwards}
+/* Dziennik: jedna kartka starego notatnika (referencja Stevena 16.12). Stałe proporcje kartki i rozmiary w cqw,
+   żeby układ skalował się jak obraz (ten sam układ trafi potem na tablicę w VR). */
+#dziennik{position:fixed;right:3vw;top:50%;transform:translateY(-50%);width:min(46vw,calc((100vh - 40px) * .94),760px);perspective:2200px;z-index:6;container-type:inline-size;filter:drop-shadow(0 26px 40px rgba(0,0,0,.55))}
+#dziennik.ukryj{opacity:1;pointer-events:none}
+#dziennik .kartka,#dziennik::before{aspect-ratio:1/1.06;clip-path:var(--brzeg,none);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .24 0 0 0 0 .1 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 7% 6.4% at 97% 64%,transparent 72%,rgba(112,70,24,.16) 80%,rgba(112,70,24,.06) 90%,transparent 100%),
+    radial-gradient(circle at 6% 80%,rgba(112,70,24,.2),rgba(112,70,24,.07) 5%,transparent 7.5%),
+    radial-gradient(circle at 86% 70%,rgba(100,60,20,.2) .6%,transparent 1.1%),
+    linear-gradient(97deg,transparent 41.6%,rgba(255,248,230,.3) 42%,rgba(90,58,20,.14) 42.4%,transparent 43%),
+    linear-gradient(4deg,transparent 57.8%,rgba(90,58,20,.1) 58.2%,transparent 58.7%),
+    radial-gradient(ellipse at 45% 38%,#f2e3bf 35%,#e3cc98 72%,#c49f66 100%)}
+/* Kartka pod spodem: notes ma grubość, przewracana strona kładzie się na nią. */
+#dziennik::before{content:"";position:absolute;inset:0;transform:translate(7px,6px) rotate(1.4deg);filter:brightness(.82);transition:opacity .3s}
+#dziennik.ukryj::before{opacity:0;transition-delay:.45s}
+#dziennik .kartka{position:relative;min-height:0;overflow:hidden;display:flex;flex-direction:column;color:#2b1d0e;padding:6cqw 6.5cqw 4.5cqw;transform-origin:0 50%;
+  transform:rotate(-.4deg);transition:transform .75s cubic-bezier(.3,.75,.25,1),filter .75s,opacity .15s;
+  box-shadow:inset 0 0 9cqw rgba(110,70,22,.45),inset 0 0 2cqw rgba(80,50,15,.4)}
+#dziennik.ukryj .kartka{transform:rotateY(-108deg) rotate(-.4deg);filter:brightness(.55);opacity:0;transition:transform .55s cubic-bezier(.5,0,.75,.4),filter .55s,opacity .2s .35s}
+#dziennik .gora{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:4cqw;align-items:start;margin-bottom:2cqw}
+#dziennik .naglowek{margin:0 0 2.4cqw;font-family:'Great Vibes',cursive;font-size:4.6cqw;line-height:1.05;color:#3b2812}
+#dziennik .naglowek span{display:block;width:max-content;padding:0 3cqw .6cqw 0;border-bottom:.25cqw solid rgba(59,40,18,.7)}
+#dziennik .naglowek span+span{border:0;font-size:3.6cqw;padding:.8cqw 0 0 3cqw}
+#dziennik h3{font-family:'Great Vibes',cursive;font-weight:400;font-size:clamp(28px,8cqw,66px);line-height:1;margin:0 0 1.2cqw;padding-bottom:1.6cqw;
+  background:linear-gradient(176deg,transparent 46%,rgba(43,29,14,.8) 47%,transparent 55%) bottom/100% 1.6cqw no-repeat;overflow-wrap:anywhere}
+#dziennik .meta{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:clamp(14px,2.6cqw,20px);line-height:1.25;color:#4e3a1f;margin:0 0 0 2cqw}
+#dziennik .szkic{position:relative;margin:0;transform:rotate(1.6deg);text-align:center}
+#dziennik .szkic img{display:block;margin:0 auto;width:100%;max-height:38cqw;object-fit:contain;mix-blend-mode:multiply;clip-path:inset(0 100% 0 0)}
+#dziennik .szkic.zdjecie{padding:2cqw 2cqw 2.6cqw;background:#e9dcc0;box-shadow:0 .5cqw 1.6cqw rgba(50,30,10,.45),inset 0 0 3cqw rgba(120,85,40,.35)}
+#dziennik .szkic.zdjecie img{mix-blend-mode:normal;max-height:none;filter:sepia(.9) contrast(1.12) saturate(.6) brightness(.95)}
+#dziennik .szkic.zdjecie::before{content:"";position:absolute;z-index:1;top:-2.2cqw;left:34%;width:24%;height:5cqw;background:rgba(214,196,150,.72);transform:rotate(-3deg);box-shadow:0 .2cqw .5cqw rgba(60,40,15,.25)}
+#dziennik:not(.ukryj) .szkic img{animation:rysuj 1.5s .8s cubic-bezier(.4,0,.3,1) forwards}
+#dziennik .szkic.zdjecie img{clip-path:none!important;animation:none!important}
 @keyframes rysuj{to{clip-path:inset(0 0 0 0)}}
-#dziennik .szkic figcaption{font-family:Caveat,cursive;font-size:21px;color:#5a3a1a;margin-top:2px}
-@media (max-width:820px){#dziennik{right:16px;left:16px;width:auto}}
-#dziennik .naglowek{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#5a4022;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid rgba(110,83,48,.4)}
-#dziennik h3{font-family:Fraunces,Georgia,serif;font-size:28px;line-height:1.1;margin:0 0 4px}
-#dziennik .meta{font-family:Fraunces,Georgia,serif;font-style:italic;color:#5c4526;margin:0 0 14px}
-#dziennik p{margin:0 0 12px;font-size:16px;line-height:1.55}
-#dziennik .dopisek{font-family:Caveat,cursive;font-size:24px;line-height:1.25;color:#6b2a12;transform:rotate(-1deg);margin:4px 0 14px}
-#dziennik .zacheta{font-style:italic;color:#5a4022;font-size:15px}
-#dziennik .zrodlo{font-size:12.5px;color:#5a4022;margin-top:6px}
-#dziennik .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#dziennik .szkic figcaption{font-family:Caveat,cursive;font-size:clamp(14px,3.2cqw,22px);color:#5a3a1a;margin-top:.4cqw}
+#dziennik .opis{flex:1 1 auto;min-height:0;overflow:auto;margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;font-size:clamp(14px,2.8cqw,22px);line-height:1.4;color:#24180a}
+#dziennik .opis.przewin{-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}   /* na małym ekranie długi opis przewija się kółkiem: zanikający dół to podpowiedź */
+#dziennik .dol{border-top:.25cqw solid rgba(59,40,18,.6);margin-top:2.6cqw;padding-top:2cqw}
+#dziennik .dopisek{font-family:Caveat,cursive;font-size:clamp(17px,3.3cqw,26px);line-height:1.2;color:#6b2a12;transform:rotate(-.8deg);margin:0 0 1.4cqw}
+#dziennik .zacheta{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:600;color:#4e3a1f;font-size:clamp(14px,2.4cqw,18px);margin:0 0 1.4cqw}
+#dziennik .zrodlo{font-size:clamp(11px,1.65cqw,13px);line-height:1.4;color:#4e3a1f;margin:0}
+#dziennik .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:2.6cqw}
 #dziennik button{border-color:#2b1d0e;color:#2b1d0e;background:transparent;font-size:15px;border-radius:3px}
 #dziennik button.main{background:#2b1d0e;color:#f3e6c8;font-size:15px;padding:10px 18px}
 #dziennik button:focus-visible{outline-color:#8a3b12}
+@media (max-width:820px){#dziennik{right:16px;left:16px;width:auto}}
 #dziennik kbd,#toast kbd{display:inline-block;min-width:1.5em;padding:0 5px;border-radius:3px;background:#f3e6c8;color:#2b1d0e;font:700 12px/1.5 'Roboto Condensed',system-ui,sans-serif;text-align:center;margin-right:4px}
 #toast{position:fixed;left:50%;top:12vh;transform:translateX(-50%);text-align:center;background:rgba(0,0,0,.66);padding:10px 26px 12px;border-radius:3px;pointer-events:none;transition:opacity .5s,transform .5s;text-shadow:0 2px 14px rgba(0,0,0,.6)}
 #toast .maly{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--acc);font-weight:700}
@@ -157,7 +176,7 @@ body.kino #napisKino.jest{opacity:1}
 #wejscie button{background:transparent;border:1px solid rgba(243,230,200,.4);border-radius:0;padding:16px 30px;font:600 22px/1.2 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff4da}
 #wejscie button:hover{background:rgba(243,230,200,.08)}
 #zaslona{position:fixed;inset:0;background:#06161c;pointer-events:none;opacity:1;transition:opacity 1.4s}
-@media (prefers-reduced-motion:reduce){.pieczec,.lupa{animation:none}#dziennik .kartka{transition:none}#dziennik .szkic img{animation:none!important;clip-path:none}#ruchPodp,#winieta,#akcja,#napisKino,.pasek,.warstwa,.ekran,#menu li,#sterowanie,#pomoc,#zaslona,#dziennik,#toast{transition:none}.nacisnij.gotowy{animation:none}}
+@media (prefers-reduced-motion:reduce){.pieczec,.lupa{animation:none}#dziennik .kartka,#dziennik::before{transition:none}#dziennik .szkic img{animation:none!important;clip-path:none}#ruchPodp,#winieta,#akcja,#napisKino,.pasek,.warstwa,.ekran,#menu li,#sterowanie,#pomoc,#zaslona,#dziennik,#toast{transition:none}.nacisnij.gotowy{animation:none}}
 </style>
 </head>
 <body>
@@ -308,14 +327,20 @@ body.kino #napisKino.jest{opacity:1}
 
 <aside id="dziennik" class="ukryj" aria-labelledby="dTytul">
  <div class="kartka">
-  <p class="naglowek" id="dNaglowek"></p>
-  <figure class="szkic"><img id="dSzkic" alt=""><figcaption id="dPodpisSzkicu"></figcaption></figure>
-  <h3 id="dTytul"></h3>
-  <p class="meta" id="dMeta"></p>
-  <p id="dOpis"></p>
-  <p class="dopisek brak" id="dDopisek"></p>
-  <p class="zacheta brak" id="dZacheta">Coś jeszcze? Obróć przedmiot i przyjrzyj mu się z każdej strony.</p>
-  <p class="zrodlo" id="dZrodlo"></p>
+  <div class="gora">
+   <div>
+    <p class="naglowek"><span>Dziennik odkryć</span><span id="dNaglowek"></span></p>
+    <h3 id="dTytul"></h3>
+    <p class="meta" id="dMeta"></p>
+   </div>
+   <figure class="szkic" id="dFigura"><img id="dSzkic" alt=""><figcaption id="dPodpisSzkicu"></figcaption></figure>
+  </div>
+  <p class="opis" id="dOpis"></p>
+  <div class="dol">
+   <p class="dopisek brak" id="dDopisek"></p>
+   <p class="zacheta brak" id="dZacheta">Coś jeszcze? Obróć przedmiot i przyjrzyj mu się z każdej strony.</p>
+   <p class="zrodlo" id="dZrodlo"></p>
+  </div>
   <div class="btns">
     <button class="main" id="bOdloz"><kbd>F</kbd>Odłóż na plażę</button>
     <button id="bOgladaj"><kbd>ESC</kbd>Obejrzyj jeszcze</button>
@@ -1281,17 +1306,29 @@ function zatrzymajMuzykeWpisu() {
   const m = muzykaWpisu; if (!m) return; muzykaWpisu = null;
   const krok = setInterval(() => { m.volume = Math.max(0, m.volume - .05); if (m.volume <= 0) { clearInterval(krok); m.pause(); } }, 60);
 }
+// Postrzępiony brzeg kartki: wielokąt z drobnymi nierównościami, losowany raz na uruchomienie.
+{
+  const pk = [], d = () => (Math.random() * .7).toFixed(2), n = 34;
+  for (let i = 0; i < n; i++) pk.push(`${(i / n * 100).toFixed(2)}% ${d()}%`);
+  for (let i = 0; i < n; i++) pk.push(`${(100 - d()).toFixed(2)}% ${(i / n * 100).toFixed(2)}%`);
+  for (let i = n; i > 0; i--) pk.push(`${(i / n * 100).toFixed(2)}% ${(100 - d()).toFixed(2)}%`);
+  for (let i = n; i > 0; i--) pk.push(`${d()}% ${(i / n * 100).toFixed(2)}%`);
+  $('dziennik').style.setProperty('--brzeg', `polygon(${pk.join(',')})`);
+}
 function wypelnijDziennik(f) {
-  $('dNaglowek').textContent = `Dziennik odkryć · wpis ${f.id}`;
+  $('dNaglowek').textContent = `Wpis ${f.id}`; $('dFigura').classList.toggle('zdjecie', plaski(f));
   if (plaski(f)) { $('dSzkic').src = A + 'obrazy/' + (f.typ === 'obraz' ? 'dziewiata_fala.jpg' : 'stanczyk.jpg'); $('dSzkic').className = 'obraz'; }
   else { if (!f.szkicUrl) { try { f.szkicUrl = szkicModelu(f); } catch (e) { dbg('blad', 'szkic', e); } } $('dSzkic').src = f.szkicUrl || ''; $('dSzkic').className = ''; }
   $('dPodpisSzkicu').textContent = f.szkic || '';
   $('dTytul').textContent = f.tytul; $('dMeta').textContent = f.meta; $('dOpis').textContent = f.opis; $('dZrodlo').textContent = f.zrodlo;
+  const o = $('dOpis'); o.scrollTop = 0; requestAnimationFrame(() => o.classList.toggle('przewin', o.scrollHeight > o.clientHeight + 1));
+  o.onscroll = () => o.classList.toggle('przewin', o.scrollTop + o.clientHeight < o.scrollHeight - 2);
   $('dDopisek').textContent = f.sekret; $('dDopisek').classList.toggle('brak', !f.sekretZnany); $('dZacheta').classList.toggle('brak', !!f.sekretZnany);
 }
 function otworzDziennik() {
   const f = trzymany; if (!f || kartaOtwarta || animPodn < .6) return;
-  kartaOtwarta = true; wypelnijDziennik(f); $('dziennik').classList.remove('ukryj'); dzwiekKartki(); grajMuzykeWpisu(f);
+  kartaOtwarta = true; wypelnijDziennik(f); $('dziennik').classList.remove('ukryj'); dzwiekKartki();
+  setTimeout(() => { if (kartaOtwarta && trzymany === f) grajMuzykeWpisu(f); }, 750);   // tło wpisu rusza, gdy kartka się położy
   if (!f.przeczytany) { f.przeczytany = true; marker(40 + f.id, 'LABEL_' + f.id); }
   dbg('znal', 'dziennik', f.tytul); $('bOdloz').focus();
 }

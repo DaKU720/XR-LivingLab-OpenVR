@@ -23,3 +23,7 @@
 
 ## Dźwięki
 - Do ustalenia ze Stevenem: dźwięk po wykopaniu i tło strony w dzienniku.
+- Propozycje (CC0 według wyników wyszukiwania, licencję potwierdzić na stronie przed pobraniem):
+  - tło strony: burza na morzu z trzeszczeniem kadłuba, https://freesound.org/people/Codeine/sounds/331435/
+  - po wykopaniu: trzask drewna statku, https://freesound.org/people/craigsmith/sounds/483355/
+  - lżejsza burza bez trzasków (do zmieszania): https://freesound.org/people/KevinT1001/sounds/170829/

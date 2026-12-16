@@ -67,3 +67,7 @@ Podpis do dziennika w grze, gdyby cytat tam trafił: „Opis: Katarzyna Jaworska
 
 ## Dźwięki
 - Do ustalenia ze Stevenem: dźwięk po wykopaniu i tło strony w dzienniku.
+- Propozycje (CC0 według wyników wyszukiwania, licencję potwierdzić na stronie przed pobraniem):
+  - po wykopaniu: uderzenie żelaznego haka o ziemię, https://freesound.org/people/Rvgerxini/sounds/511817/
+  - po wykopaniu, mocniej: żelazny łańcuch, https://freesound.org/people/cabled_mess/sounds/571375/
+  - tło strony: gwar ulicy małego miasta, do wyszukania

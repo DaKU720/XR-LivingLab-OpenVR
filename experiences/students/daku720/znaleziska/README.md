@@ -26,3 +26,5 @@ Każde znalezisko dostaje własne dźwięki. Ustalamy je razem ze Stevenem, osob
 ## Wygląd dziennika (referencja Stevena, 2026-12-16)
 
 Kartka starego notatnika: plamy, zagięcia, przyklejone zdjęcie w sepii w prawym górnym rogu, pismo odręczne, kreska pod tytułem, dopisek z sekretem na dole kartki. Referencja to tylko wzór układu (plik Stevena: `~/Downloads/Antique Diary Entry_ Stańczyk(1).png`), nie zasób do gry.
+
+Dźwięk przerzucania kartek (wspólny, propozycje CC0 do potwierdzenia): https://freesound.org/people/kevinpro/sounds/382230/ (2 s), https://freesound.org/people/davidbain/sounds/136778/

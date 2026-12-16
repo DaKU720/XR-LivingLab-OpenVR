@@ -32,3 +32,7 @@
 
 ## Dźwięki
 - Do ustalenia ze Stevenem: dźwięk po wykopaniu i tło strony w dzienniku.
+- Propozycje (CC0 według wyników wyszukiwania, licencję potwierdzić na stronie przed pobraniem):
+  - po wykopaniu: dzwonienie szklanych butelek, https://freesound.org/people/LampEight/sounds/259671/
+  - tło strony: moździerz z tłuczkiem (strona ma tagi apteka i medycyna), https://freesound.org/people/Pastabra/sounds/366160/ (licencji nie widać w wynikach, sprawdzić)
+  - inne szkło: https://freesound.org/people/qubodup/sounds/189319/

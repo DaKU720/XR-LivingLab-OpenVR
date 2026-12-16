@@ -25,3 +25,8 @@
 ## Dźwięki
 - Po wykopaniu (pomysł Stevena, do ustalenia): coś smutnego z epoki albo śmiech ludzi, którzy się z niego śmieją.
 - Tło strony w dzienniku (pomysł Stevena, do ustalenia): śmiech i muzyka balu zza drzwi, z pogłosem.
+- Propozycje (CC0 według wyników wyszukiwania, licencję potwierdzić na stronie przed pobraniem):
+  - tło strony, muzyka balu: lutnia i flety w stylu XVI-XVII w., https://freesound.org/people/outerandeventhorizon/sounds/488809/
+  - tło strony, muzyka na zamku (nagranie na żywo): https://freesound.org/people/gis_sweden/sounds/397211/
+  - śmiech zza drzwi (z pogłosem dodanym w grze): https://freesound.org/people/snakebarney/sounds/138112/
+  - gwar sali: https://freesound.org/people/trezz77/sounds/546676/
