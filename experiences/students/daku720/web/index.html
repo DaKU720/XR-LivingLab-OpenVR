@@ -113,9 +113,20 @@ body.kino #pomoc{top:calc(11vh + 20px)}
 #menu .suwak output{font-variant-numeric:tabular-nums}
 #menu .suwak input{width:100%;height:28px;margin:0;accent-color:var(--acc);cursor:pointer}
 #menu .suwak input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-#mOpis{margin:18px 0 0 14px;max-width:380px;min-height:4.5em;color:#ece1c6;font-size:15.5px;line-height:1.55;text-shadow:0 1px 8px rgba(0,0,0,.6);opacity:0;transition:opacity .6s .8s}
-#menu.wjazd #mOpis{opacity:1}
-#mOpis kbd{display:inline-block;min-width:1.5em;padding:0 5px;border-radius:3px;background:#f3e6c8;color:#2b1d0e;font:700 12px/1.5 'Roboto Condensed',system-ui,sans-serif;text-align:center}
+#sterowanie{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(90deg,rgba(2,8,11,.9),rgba(2,8,11,.8) 50%,rgba(2,8,11,.9));opacity:1;transition:opacity .5s;color:#ece1c6;overflow-y:auto}
+#sterowanie.ukryj{opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
+#sterowanie .tabela{width:min(860px,92vw);padding:6vh 0 12vh}
+#sterowanie h2{margin:0 0 4vh;font:700 clamp(30px,3.4vw,44px)/1 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#fff8e6}
+#sterowanie .kolumny{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,92vw),1fr));gap:4vh 56px}
+#sterowanie h3{margin:0 0 10px;font:700 14px/1.3 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--acc)}
+#sterowanie dl{margin:0 0 3.5vh;display:grid;grid-template-columns:auto 1fr;gap:9px 18px;align-items:center}
+#sterowanie dt{display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap;min-width:150px}
+#sterowanie dd{margin:0;font-size:17px;line-height:1.35}
+#sterowanie dd small{display:block;font-size:14px;color:#b9ad92}
+#sterowanie kbd{display:inline-block;min-width:2em;padding:3px 8px;border:2px solid #f3e6c8;border-radius:5px;color:#fff8e6;font:700 14px/1.2 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.04em;text-align:center;text-transform:uppercase}
+#sterowanie .wyjscie{position:fixed;right:28px;bottom:22px;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:4px 10px;background:transparent;border:0;border-radius:0;color:#fff;font:700 20px/1 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.6);cursor:pointer}
+#sterowanie .wyjscie:hover{opacity:.85}
+#sterowanie .wyjscie:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .pasek{position:fixed;left:0;right:0;height:11vh;background:#000;z-index:4;pointer-events:none;transition:transform 1s cubic-bezier(.6,0,.3,1)}
 #pasekG{top:0;transform:translateY(-100%)}#pasekD{bottom:0;transform:translateY(100%)}
 body.kino #pasekG,body.kino #pasekD{transform:none}
@@ -142,7 +153,7 @@ body.kino #napisKino.jest{opacity:1}
 #wejscie button{background:transparent;border:1px solid rgba(243,230,200,.4);border-radius:0;padding:16px 30px;font:600 22px/1.2 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff4da}
 #wejscie button:hover{background:rgba(243,230,200,.08)}
 #zaslona{position:fixed;inset:0;background:#06161c;pointer-events:none;opacity:1;transition:opacity 1.4s}
-@media (prefers-reduced-motion:reduce){.pieczec,.lupa{animation:none}#dziennik .kartka{transition:none}#dziennik .szkic img{animation:none!important;clip-path:none}#ruchPodp,#winieta,#akcja,#napisKino,.pasek,.warstwa,.ekran,#menu li,#mOpis,#pomoc,#zaslona,#dziennik,#toast{transition:none}.nacisnij.gotowy{animation:none}}
+@media (prefers-reduced-motion:reduce){.pieczec,.lupa{animation:none}#dziennik .kartka{transition:none}#dziennik .szkic img{animation:none!important;clip-path:none}#ruchPodp,#winieta,#akcja,#napisKino,.pasek,.warstwa,.ekran,#menu li,#sterowanie,#pomoc,#zaslona,#dziennik,#toast{transition:none}.nacisnij.gotowy{animation:none}}
 </style>
 </head>
 <body>
@@ -184,13 +195,62 @@ body.kino #napisKino.jest{opacity:1}
 <nav id="menu" class="ekran ukryj" aria-label="Menu główne">
   <p class="logo">Wyspa odkryć</p>
   <ul>
-    <li style="--i:0"><button id="bRozpocznij" data-opis="Wyjdź na plażę i odkop to, co skrywa piasek. Kilka minut, bez pośpiechu.">Rozpocznij</button></li>
-    <li style="--i:1"><button data-opis="[W] [A] [S] [D] chodzenie, [Shift] sprint, [Spacja] skok, mysz: rozglądanie. Przytrzymaj [LPM], żeby kopać. [F] podnosi znalezisko i otwiera dziennik, [ESC] je odkłada. Poza oglądaniem [ESC] przerywa.">Sterowanie</button></li>
-    <li style="--i:2"><label class="suwak"><span>Głośność <output id="mGlosW">100%</output></span><input type="range" id="mGlos" min="0" max="100" step="5" value="100" data-opis="Przesuń suwak myszą albo klawiszami [←] [→], [A] [D]. Muzyka i dźwięki zmieniają się od razu. Najlepiej w słuchawkach."></label></li>
-    <li style="--i:3"><button id="mNapisy" data-opis="Dawid K., indeks s35108. Kto zrobił modele, muzykę i obraz, i na jakich licencjach.">Autorzy i licencje</button></li>
+    <li style="--i:0"><button id="bRozpocznij">Rozpocznij</button></li>
+    <li style="--i:1"><button id="mSterowanie">Sterowanie</button></li>
+    <li style="--i:2"><label class="suwak"><span>Głośność <output id="mGlosW">100%</output></span><input type="range" id="mGlos" min="0" max="100" step="5" value="100"></label></li>
+    <li style="--i:3"><button id="mNapisy">Autorzy i licencje</button></li>
   </ul>
-  <p id="mOpis" aria-live="polite"></p>
 </nav>
+
+<section id="sterowanie" class="ukryj" aria-label="Sterowanie" aria-modal="true" role="dialog">
+  <div class="tabela">
+    <h2>Sterowanie</h2>
+    <div class="kolumny">
+      <div>
+        <h3>Ruch</h3>
+        <dl>
+          <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>chodzenie<small>pierwsze naciśnięcie łapie mysz</small></dd>
+          <dt><kbd>Mysz</kbd></dt><dd>rozglądanie</dd>
+          <dt><kbd>Shift</kbd></dt><dd>sprint<small>tylko do przodu</small></dd>
+          <dt><kbd>Spacja</kbd></dt><dd>skok<small>przez niskie kamienie i kłody</small></dd>
+        </dl>
+        <h3>Sesja</h3>
+        <dl>
+          <dt><kbd>ESC</kbd></dt><dd>przerwij i wróć do menu<small>pierwsze naciśnięcie tylko zwalnia mysz</small></dd>
+          <dt><kbd>E</kbd></dt><dd>zakończ wcześniej</dd>
+          <dt><kbd>R</kbd></dt><dd>zacznij od nowa</dd>
+          <dt><kbd>M</kbd></dt><dd>wycisz dźwięk</dd>
+          <dt><kbd>T</kbd></dt><dd>marker testowy BIOPAC</dd>
+        </dl>
+      </div>
+      <div>
+        <h3>Znaleziska</h3>
+        <dl>
+          <dt><kbd>LPM</kbd></dt><dd>kopanie<small>przytrzymaj przy kopcu z błyskiem</small></dd>
+          <dt><kbd>F</kbd></dt><dd>podnieś znalezisko</dd>
+          <dt><kbd>LPM</kbd></dt><dd>obracanie trzymanego przedmiotu<small>przeciągnij myszą, z tyłu coś bywa</small></dd>
+          <dt><kbd>Kółko</kbd></dt><dd>przybliżanie</dd>
+          <dt><kbd>F</kbd></dt><dd>zbadaj: otwórz Dziennik odkryć</dd>
+          <dt><kbd>F</kbd></dt><dd>w dzienniku: odłóż na plażę</dd>
+          <dt><kbd>ESC</kbd></dt><dd>odłóż od razu<small>w dzienniku: zamknij wpis</small></dd>
+        </dl>
+        <h3>Menu</h3>
+        <dl>
+          <dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>wybór pozycji<small>albo W i S</small></dd>
+          <dt><kbd>←</kbd><kbd>→</kbd></dt><dd>głośność na suwaku<small>albo A i D</small></dd>
+          <dt><kbd>Enter</kbd></dt><dd>zatwierdź</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+  <button id="bSterowanieWroc" class="wyjscie" aria-label="ESC: powrót do menu">
+    <svg class="klawisz" viewBox="0 0 56 40" aria-hidden="true">
+      <rect x="2" y="5" width="52" height="30" rx="7" fill="rgba(0,0,0,.28)" stroke="#fff" stroke-width="2.4"/>
+      <text x="28" y="25.6" text-anchor="middle" font-family="'Roboto Condensed',Arial,sans-serif" font-weight="700" font-size="15" letter-spacing="1" fill="#fff">ESC</text>
+    </svg>
+    Powrót
+  </button>
+</section>
 
 <section id="napisy" class="ukryj" aria-label="Autorzy i licencje">
   <div class="rolka">
@@ -681,7 +741,7 @@ async function zbudujOtoczenie() {
   let s = 1 + Math.floor(Math.random() * 2e9); const los = () => (s = (s * 16807) % 2147483647) / 2147483647;   // co uruchomienie inny układ
   const wolne = (x, z) => !ZNALEZISKA.some(f => Math.hypot(f.x - x, f.z - z) < 3.2) && Math.hypot(x - START.x, z - START.z) > 3
     && !PLAZA.some(([px, pz]) => Math.hypot(px - x, pz - z) < 1.6)
-    && Math.hypot(x - BOH.x, z - BOH.z) > 3.5 && Math.hypot(x - R.x, z - R.z) > 4.5 && wysokosc(x, z) > .5;
+    && Math.hypot(x - BOH.x, z - BOH.z) > 3.5 && Math.hypot(x - R.x, z - R.z) > 4.5 && wysokosc(x, z) > .5 && !wKadrzeMenu(x, z);
   const posadz = (x, z, tylkoNiskie) => {
     if (!wolne(x, z)) return;
     const r = rosliny[Math.floor(los() * (tylkoNiskie ? Math.min(3, rosliny.length) : rosliny.length))];
@@ -1274,7 +1334,8 @@ function rozpocznij() {
 const UJECIA = [
   {sek: 4.5, od: [31, 7, 20], do: [27, 6, 24], cel: [0, 1, 0],
    tekst: 'Witaj na wyspie. Nikt cię tu nie pogania: masz kilka minut tylko dla siebie.'},
-  {sek: 4.5, od: [ZNALEZISKA[0].x + 4.2, 2.4, ZNALEZISKA[0].z + 4.2], do: [ZNALEZISKA[0].x + 2.8, 1.8, ZNALEZISKA[0].z + 2.8], cel: [ZNALEZISKA[0].x, .4, ZNALEZISKA[0].z],
+  // Kopiec z obrazem od północy, gdzie nie zasłania go wydma. Wysokości liczone od piasku, bo kopiec leży ok. 1,5 m nad morzem.
+  {sek: 4.5, od: [ZNALEZISKA[0].x - 1.3, wysokoscBazowa(ZNALEZISKA[0].x - 1.3, ZNALEZISKA[0].z + 4) + 1.9, ZNALEZISKA[0].z + 4], do: [ZNALEZISKA[0].x - .8, wysokoscBazowa(ZNALEZISKA[0].x - .8, ZNALEZISKA[0].z + 2.9) + 1.5, ZNALEZISKA[0].z + 2.9], cel: [ZNALEZISKA[0].x, wysokoscBazowa(ZNALEZISKA[0].x, ZNALEZISKA[0].z) + .35, ZNALEZISKA[0].z],
    tekst: 'W piasku leżą ukryte cztery znaleziska. Zdradza je błysk nad kopcem.'},
   {sek: 5, od: [-3, 2.6, 9.5], do: [-1.5, 2.3, 8.5], cel: [START.x, 1, START.z - 4],
    tekst: 'Stań przy kopcu, przytrzymaj [LPM] i kop. [F] podnosi znalezisko. Przeciągnij myszą, żeby je obrócić: niektóre coś skrywają.'},
@@ -1335,7 +1396,8 @@ $('bRozpocznij').onclick = rozpocznij;
 // Tytuł: zbliżenie na uchyloną skrzynię na brzegu, po chwili „Naciśnij dowolny klawisz”.
 // Klawisz uruchamia dźwięk (przeglądarka pozwala dopiero po geście), kamera cofa się i z lewej wjeżdża menu.
 let tytulGotowy = false, introK = 0, bohater = null;
-const BOH = {x: -7, z: 26}; BOH.y = wysokoscBazowa(BOH.x, BOH.z);
+// Skrzynia z tytułu: brzeg od strony galeonu, statek i pomost w tle tytułu i menu.
+const BOH = {x: -19.5, z: -22.5}; BOH.y = wysokoscBazowa(BOH.x, BOH.z);
 const BOH_KAT = Math.atan2(-BOH.x, -BOH.z);                         // kierunek od skrzyni w głąb wyspy
 function zbudujBohatera(wzor) {
   const grupa = wzor.clone(true); grupa.position.set(BOH.x, BOH.y + .22, BOH.z); grupa.rotation.set(.06, BOH_KAT + .5, -.05); scene.add(grupa);
@@ -1351,26 +1413,35 @@ function bohaterKlatka(czas) {
   if (bohater.wieko) bohater.wieko.rotation.x = -.32 - .05 * Math.sin(czas * .9);
   bohater.swiatlo.intensity = 1.6 + 1.2 * oddech; bohater.aura.material.opacity = .45 + .35 * oddech;
 }
+// Kadr menu ma być czysty: krzak nie może wyrosnąć przed kamerą ani przy niej (zasłaniał skrzynię i tekst menu).
+// Klin ±0,9 rad od kierunku patrzenia, do 1,5 m za skrzynię, plus 2,5 m wokół kamery.
+function wKadrzeMenu(x, z) {
+  const a = BOH_KAT - .3, kx = BOH.x + Math.sin(a) * 6.2, kz = BOH.z + Math.cos(a) * 6.2;
+  const dx = x - kx, dz = z - kz, d = Math.hypot(dx, dz);
+  if (d < 2.5) return true;
+  const kat = Math.atan2(BOH.x - kx, BOH.z - kz) - Math.atan2(dx, dz);
+  return d < 7.7 && Math.abs(Math.atan2(Math.sin(kat), Math.cos(kat))) < .9;
+}
 function pozaKamery(czas, k) {
   const C = new THREE.Vector3(BOH.x, BOH.y + .3, BOH.z);
-  const a1 = BOH_KAT + .25 * Math.sin(czas * .11), r1 = 2.4 - .25 * Math.sin(czas * .17);
-  const p1 = new THREE.Vector3(C.x + Math.sin(a1) * r1, C.y + .45 + .08 * Math.sin(czas * .3), C.z + Math.cos(a1) * r1), l1 = C.clone();
+  const a1 = BOH_KAT + .25 * Math.sin(czas * .11), r1 = 3 - .25 * Math.sin(czas * .17);
+  const p1 = new THREE.Vector3(C.x + Math.sin(a1) * r1, C.y + .45 + .08 * Math.sin(czas * .3), C.z + Math.cos(a1) * r1), l1 = C.clone().add(new THREE.Vector3(0, .6, 0));   // cel nad skrzynią: w kadrze mieszczą się maszty galeonu
   const a2 = BOH_KAT - .3 + .06 * Math.sin(czas * .07), r2 = 6.2;
   const p2 = new THREE.Vector3(C.x + Math.sin(a2) * r2, C.y + 1.5, C.z + Math.cos(a2) * r2);
   const fw = C.clone().sub(p2).setY(0).normalize(), lewo = new THREE.Vector3(fw.z, 0, -fw.x);
-  const l2 = C.clone().addScaledVector(lewo, 2.1).add(new THREE.Vector3(0, .5, 0));   // skrzynia w prawej części kadru, menu po lewej
+  const l2 = C.clone().addScaledVector(lewo, 2.1).add(new THREE.Vector3(0, 1.2, 0));   // skrzynia w prawej części kadru, menu po lewej
   const e = k * k * (3 - 2 * k);
   camera.position.lerpVectors(p1, p2, e); camera.lookAt(l1.lerp(l2, e));
 }
 function kameraIntro(czas, dt) {
   const cel = tryb === 'tytul' ? 0 : 1;
   introK += Math.sign(cel - introK) * Math.min(Math.abs(cel - introK), dt / 2.4);
-  pozaKamery(czas, introK);
+  if (kadrTest) kadrTest(); else pozaKamery(czas, introK);
 }
+let kadrTest = null;   // gra.kadr(): próbne ujęcia z Playwright
 const menuBtns = [...document.querySelectorAll('#menu li button, #menu li input')];
-const opisHtml = t => escHtml(t).replace(/\[([^\]]+)\]/g, '<kbd>$1</kbd>');
 menuBtns.forEach(b => {
-  b.addEventListener('focus', () => { $('mOpis').innerHTML = opisHtml(b.dataset.opis); dzwiekMenu(); });
+  b.addEventListener('focus', dzwiekMenu);
   b.addEventListener('mouseenter', () => b.focus({preventScroll: true}));
   if (b.tagName === 'BUTTON') b.addEventListener('click', dzwiekKlik);
 });
@@ -1414,6 +1485,18 @@ function zamknijNapisy() {
   setTimeout(() => $('mNapisy').focus({preventScroll: true}), 750);
 }
 $('mNapisy').onclick = pokazNapisy;
+// Sterowanie: osobna plansza z klawiszologią, ESC / Enter / Backspace albo „Powrót” wraca do menu.
+function pokazSterowanie() {
+  tryb = 'sterowanie'; $('menu').classList.remove('wjazd'); $('menu').classList.add('ukryj');
+  $('sterowanie').classList.remove('ukryj'); setTimeout(() => $('bSterowanieWroc').focus({preventScroll: true}), 50);
+}
+function zamknijSterowanie() {
+  if (tryb !== 'sterowanie') return;
+  $('sterowanie').classList.add('ukryj'); tryb = 'menu'; pokazMenu();
+  setTimeout(() => $('mSterowanie').focus({preventScroll: true}), 750);
+}
+$('mSterowanie').onclick = pokazSterowanie;
+$('bSterowanieWroc').onclick = () => { dzwiekKlik(); zamknijSterowanie(); };
 $('napisy').addEventListener('click', zamknijNapisy);
 $('napisy').addEventListener('animationend', () => { napisyKoniec = setTimeout(zamknijNapisy, 2500); });
 $('bZakoncz').onclick = () => { doMenu(); };
@@ -1476,6 +1559,7 @@ addEventListener('keydown', e => {
   if ($('wejscie').classList.contains('jest') && !wpuszczony) { e.preventDefault(); wpusc(); return; }
   if (tryb === 'tytul') { e.preventDefault(); wejdzDoMenu(); return; }
   if (tryb === 'napisy') { e.preventDefault(); zamknijNapisy(); return; }
+  if (tryb === 'sterowanie') { if (['Escape', 'Enter', 'Backspace'].includes(k)) { e.preventDefault(); zamknijSterowanie(); } return; }
   if (tryb === 'menu' && ['ArrowDown', 'ArrowUp', 's', 'w'].includes(k)) {
     e.preventDefault(); const i = menuBtns.indexOf(document.activeElement), d = (k === 'ArrowDown' || k === 's') ? 1 : -1;
     menuBtns[(i + d + menuBtns.length) % menuBtns.length].focus(); return;
@@ -1540,6 +1624,12 @@ function debugKlatka(dt) {
   if (dbgSnap >= 5) { dbgSnap = 0; dbg('stan', 'migawka'); console.table(ZNALEZISKA.map(f => ({id: f.id, tytul: f.tytul, stan: f.stan, postep: +(f.postep ?? 0).toFixed(2)}))); }
 }
 window.gra = {sky, skok,
+  // Próbne ujęcie: kamera i cel (y nad terenem), opcjonalnie przeniesiona skrzynia z tytułu. gra.kadr() bez argumentów wraca do normalnego.
+  kadr: (k, c, b) => {
+    if (!k) { kadrTest = null; return; }
+    if (b && bohater) { const y = wysokoscBazowa(b[0], b[1]); bohater.grupa.position.set(b[0], y + .22, b[1]); bohater.swiatlo.position.set(b[0], y + .6, b[1]); bohater.aura.position.set(b[0], y + .55, b[1]); }
+    kadrTest = () => { camera.position.set(k[0], wysokoscBazowa(k[0], k[2]) + k[1], k[2]); camera.lookAt(c[0], wysokoscBazowa(c[0], c[2]) + c[1], c[2]); };
+  },
   stan: () => ({tryb, etap, t: +czasSesji().toFixed(1), gracz: {...gracz}, trzymany: trzymany?.tytul ?? null, karta: kartaOtwarta, bledyCheck: [...bledyCheck], fps}),
   znaleziska: ZNALEZISKA,
   markery: () => console.table(dziennik),
@@ -1611,7 +1701,7 @@ renderer.setAnimationLoop(() => {
   if (statek) { statek.position.y = .18 * Math.sin(czas * .55); statek.rotation.z = .025 * Math.sin(czas * .42); statek.rotation.x = .01 * Math.sin(czas * .31 + 1); }
   for (const f of ZNALEZISKA) if (f.blysk && f.blysk.visible) { const s = .35 + .3 * Math.max(0, Math.sin(czas * 2 + f.id * 2)) ** 4; f.blysk.scale.setScalar(s); }
   przebieg(dt);
-  if (tryb === 'tytul' || tryb === 'menu' || tryb === 'napisy' || tryb === 'koniec') kameraIntro(czas, dt);
+  if (tryb === 'tytul' || tryb === 'menu' || tryb === 'napisy' || tryb === 'sterowanie' || tryb === 'koniec') kameraIntro(czas, dt);
   bohaterKlatka(czas); muzykaKlatka(dt);
   kopie = false; let kontekst = null;
   if (tryb === 'gra') {
