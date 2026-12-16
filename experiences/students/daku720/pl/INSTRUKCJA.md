@@ -17,7 +17,7 @@ Autorzy zachowują prawa autorskie do własnego wkładu. Zobacz [zasady współp
 Projekt realizuje ćwiczenie nr 4 z [katalogu ćwiczeń kursu](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/docs/pl/katalog_cwiczen_psychologicznych.md): „Detal bez nazwy”, czyli ciekawość i zawieszenie automatycznych ocen (umysł początkującego).
 
 - **Cel:** ćwiczenie uważnego, ciekawego patrzenia, zanim pojawi się nazwa i ocena. Uczestnik zauważa, co widzi najpierw, a potem sprawdza, czy kontekst zmienia odbiór.
-- **Mechanizm:** każde znalezisko odsłania się stopniowo. Przy kopaniu najpierw spod piasku wychodzi fragment (róg ramy, kolec muszli, skrzydło orła), dopiero potem całość. Po podniesieniu uczestnik ogląda przedmiot bez podpisu: obraca go i przybliża. Z tyłu albo od spodu każdego przedmiotu kryje się szczegół (napis, znak, haki), który widać tylko po obróceniu. Opis i historia pojawiają się dopiero w Dzienniku odkryć, gdy uczestnik sam o nie poprosi (klawisz F). Kolejność „detal, całość, kontekst” odpowiada przebiegowi z katalogu.
+- **Mechanizm:** każde znalezisko odsłania się stopniowo. Przy kopaniu najpierw spod piasku wychodzi fragment (róg ramy, ucho wazy, skrzydło orła), dopiero potem całość. Po podniesieniu uczestnik ogląda przedmiot bez podpisu: obraca go i przybliża. Z tyłu każdego przedmiotu jest coś, co widać dopiero po obróceniu (centaur zabijający smoka na wazie, haki godła, surowe płótno obrazu). Opis i historia pojawiają się dopiero w Dzienniku odkryć, gdy uczestnik sam o nie poprosi (klawisz F). Kolejność „detal, całość, kontekst” odpowiada przebiegowi z katalogu.
 - **Zakończenie:** pytanie refleksyjne „Co zobaczyłeś najpierw, zanim wyłoniła się całość? Czy historia z dziennika coś w tym zmieniła?”. Odpowiedź „nie wiem” jest dopuszczalna; nie trzeba jej wypowiadać ani zapisywać.
 
 Tło jest celowo spokojne: fale, wolne tempo, brak punktów, przeciwników i presji czasu. Licznik pokazuje tylko, ile znalezisk leży już na plaży.
@@ -33,14 +33,14 @@ Obie pozycje to literatura wyjściowa katalogu ćwiczeń kursu.
 ## Element artystyczny i jego funkcja
 W piasku leżą cztery znaleziska:
 
-1. **„Dziewiąta fala”**, Iwan Ajwazowski (1850), reprodukcja z domeny publicznej w złoconej ramie. Na odwrocie wydrapany napis.
-2. **Skrzynia żeglarska**, model 3D (rekwizyt, nie zabytek). Od spodu wyryta kotwica i inicjały.
-3. **Muszla Lambis**, skan 3D muszli ślimaka morskiego. Z wnętrza wysypuje się ciemniejszy piasek.
-4. **Godło Królestwa Polskiego** z apteki w Jędrzejowie (1815–1830), skan 3D z Muzeum Farmacji UJ CM (Wirtualne Muzea Małopolski). Z tyłu żelazne haki, na których wisiało nad drzwiami apteki.
+1. **„Dziewiąta fala”**, Iwan Ajwazowski (1850), reprodukcja z domeny publicznej w złoconej ramie.
+2. **Waza apteczna (hydria)** z Savony, koniec XVII wieku, skan 3D z Muzeum Farmacji UJ CM (Wirtualne Muzea Małopolski). Z tyłu malowany centaur zabija smoka.
+3. **Godło Królestwa Polskiego** z apteki w Jędrzejowie (1815–1830), skan 3D z Muzeum Farmacji UJ CM. Z tyłu żelazne haki, na których wisiało nad drzwiami apteki.
+4. **„Stańczyk”**, Jan Matejko (1862), obraz z domeny publicznej w drewnianej ramie (model Pedro Belthori, CC BY 4.0).
 
-Dzieła są **materiałem ćwiczenia**, nie tłem. Uczestnik najpierw widzi fragment wystający z piasku, potem całą formę z każdej strony, a na końcu czyta opis. Przy obrazie kontrast jest najmocniejszy: na pierwszy rzut oka to burza i rozbitkowie, po przyjrzeniu się widać słońce przebijające się przez chmury. Opisy w dzienniku podają fakty (autor, rok, miejsce, materiał) w formie krótkiej opowieści. Historia o godle zgubionym na wyspie jest fikcją i jest tak oznaczona w źródle wpisu.
+Dzieła są **materiałem ćwiczenia**, nie tłem. Uczestnik najpierw widzi fragment wystający z piasku, potem całą formę z każdej strony, a na końcu czyta opis. Przy obrazach kontrast jest najmocniejszy: w „Dziewiątej fali” najpierw widać burzę i rozbitków, dopiero potem słońce nad wodą; w „Stańczyku” najpierw samotnego błazna, potem bal za drzwiami i list na stole. Wpisy w dzienniku są pisane jak notatki podróżnika, ale podają tylko fakty (autor, rok, miejsce, materiał, to, co widać). Materiały źródłowe do każdego wpisu są w folderze `znaleziska/`.
 
-Szkic w dzienniku rysuje się automatycznie z modelu 3D (krawędzie i kreskowanie), przy obrazie jest wklejona odbitka w sepii.
+Szkic w dzienniku rysuje się automatycznie z modelu 3D (krawędzie i kreskowanie), przy obrazach jest wklejona odbitka.
 
 Środowisko: tropikalna wyspa o popołudniu, palmy, statki na kotwicy, szczątki przy brzegu, szum fal.
 
@@ -84,13 +84,13 @@ Markery z szablonu: 1 START, 2 END, 3 TEST, 4 ABORT, 5 RESET.
 | F | podnieś znalezisko / otwórz dziennik / odłóż na plażę |
 | przeciąganie LPM | obracanie trzymanego przedmiotu |
 | kółko myszy | przybliżanie trzymanego przedmiotu |
-| ESC | zamknij dziennik; przy oglądaniu odłóż przedmiot; w grze przerwij sesję (marker 4) i wróć do menu |
+| ESC | zamknij dziennik; przy oglądaniu odłóż przedmiot; w grze pauza (Wznów, Rozpocznij ponownie, głośność, czułość myszy, Sterowanie, Wyjdź do menu). Czas sesji w pauzie stoi |
 | E | wcześniejsze zakończenie (marker END) |
 | R | reset do menu (markery 4 i 5) |
 | M | wyciszenie |
 | T | marker testowy (3 TEST) |
 
-W menu: strzałki albo W/S przesuwają między pozycjami, ENTER wybiera, suwak głośności zmienia się strzałkami ←/→ albo A/D.
+W menu i w pauzie: strzałki albo W/S przesuwają między pozycjami, ENTER wybiera, suwaki zmieniają się strzałkami ←/→ albo A/D. Pełna lista klawiszy jest w menu pod „Sterowanie”. „Wyjdź do menu” w pauzie daje marker 4 ABORT, „Rozpocznij ponownie” markery 4, 5 i nowy 1 START.
 
 Uwaga do protokołu BIOPAC kursu: protokół przypisuje marker TEST do SPACJI. W tej wersji SPACJA to skok, a marker TEST jest pod T.
 
@@ -123,8 +123,10 @@ Plan, bez wyników. Pomiary nie zostały wykonane.
 ## Testy i sprzęt
 Stanowisko: Linux (CachyOS), NVIDIA GeForce RTX, Chromium (Playwright) i Firefox, grudzień 2026.
 
-- Desktop, przeglądarka: kopanie, podniesienie, otwarcie wieka skrzyni, dziennik, odłożenie: ZALICZONO (test ręczny, 2026-12-15)
+- Desktop, przeglądarka: kopanie, podniesienie, otwarcie wieka skrzyni, dziennik, odłożenie: ZALICZONO (test ręczny, 2026-12-15, skrzynia była wtedy znaleziskiem)
 - Czwarte znalezisko (godło): odkopanie, podniesienie, „Znalezisko 1 / 4”, dziennik ze szkicem: ZALICZONO (Playwright, 2026-12-16)
+- Waza i „Stańczyk”: kopiec, odkopanie, podniesienie, obraz przodem w dłoni, dziennik z odbitką lub szkicem: ZALICZONO (Playwright, 2026-12-16)
+- Pauza pod ESC: otwarcie, czas sesji stoi, Sterowanie i powrót, wznowienie, wyjście do menu: ZALICZONO (Playwright, 2026-12-16; prawdziwe ESC przy przechwyconej myszy NIE TESTOWANO, Playwright nie przechwytuje kursora)
 - Pełna sesja od START do END z kolejnością markerów: NIE TESTOWANO
 - Przerwanie (ESC, R) i ponowny start z menu: NIE TESTOWANO po ostatnich zmianach
 - Czysty klon na innym komputerze: NIE TESTOWANO
@@ -143,8 +145,7 @@ Stanowisko: Linux (CachyOS), NVIDIA GeForce RTX, Chromium (Playwright) i Firefox
 - Brak migotania i nagłych bodźców. Moment odkrycia ma łagodny dźwięk i poświatę trwającą ok. 3 s.
 - Brak punktów, przegranej i presji czasu. Wystarczy odkopać dowolną liczbę znalezisk; po 235 s sesja sama przechodzi do refleksji.
 - Pytanie refleksyjne dotyczy tego, co uczestnik zobaczył, a nie jego przeżyć. Nie wymaga odpowiedzi na głos ani zapisu.
-- Przerwanie w każdej chwili: ESC albo R wraca do menu, scena i znaleziska wracają do stanu początkowego.
-- Opisy w dzienniku mieszają fakty z fikcją (napisy na odwrocie, inicjały, historia zgubionego godła). Fikcja jest oznaczona w źródle wpisu.
+- Przerwanie w każdej chwili: ESC otwiera pauzę (z niej „Wyjdź do menu”), R wraca od razu do menu; scena i znaleziska wracają do stanu początkowego.
 - Tekst tylko po polsku. Wersja przeglądarkowa wymaga internetu (CDN). Obraz na płótnie ramy jest przycięty do środka, bo rama jest pionowa.
 - Prototyp nie zapisuje danych uczestników. Ustawienie głośności zostaje w `localStorage` przeglądarki.
 

@@ -99,20 +99,24 @@ body.kino #pomoc{top:calc(11vh + 20px)}
 #napisy .wyjscie{position:fixed;right:28px;bottom:22px;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:4px 10px;background:transparent;border:0;border-radius:0;color:#fff;font:700 20px/1 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.6)}
 #napisy .wyjscie:hover{background:transparent;opacity:.85}
 @media (prefers-reduced-motion:reduce){#napisy{overflow-y:auto}#napisy .rolka{position:relative;transform:translateX(-50%);padding:10vh 0}#napisy.jedzie .rolka{animation:none}}
-#menu ul{list-style:none;margin:0;padding:0;width:min(340px,84vw)}
-#menu li{border-bottom:1px solid rgba(243,230,200,.2);opacity:0;transform:translateX(-14px);transition:opacity .6s,transform .6s;transition-delay:calc(var(--i) * 90ms + .3s)}
-#menu li:nth-child(1){border-bottom-color:rgba(243,230,200,.38)}
-#menu.wjazd li{opacity:1;transform:none}
-#menu li button{width:100%;text-align:left;background:transparent;border:0;border-radius:0;min-height:50px;padding:10px 14px;font:600 22px/1.2 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(243,230,200,.7);transition:color .2s,background .3s}
-#menu li button:hover,#menu li button:focus{color:#fff8e6;background:linear-gradient(90deg,rgba(255,214,140,.24),transparent 85%)}
-#menu li button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
-#menu .suwak{display:flex;flex-direction:column;gap:6px;padding:10px 14px 12px;cursor:pointer}
-#menu .suwak span{display:flex;justify-content:space-between;font:600 22px/1.2 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(243,230,200,.7);transition:color .2s}
-#menu .suwak:hover span,#menu .suwak:focus-within span{color:#fff8e6}
-#menu .suwak:focus-within{background:linear-gradient(90deg,rgba(255,214,140,.24),transparent 85%)}
-#menu .suwak output{font-variant-numeric:tabular-nums}
-#menu .suwak input{width:100%;height:28px;margin:0;accent-color:var(--acc);cursor:pointer}
-#menu .suwak input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+:is(#menu,#pauza) ul{list-style:none;margin:0;padding:0;width:min(340px,84vw)}
+:is(#menu,#pauza) li{border-bottom:1px solid rgba(243,230,200,.2);opacity:0;transform:translateX(-14px);transition:opacity .6s,transform .6s;transition-delay:calc(var(--i) * 90ms + .3s)}
+:is(#menu,#pauza) li:nth-child(1){border-bottom-color:rgba(243,230,200,.38)}
+:is(#menu,#pauza).wjazd li{opacity:1;transform:none}
+:is(#menu,#pauza) li button{width:100%;text-align:left;background:transparent;border:0;border-radius:0;min-height:50px;padding:10px 14px;font:600 22px/1.2 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(243,230,200,.7);transition:color .2s,background .3s}
+:is(#menu,#pauza) li button:hover,:is(#menu,#pauza) li button:focus{color:#fff8e6;background:linear-gradient(90deg,rgba(255,214,140,.24),transparent 85%)}
+:is(#menu,#pauza) li button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+:is(#menu,#pauza) .suwak{display:flex;flex-direction:column;gap:6px;padding:10px 14px 12px;cursor:pointer}
+:is(#menu,#pauza) .suwak span{display:flex;justify-content:space-between;font:600 22px/1.2 'Roboto Condensed',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(243,230,200,.7);transition:color .2s}
+:is(#menu,#pauza) .suwak:hover span,:is(#menu,#pauza) .suwak:focus-within span{color:#fff8e6}
+:is(#menu,#pauza) .suwak:focus-within{background:linear-gradient(90deg,rgba(255,214,140,.24),transparent 85%)}
+:is(#menu,#pauza) .suwak output{font-variant-numeric:tabular-nums}
+:is(#menu,#pauza) .suwak input{width:100%;height:28px;margin:0;accent-color:var(--acc);cursor:pointer}
+:is(#menu,#pauza) .suwak input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#pauza{background:linear-gradient(90deg,rgba(3,12,16,.86),rgba(3,12,16,.6) 45%,rgba(3,12,16,.35));transition:opacity .25s}
+#pauza.ukryj{transition:opacity .25s,visibility 0s .25s}
+#pauza li{transition-delay:calc(var(--i) * 40ms)}
+#pauza .logo{font-size:clamp(40px,4.6vw,64px);margin-bottom:20px}
 #sterowanie{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(90deg,rgba(2,8,11,.9),rgba(2,8,11,.8) 50%,rgba(2,8,11,.9));opacity:1;transition:opacity .5s;color:#ece1c6;overflow-y:auto}
 #sterowanie.ukryj{opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
 #sterowanie .tabela{width:min(860px,92vw);padding:6vh 0 12vh}
@@ -202,6 +206,18 @@ body.kino #napisKino.jest{opacity:1}
   </ul>
 </nav>
 
+<nav id="pauza" class="ekran ukryj" aria-label="Pauza">
+  <p class="logo">Pauza</p>
+  <ul>
+    <li style="--i:0"><button id="pWznow">Wznów</button></li>
+    <li style="--i:1"><button id="pOdNowa">Rozpocznij ponownie</button></li>
+    <li style="--i:2"><label class="suwak"><span>Głośność <output id="pGlosW">100%</output></span><input type="range" id="pGlos" min="0" max="100" step="5" value="100"></label></li>
+    <li style="--i:3"><label class="suwak"><span>Czułość myszy <output id="pCzulW">100%</output></span><input type="range" id="pCzul" min="20" max="250" step="10" value="100"></label></li>
+    <li style="--i:4"><button id="pSterowanie">Sterowanie</button></li>
+    <li style="--i:5"><button id="pWyjdz">Wyjdź do menu</button></li>
+  </ul>
+</nav>
+
 <section id="sterowanie" class="ukryj" aria-label="Sterowanie" aria-modal="true" role="dialog">
   <div class="tabela">
     <h2>Sterowanie</h2>
@@ -216,7 +232,7 @@ body.kino #napisKino.jest{opacity:1}
         </dl>
         <h3>Sesja</h3>
         <dl>
-          <dt><kbd>ESC</kbd></dt><dd>przerwij i wróć do menu<small>pierwsze naciśnięcie tylko zwalnia mysz</small></dd>
+          <dt><kbd>ESC</kbd></dt><dd>pauza<small>wznów, zacznij od nowa, głośność, czułość myszy, wyjście do menu</small></dd>
           <dt><kbd>E</kbd></dt><dd>zakończ wcześniej</dd>
           <dt><kbd>R</kbd></dt><dd>zacznij od nowa</dd>
           <dt><kbd>M</kbd></dt><dd>wycisz dźwięk</dd>
@@ -263,8 +279,10 @@ body.kino #napisKino.jest{opacity:1}
       <p>Kroki, kopanie i dźwięki interfejsu</p><small>generowane w przeglądarce</small></div>
     <div class="blok"><h3>Muzyka dodatkowa</h3><p>Eldritch Grim, KarateStudios, Cleyton Kauffman</p><small>OpenGameArt.org, CC0 · opengameart.org/content/chest-of-adventure, …/pirate-adventure, …/seaside-village, …/underwater-theme-ii</small></div>
     <div class="blok"><h3>Godło Królestwa Polskiego</h3><p>Skan 3D: Wirtualne Muzea Małopolski</p><small>Muzeum Farmacji UJ CM w Krakowie, nr inw. KGZ 5200 · sketchfab.com/3d-models/none-dedaa883bddd4915a5a301d30e1ead4a · CC0</small><p>Opis na podstawie tekstu Katarzyny Jaworskiej</p><small>muzea.malopolska.pl/en/objects-list/889 · CC BY 4.0</small></div>
+    <div class="blok"><h3>Waza apteczna (hydria)</h3><p>Skan 3D: Wirtualne Muzea Małopolski</p><small>Muzeum Farmacji UJ CM w Krakowie, nr inw. KGZ 5919 · sketchfab.com/3d-models/hydria-apothecary-vase-7d6938c0c0b54b06a0210a982a73023e · CC0</small></div>
+    <div class="blok"><h3>„Stańczyk”</h3><p>Jan Matejko (1862), domena publiczna</p><small>Model ramy z obrazem: Pedro Belthori · sketchfab.com/3d-models/wooden-art-frame-stanczyk-1862-690aa11fdd2348e48f915b01ad2258dc · CC BY 4.0</small></div>
     <div class="blok"><h3>Obraz</h3><p>Iwan Ajwazowski, „Dziewiąta fala” (1850)</p><small>Wikimedia Commons (Google Art Project), domena publiczna · commons.wikimedia.org</small></div>
-    <div class="blok"><h3>Modele 3D · Poly Haven, CC0</h3><p>Treasure Chest</p><small>Rico Cilliers · polyhaven.com/a/treasure_chest</small><p>Lambis Shell</p><small>Kuutti Siitonen · polyhaven.com/a/lambis_shell</small><p>Fancy Picture Frame 02</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/fancy_picture_frame_02</small><p>Ship Pinnace</p><small>James Ray Cock, Rico Cilliers, Nicolò Zubbini, Yann Kervran · polyhaven.com/a/ship_pinnace</small><p>Modular Wooden Pier</p><small>Rico Cilliers · polyhaven.com/a/modular_wooden_pier</small><p>Cannon 01</p><small>Yann Kervran, James Ray Cock · polyhaven.com/a/cannon_01</small><p>Wooden Barrels 01</p><small>James Ray Cock · polyhaven.com/a/wooden_barrels_01</small><p>Wooden Crate 01</p><small>James Ray Cock · polyhaven.com/a/wooden_crate_01</small><p>Wooden Lantern 01</p><small>James Ray Cock · polyhaven.com/a/wooden_lantern_01</small><p>Fern 02</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/fern_02</small><p>Anthurium Botany 01</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/anthurium_botany_01</small><p>Calathea Orbifolia 01</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/calathea_orbifolia_01</small><p>Pachira Aquatica 01</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/pachira_aquatica_01</small><p>Palmy: Free Palm TreeZ v3, Palm tree v2</p><small>Nobiax (yughues) · opengameart.org/content/free-palm-treez-v3, …/palm-tree-v2 · CC0</small><p>Palma low poly</p><small>Julius · opengameart.org/content/palm-tree-v2-low-poly-edition · CC0</small></div>
+    <div class="blok"><h3>Modele 3D · Poly Haven, CC0</h3><p>Treasure Chest</p><small>Rico Cilliers · polyhaven.com/a/treasure_chest</small><p>Fancy Picture Frame 02</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/fancy_picture_frame_02</small><p>Ship Pinnace</p><small>James Ray Cock, Rico Cilliers, Nicolò Zubbini, Yann Kervran · polyhaven.com/a/ship_pinnace</small><p>Modular Wooden Pier</p><small>Rico Cilliers · polyhaven.com/a/modular_wooden_pier</small><p>Cannon 01</p><small>Yann Kervran, James Ray Cock · polyhaven.com/a/cannon_01</small><p>Wooden Barrels 01</p><small>James Ray Cock · polyhaven.com/a/wooden_barrels_01</small><p>Wooden Crate 01</p><small>James Ray Cock · polyhaven.com/a/wooden_crate_01</small><p>Wooden Lantern 01</p><small>James Ray Cock · polyhaven.com/a/wooden_lantern_01</small><p>Fern 02</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/fern_02</small><p>Anthurium Botany 01</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/anthurium_botany_01</small><p>Calathea Orbifolia 01</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/calathea_orbifolia_01</small><p>Pachira Aquatica 01</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/pachira_aquatica_01</small><p>Palmy: Free Palm TreeZ v3, Palm tree v2</p><small>Nobiax (yughues) · opengameart.org/content/free-palm-treez-v3, …/palm-tree-v2 · CC0</small><p>Palma low poly</p><small>Julius · opengameart.org/content/palm-tree-v2-low-poly-edition · CC0</small></div>
     <div class="blok"><h3>Skały, obóz i horyzont · Poly Haven, CC0</h3><p>Coast Rocks 01</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/coast_rocks_01</small><p>Coast Rocks 05</p><small>Rob Tuytel · polyhaven.com/a/coast_rocks_05</small><p>Sand Rocks Small 01</p><small>Rob Tuytel, Rico Cilliers · polyhaven.com/a/sand_rocks_small_01</small><p>Rock 07</p><small>Jenelle van Heerden · polyhaven.com/a/rock_07</small><p>Rock 09</p><small>Jenelle van Heerden · polyhaven.com/a/rock_09</small><p>Namaqualand Stones 01</p><small>Greg Zaal, Jenelle van Heerden · polyhaven.com/a/namaqualand_stones_01</small><p>Wooden Bucket 01</p><small>James Ray Cock · polyhaven.com/a/wooden_bucket_01</small><p>Dead Tree Trunk</p><small>Rob Tuytel · polyhaven.com/a/dead_tree_trunk</small><p>Dry Branches Medium 01</p><small>Rico Cilliers · polyhaven.com/a/dry_branches_medium_01</small><p>Dutch Ship Medium</p><small>James Ray Cock, Rico Cilliers, Nicolò Zubbini · polyhaven.com/a/dutch_ship_medium</small></div>
     <div class="blok"><h3>Piasek i światło · Poly Haven, CC0</h3><p>Coast Sand 01</p><small>Rob Tuytel · polyhaven.com/a/coast_sand_01</small><p>Secluded Beach (HDRI)</p><small>Greg Zaal, Rico Cilliers · polyhaven.com/a/secluded_beach</small></div>
     <div class="blok"><h3>Kroje pisma</h3><p>Roboto Condensed, Pirata One, Fraunces, Caveat</p><small>Google Fonts, SIL Open Font License 1.1 · fonts.google.com</small></div>
@@ -355,25 +373,25 @@ const T_INTRO = 25, T_LIMIT_CWICZENIA = 235, T_REFLEKSJA = 30, T_OUTRO = 20;
 // Kody markerów: 20+n kopanie, 30+n podniesienie, 40+n dziennik, 50+n odłożenie, 60+n odkrycie, 70+n sekret.
 const ZNALEZISKA = [
   {id: 1, x: 7, z: -9, typ: 'obraz', tytul: 'Dziewiąta fala', meta: 'Iwan Ajwazowski, 1850, olej na płótnie',
-   opis: 'Burza trwała całą noc. Ze statku został złamany maszt i kilku ludzi, którzy kurczowo się go trzymają. Za nimi rośnie fala. Żeglarze wierzyli, że dziewiąta z kolei jest najgroźniejsza. Ale spójrz wyżej: słońce przebija się przez chmury i zalewa wodę złotem. Może tym razem się uda. Oryginał wisi w Muzeum Rosyjskim w Petersburgu.',
+   opis: 'Spod piasku wyszła złocona rama. Na obrazie burza: złamany maszt, kilku ludzi uczepionych drewna, a za nimi rośnie fala. Żeglarze wierzyli, że dziewiąta z kolei jest najgroźniejsza, stąd tytuł. Wyżej słońce przebija się przez chmury i zalewa wodę złotem. To reprodukcja „Dziewiątej fali” Iwana Ajwazowskiego z 1850 roku. Oryginał wisi w Muzeum Rosyjskim w Petersburgu.',
    szkic: 'Odbitka wklejona do dziennika', muzyka: null,
-   sekret: 'Na odwrocie ktoś wydrapał nożem: „Dziewiąta minęła. Płyniemy dalej”.',
+   sekret: 'Z tyłu tylko surowe płótno na krośnie. Cała ta burza mieści się w cienkiej warstwie farby.',
    zrodlo: 'Reprodukcja: Wikimedia Commons (Google Art Project), domena publiczna. Rama: Poly Haven, CC0.'},
-  {id: 2, x: -10, z: -3, typ: 'skrzynia', tytul: 'Skrzynia żeglarska', meta: 'Rekwizyt 3D, nie zabytek',
-   opis: 'Ktoś zakopał ją tu dawno temu i już nie wrócił. W takich skrzyniach żeglarze wozili cały dobytek: ubrania, listy z domu, kilka monet na czarną godzinę. Co trzymał w niej właściciel, tego się nie dowiesz. Możesz za to zgadywać.',
-   szkic: 'Szkic z natury, plaża po zachodniej stronie', muzyka: null,
-   sekret: 'Od spodu wyryta kotwica i dwie litery: J. M. Właściciel chciał, żeby ktoś kiedyś to znalazł.',
-   zrodlo: 'Model „Treasure Chest”: Poly Haven, CC0.'},
-  {id: 3, x: 4, z: 10, typ: 'muszla', tytul: 'Muszla Lambis', meta: 'Skan 3D muszli ślimaka morskiego',
-   opis: 'Kiedyś mieszkał w niej ślimak z ciepłych mórz. Długie, wygięte kolce wyglądają jak palce, dlatego po angielsku mówi się na nią spider conch, muszla pająk. Przyłóż ją do ucha: szumi, choć prawdziwe morze masz kilka kroków dalej.',
-   szkic: 'Szkic z natury, piasek przy brzegu', muzyka: null,
-   sekret: 'Z wnętrza muszli wysypuje się garść piasku. Jest ciemniejszy niż ten na plaży: przypłynął z daleka.',
-   zrodlo: 'Model „Lambis Shell”: Poly Haven, CC0.'},
-  {id: 4, x: -13, z: 9, typ: 'godlo', tytul: 'Godło Królestwa Polskiego', meta: 'Z apteki w Jędrzejowie, 1815–1830, żeliwo i drewno',
-   opis: 'Wiozłem je do Krakowa, do Muzeum Farmacji. Sztorm zepchnął nas na tę wyspę i przy załadunku skrzynia z godłem została na plaży. Po 1815 roku takie godła Królestwa Polskiego wieszano nad wejściem do aptek, to wisiało w Jędrzejowie. Czarny dwugłowy orzeł jest odlany z żeliwa, w szponach trzyma berło i jabłko, a na piersi ma drewnianą tarczę z Białym Orłem. Jeśli je znajdziesz, odeślij je do Muzeum Farmacji UJ CM w Krakowie, numer KGZ 5200.',
+  {id: 2, x: -10, z: -3, typ: 'waza', tytul: 'Waza apteczna', meta: 'Hydria z Savony, koniec XVII wieku, majolika',
+   opis: 'Spod piasku wyszła niebieska waza z majoliki: apteczna hydria, zrobiona w Savonie we Włoszech pod koniec XVII wieku. Na wstędze napis „Aquæ Plantag:s”, czyli trzymano w niej wodę z babki zwyczajnej. Herbarz Marcina Siennika z 1568 roku zalecał ją na rany i na ból zębów. Uchwyty kończą się głowami dziwnych zwierząt, a u dołu wystaje maszkaron. Jego pyszczek, zatkany korkiem, służył do nalewania. Oryginał jest w Muzeum Farmacji UJ CM w Krakowie, w kolekcji, którą w 1976 roku podarował muzeum londyński aptekarz Mateusz Grabowski.',
+   szkic: 'Szkic z natury, przy wydmie', muzyka: null,
+   sekret: 'Z tyłu centaur zabija smoka. Z przodu tego nie widać, tam człowiek trzyma na smyczy smoka o dwóch głowach.',
+   zrodlo: 'Model 3D: Wirtualne Muzea Małopolski, CC0. Muzeum Farmacji UJ CM, nr inw. KGZ 5919, fakty z opisu na muzea.malopolska.pl.'},
+  {id: 3, x: -13, z: 9, typ: 'godlo', tytul: 'Godło Królestwa Polskiego', meta: 'Z apteki w Jędrzejowie, 1815–1830, żeliwo i drewno',
+   opis: 'Z piasku wystawało czarne skrzydło. To godło Królestwa Polskiego, odlane z żeliwa. Po 1815 roku takie godła wieszano nad wejściem do aptek, to wisiało w Jędrzejowie. Dwugłowy orzeł trzyma w szponach berło i jabłko, a na piersi ma drewnianą tarczę z Białym Orłem. Oryginał jest w Muzeum Farmacji UJ CM w Krakowie, numer KGZ 5200.',
    szkic: 'Szkic z natury, plaża za palmami', muzyka: null,
    sekret: 'Z tyłu sterczą żelazne haki. Na nich godło wisiało nad drzwiami apteki.',
-   zrodlo: 'Model 3D: Wirtualne Muzea Małopolski, CC0. Opis na podstawie tekstu Katarzyny Jaworskiej (Muzeum Farmacji UJ CM), CC BY 4.0. Historia zgubienia na wyspie jest fikcją.'},
+   zrodlo: 'Model 3D: Wirtualne Muzea Małopolski, CC0. Opis na podstawie tekstu Katarzyny Jaworskiej (Muzeum Farmacji UJ CM), CC BY 4.0.'},
+  {id: 4, x: 4, z: 10, typ: 'stanczyk', tytul: 'Stańczyk', meta: 'Jan Matejko, 1862, olej na płótnie',
+   opis: 'Spod piasku wyszła ciemna rama. Błazen w czerwieni siedzi sam w komnacie, a za drzwiami trwa bal na dworze królowej Bony. Na stole leży list z wiadomością, że Smoleńsk został stracony. Wszyscy się bawią, a jedyny, który rozumie, co to znaczy, to ten, którego nikt nie traktuje poważnie. To „Stańczyk” Jana Matejki z 1862 roku. Oryginał jest w Muzeum Narodowym w Warszawie.',
+   szkic: 'Odbitka wklejona do dziennika', muzyka: null,
+   sekret: 'Z tyłu tylko deski ramy. Wróć do przodu i spójrz w prawo: za drzwiami tańczą i nikt nie patrzy w stronę błazna.',
+   zrodlo: 'Obraz: domena publiczna. Model ramy z obrazem: Pedro Belthori, „Wooden art frame - Stańczyk (1862)”, Sketchfab, CC BY 4.0.'},
 ];
 const PLAZA = [[-3.3, 3.4], [-1.1, 2.7], [1.1, 2.7], [3.3, 3.4]];    // miejsca, gdzie lądują odkopane rzeczy (obok startu)
 const START = {x: 0, z: 5.5, yaw: 0};
@@ -567,6 +585,9 @@ function dodajPalme(x, z, h, kat, faza, wariant) {
 // =================== Znaleziska i kopce piasku ===================
 const gltf = new THREE.GLTFLoader();
 const wczytajGLTF = url => new Promise((ok, err) => gltf.load(url, g => ok(g.scene), null, err));
+// Środek bryły w punkcie (0, 0, 0) grupy: obracanie w dłoni kręci wazą wokół jej środka, nie wokół podstawy.
+const plaski = f => f.typ === 'obraz' || f.typ === 'stanczyk';   // obrazy w ramach: trzymane dalej, bez kręcenia się, na plaży oparte pionowo
+function wysrodkuj(grupa, dziecko) { grupa.updateMatrixWorld(true); const c = new THREE.Box3().setFromObject(dziecko).getCenter(new THREE.Vector3()); dziecko.position.sub(c.divideScalar(grupa.scale.x)); }
 function dopasuj(obj, rozmiar) { const b = new THREE.Box3().setFromObject(obj), s = b.getSize(new THREE.Vector3()); obj.scale.multiplyScalar(rozmiar / Math.max(s.x, s.y, s.z)); }
 
 async function zbudujModel(f) {
@@ -579,9 +600,10 @@ async function zbudujModel(f) {
       t.wrapS = THREE.ClampToEdgeWrapping; t.repeat.set(.52, 1); t.offset.set(.22, 0);   // płótno jest pionowe: środek obrazu
       m.traverse(o => { if (o.isMesh && o.material.name.includes('canvas')) { o.material = o.material.clone(); o.material.map = t; o.material.needsUpdate = true; } });
       dopasuj(m, 1.5);
-    } else if (f.typ === 'skrzynia') { m = await wczytajGLTF(A + 'treasure_chest/treasure_chest_1k.gltf'); dopasuj(m, 1.0); }
+    } else if (f.typ === 'waza') { const g = await wczytajGLTF(A + 'waza.glb'); m = new THREE.Group(); m.add(g); dopasuj(m, .7); wysrodkuj(m, g); }
+    // Model Stańczyka ma obraz zwrócony w bok: obracamy go przodem do gracza.
+    else if (f.typ === 'stanczyk') { const g = await wczytajGLTF(A + 'stanczyk.glb'); g.rotation.y = Math.PI / 2; m = new THREE.Group(); m.add(g); dopasuj(m, 1.5); wysrodkuj(m, g); }
     else if (f.typ === 'godlo') { const g = await wczytajGLTF(A + 'godlo.glb'); g.rotation.y = -Math.PI / 2; m = new THREE.Group(); m.add(g); dopasuj(m, 1); }   // skan ma przód w +x: obracamy przodem do gracza
-    else { m = await wczytajGLTF(A + 'lambis_shell/lambis_shell_1k.gltf'); dopasuj(m, .7); }
   } catch (e) {
     console.warn('Brak modelu, zastępczy sześcian:', f.typ, e);
     m = new THREE.Mesh(new THREE.BoxGeometry(.8, .5, .6), new THREE.MeshStandardMaterial({color: 0xb08040}));
@@ -620,10 +642,9 @@ function wysKopca(k, f, x, z) {
 function zakopPozycja(f) {
   const o = f.obiekt, y0 = wysokoscBazowa(f.x, f.z);
   o.position.set(f.x, y0, f.z); o.rotation.set(0, 0, 0); o.scale.setScalar(1);
-  if (f.typ === 'obraz') { o.rotation.set(-1.22, .5, 0); o.position.y = y0 - .15; }      // leży prawie płasko, górny róg wystaje
-  else if (f.typ === 'skrzynia') { o.rotation.set(.12, .7, .08); o.position.y = y0 - .2; }
+  if (plaski(f)) { o.rotation.set(-1.22, .5, 0); o.position.y = y0 - .15; }      // leży prawie płasko, górny róg wystaje
+  else if (f.typ === 'waza') { o.rotation.set(0, .7, 1.4); o.position.y = y0 - .1; }   // leży na boku, wystaje ucho
   else if (f.typ === 'godlo') { o.rotation.set(-1.35, -.6, .1); o.position.y = y0 - .12; }   // leży twarzą do nieba, skrzydło wystaje z piasku
-  else { o.rotation.set(.3, 1.2, -.4); o.position.y = y0 - .12; }
   o.updateMatrixWorld(true);
 }
 function probkiPowierzchni(f) {
@@ -832,7 +853,6 @@ function resetZnalezisk() {
     const p = f.kopiec.mesh.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, f.kopiec.start[i]);
     p.needsUpdate = true; f.kopiec.mesh.geometry.computeVertexNormals();
     f.stan = 'zakopany'; f.postep = 0; f.odkryty = false; f.blysk.visible = true;
-    const wieko = f.obiekt.getObjectByName('treasure_chest_lid'); if (wieko) wieko.rotation.x = 0;
   }
 }
 
@@ -867,6 +887,7 @@ function czastki(dt) {
 // =================== Dźwięk (generowany w przeglądarce; do wymiany na nagrania CC0, zob. BACKLOG) ===================
 let audio = null, dzwiekWl = true;
 // Głośność ogólna z suwaka w menu (0-1), mnoży wszystko: tło, efekty, interfejs i muzykę. Domyślnie na maksa, pamiętana w przeglądarce.
+let czulosc = (() => { try { const v = parseFloat(localStorage.getItem('wyspa-czulosc')); return isNaN(v) ? 1 : Math.max(.2, Math.min(2.5, v)); } catch (e) { return 1; } })();
 let glosOg = (() => { try { const v = parseFloat(localStorage.getItem('wyspa-glosnosc')); return isNaN(v) ? 1 : Math.max(0, Math.min(1, v)); } catch (e) { return 1; } })();
 const mnoznik = () => dzwiekWl ? glosOg : 0;
 function szum(ac, sek, brazowy) {
@@ -918,9 +939,10 @@ function zagrajNagranie(rodzaj, glos, pan, filtrHz) {
   if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; wezel = wezel.connect(p); }
   wezel.connect(g).connect(audio.master); src.start();
 }
-let poprzFala = 0, nastMewa = 8;
+let poprzFala = 1, nastMewa = null;
 function dzwiekKlatka(czas, kopie) {
   if (!audio) return;
+  if (nastMewa === null) nastMewa = czas + 10 + Math.random() * 15;   // pierwsza mewa dopiero po chwili od włączenia dźwięku, nie razem z pierwszym klawiszem
   const t = audio.ac.currentTime, fala = .5 + .5 * Math.sin(czas * .78);              // fala co około 8 s
   // Szczyt generowanej fali = uderzenie nagranej. Im bliżej brzegu, tym głośniej i jaśniej.
   const blisko = tryb === 'gra' ? smooth(.45, .9, Math.hypot(gracz.x, gracz.z) / R_WYSPY) : .7;
@@ -1014,7 +1036,10 @@ const klawisze = new Set();
 let zablokowany = false;
 const $ = id => document.getElementById(id);
 renderer.domElement.addEventListener('click', () => { if (tryb === 'gra' && !renderer.xr.isPresenting && !zablokowany && !kartaOtwarta && !trzymany) renderer.domElement.requestPointerLock?.()?.catch?.(() => {}); });
-document.addEventListener('pointerlockchange', () => { zablokowany = document.pointerLockElement === renderer.domElement; dbg('wejscie', 'kursor przechwycony:', zablokowany); });
+document.addEventListener('pointerlockchange', () => {
+  zablokowany = document.pointerLockElement === renderer.domElement; dbg('wejscie', 'kursor przechwycony:', zablokowany);
+  if (!zablokowany) otworzPauze();   // pierwsze ESC zabiera przeglądarka (zwalnia mysz), więc pauza otwiera się już wtedy
+});
 let przeciag = null;
 renderer.domElement.addEventListener('pointerdown', e => { if (e.button === 0) mysz = true; if (!zablokowany) przeciag = [e.clientX, e.clientY]; });
 addEventListener('pointerup', () => { mysz = false; przeciag = null; });
@@ -1024,8 +1049,8 @@ addEventListener('mousemove', e => {
     ogl.auto = false; ogl.y += (e.clientX - przeciag[0]) * .01; ogl.x = Math.max(-1.5, Math.min(1.5, ogl.x + (e.clientY - przeciag[1]) * .01));
     przeciag = [e.clientX, e.clientY]; return;
   }
-  if (zablokowany) { gracz.yaw -= e.movementX * .0022; gracz.pitch -= e.movementY * .0022; }
-  else if (przeciag && e.buttons === 2) { gracz.yaw -= (e.clientX - przeciag[0]) * .004; gracz.pitch -= (e.clientY - przeciag[1]) * .004; przeciag = [e.clientX, e.clientY]; }
+  if (zablokowany) { gracz.yaw -= e.movementX * .0022 * czulosc; gracz.pitch -= e.movementY * .0022 * czulosc; }
+  else if (przeciag && e.buttons === 2) { gracz.yaw -= (e.clientX - przeciag[0]) * .004 * czulosc; gracz.pitch -= (e.clientY - przeciag[1]) * .004 * czulosc; przeciag = [e.clientX, e.clientY]; }
   gracz.pitch = Math.max(-1.35, Math.min(1.35, gracz.pitch));
 });
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
@@ -1171,16 +1196,15 @@ function trzymanyKlatka(dt, czas) {
   animPodn = Math.min(1, animPodn + dt / 1.6); const e = 1 - (1 - animPodn) ** 3;
   gracz.pitch = THREE.MathUtils.lerp(trzymany.startPitch, -.06, e);   // widok sam unosi się na wprost, żeby przedmiot nie wchodził w piasek
   camera.rotation.set(gracz.pitch, gracz.yaw, 0); camera.updateMatrixWorld();
-  const f = trzymany, dyst = (f.typ === 'obraz' ? 1.9 : 1.3) * (1 - ogl.zoom), przes = kartaOtwarta ? -.6 * dyst : 0;   // przy otwartym dzienniku przedmiot stoi na lewej połowie ekranu
-  if (ogl.auto && f.typ !== 'obraz') ogl.y += dt * .35;
+  const f = trzymany, dyst = (plaski(f) ? 1.9 : 1.3) * (1 - ogl.zoom), przes = kartaOtwarta ? -.6 * dyst : 0;   // przy otwartym dzienniku przedmiot stoi na lewej połowie ekranu
+  if (ogl.auto && !plaski(f)) ogl.y += dt * .35;
   const cel = new THREE.Vector3(przes, -.05, -dyst).applyMatrix4(camera.matrixWorld);
   const kolys = ogl.auto ? .05 * Math.sin(czas * .7) : 0;
-  const celQ = camera.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(ogl.x + kolys, ogl.y + (f.typ === 'obraz' && ogl.auto ? .1 * Math.sin(czas * .4) : 0), 0, 'YXZ')));
+  const celQ = camera.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(ogl.x + kolys, ogl.y + (plaski(f) && ogl.auto ? .1 * Math.sin(czas * .4) : 0), 0, 'YXZ')));
   if (animPodn >= 1 && !f.sekretZnany && (Math.cos(ogl.y) < -.6 || Math.abs(ogl.x) > 1.1) && !ogl.auto) znajdzSekret(f);
   const wyj = f.startPoz.clone().add(new THREE.Vector3(0, .8 * Math.sin(Math.PI * e), 0));          // wyskakuje z dołu łukiem
   if (animPodn < 1) { f.obiekt.position.lerpVectors(wyj, cel, e); f.obiekt.quaternion.copy(f.startQ).slerp(celQ, e); }
   else { const k = 1 - Math.exp(-dt * 10); f.obiekt.position.lerp(cel, k); f.obiekt.quaternion.slerp(celQ, k); }
-  if (f.typ === 'skrzynia') { const wieko = f.obiekt.getObjectByName('treasure_chest_lid'); if (wieko) wieko.rotation.x = -1.1 * e; }
 }
 let odkladane = [];
 function odloz() {
@@ -1189,8 +1213,8 @@ function odloz() {
   const f = trzymany; if (!f) return; trzymany = null; zamknijDziennik();
   const i = ZNALEZISKA.filter(z => z.stan === 'odlozony').length, [x, z] = PLAZA[i];
   f.stan = 'odlozony'; marker(50 + f.id, 'PLACED_' + f.id);
-  const y = wysokoscBazowa(x, z) + (f.typ === 'obraz' ? .8 : .35);
-  odkladane.push({f, od: f.obiekt.position.clone(), odQ: f.obiekt.quaternion.clone(), do: new THREE.Vector3(x, y, z), doQ: new THREE.Quaternion().setFromEuler(new THREE.Euler(f.typ === 'obraz' ? -.12 : 0, Math.atan2(START.x - x, START.z + 3 - z), 0)), t: 0});
+  const y = wysokoscBazowa(x, z) + (plaski(f) ? .8 : .35);
+  odkladane.push({f, od: f.obiekt.position.clone(), odQ: f.obiekt.quaternion.clone(), do: new THREE.Vector3(x, y, z), doQ: new THREE.Quaternion().setFromEuler(new THREE.Euler(plaski(f) ? -.12 : 0, Math.atan2(START.x - x, START.z + 3 - z), 0)), t: 0});
   const zostalo = ZNALEZISKA.filter(z => z.stan !== 'odlozony').length;
   if (zostalo) wskaz({tekst: zostalo === 1 ? 'Zostało jeszcze jedno znalezisko. Szukaj błysku.' : `Zostały jeszcze ${zostalo} znaleziska. Szukaj błysków.`, sek: 6});
   if (ZNALEZISKA.every(z => z.stan === 'odlozony')) setTimeout(() => { if (etap === 'cwiczenie') doRefleksji(); }, 2500);
@@ -1259,7 +1283,7 @@ function zatrzymajMuzykeWpisu() {
 }
 function wypelnijDziennik(f) {
   $('dNaglowek').textContent = `Dziennik odkryć · wpis ${f.id}`;
-  if (f.typ === 'obraz') { $('dSzkic').src = A + 'obrazy/dziewiata_fala.jpg'; $('dSzkic').className = 'obraz'; }
+  if (plaski(f)) { $('dSzkic').src = A + 'obrazy/' + (f.typ === 'obraz' ? 'dziewiata_fala.jpg' : 'stanczyk.jpg'); $('dSzkic').className = 'obraz'; }
   else { if (!f.szkicUrl) { try { f.szkicUrl = szkicModelu(f); } catch (e) { dbg('blad', 'szkic', e); } } $('dSzkic').src = f.szkicUrl || ''; $('dSzkic').className = ''; }
   $('dPodpisSzkicu').textContent = f.szkic || '';
   $('dTytul').textContent = f.tytul; $('dMeta').textContent = f.meta; $('dOpis').textContent = f.opis; $('dZrodlo').textContent = f.zrodlo;
@@ -1440,19 +1464,53 @@ function kameraIntro(czas, dt) {
 }
 let kadrTest = null;   // gra.kadr(): próbne ujęcia z Playwright
 const menuBtns = [...document.querySelectorAll('#menu li button, #menu li input')];
-menuBtns.forEach(b => {
+const pauzaBtns = [...document.querySelectorAll('#pauza li button, #pauza li input')];
+[...menuBtns, ...pauzaBtns].forEach(b => {
   b.addEventListener('focus', dzwiekMenu);
   b.addEventListener('mouseenter', () => b.focus({preventScroll: true}));
   if (b.tagName === 'BUTTON') b.addEventListener('click', dzwiekKlik);
 });
 const suwak = $('mGlos');
 function ustawGlos(v, zapisz) {
-  glosOg = Math.max(0, Math.min(1, v)); suwak.value = Math.round(glosOg * 100); $('mGlosW').textContent = suwak.value + '%';
+  glosOg = Math.max(0, Math.min(1, v)); suwak.value = $('pGlos').value = Math.round(glosOg * 100); $('mGlosW').textContent = $('pGlosW').textContent = suwak.value + '%';
   if (muzykaWpisu) muzykaWpisu.volume = .315 * mnoznik();
   glosnosc(true); if (zapisz) try { localStorage.setItem('wyspa-glosnosc', glosOg); } catch (e) { /* bez pamięci przeglądarki */ }
 }
 ustawGlos(glosOg);
 suwak.addEventListener('input', () => { ustawGlos(suwak.value / 100, true); dzwiekMenu(); });
+$('pGlos').addEventListener('input', () => { ustawGlos($('pGlos').value / 100, true); dzwiekMenu(); });
+function ustawCzulosc(v) {
+  czulosc = Math.max(.2, Math.min(2.5, v)); $('pCzul').value = Math.round(czulosc * 100); $('pCzulW').textContent = $('pCzul').value + '%';
+  try { localStorage.setItem('wyspa-czulosc', czulosc); } catch (e) { /* bez pamięci przeglądarki */ }
+}
+ustawCzulosc(czulosc);
+$('pCzul').addEventListener('input', () => { ustawCzulosc($('pCzul').value / 100); dzwiekMenu(); });
+
+// =================== Pauza (ESC w grze) ===================
+// Czas sesji stoi: przy wznowieniu `started` przesuwa się o długość pauzy, więc etapy i markery liczą tylko czas gry.
+let pauzaOd = 0;
+function otworzPauze() {
+  if (tryb !== 'gra' || trzymany || kartaOtwarta) return;
+  tryb = 'pauza'; pauzaOd = performance.now() / 1000; klawisze.clear(); mysz = false; shift = false; przeciag = null;
+  if (zablokowany) document.exitPointerLock?.();
+  $('celownik').classList.add('brak'); dzwiekKlik();
+  $('pauza').classList.remove('ukryj'); requestAnimationFrame(() => $('pauza').classList.add('wjazd'));
+  setTimeout(() => { if (tryb === 'pauza') $('pWznow').focus({preventScroll: true}); }, 60);
+  dbg('etap', 'pauza');
+}
+function ukryjPauze() {
+  if (started !== null) started += performance.now() / 1000 - pauzaOd;
+  $('pauza').classList.add('ukryj'); $('pauza').classList.remove('wjazd'); document.activeElement?.blur?.();
+  tryb = 'gra'; $('celownik').classList.remove('brak');
+}
+function zamknijPauze() {
+  if (tryb !== 'pauza') return;
+  ukryjPauze(); renderer.domElement.requestPointerLock?.()?.catch?.(() => {});   // gdy przeglądarka odmówi, mysz złapie pierwszy klawisz WASD albo klik
+}
+$('pWznow').onclick = zamknijPauze;
+$('pOdNowa').onclick = () => { if (tryb !== 'pauza') return; ukryjPauze(); reset(); rozpocznij(); };
+$('pWyjdz').onclick = () => { if (tryb !== 'pauza') return; ukryjPauze(); przerwij(); };
+$('pSterowanie').onclick = () => pokazSterowanie();
 function pokazMenu() {
   if (bohater) bohater.widoczny = true;
   if (wpuszczony) muzykaDo(GLOS_MUZYKI, 3);
@@ -1474,7 +1532,7 @@ function pokazNapisy() {
   $('menu').classList.remove('wjazd'); $('menu').classList.add('ukryj');
   const n = $('napisy'), rolka = n.querySelector('.rolka');
   n.classList.remove('ukryj', 'jedzie');
-  rolka.style.setProperty('--czas', Math.round((rolka.offsetHeight + innerHeight * 1.1) / 45) + 's');   // ok. 45 px na sekundę
+  rolka.style.setProperty('--czas', Math.round((rolka.offsetHeight + innerHeight * 1.1) / 80) + 's');   // ok. 80 px na sekundę
   requestAnimationFrame(() => n.classList.add('jedzie'));
   muzyka.currentTime = 0; muz.v = 0; muzykaDo(GLOS_MUZYKI, 2);
   clearTimeout(napisyKoniec);
@@ -1486,13 +1544,20 @@ function zamknijNapisy() {
 }
 $('mNapisy').onclick = pokazNapisy;
 // Sterowanie: osobna plansza z klawiszologią, ESC / Enter / Backspace albo „Powrót” wraca do menu.
+let sterPowrot = 'menu';
 function pokazSterowanie() {
-  tryb = 'sterowanie'; $('menu').classList.remove('wjazd'); $('menu').classList.add('ukryj');
+  sterPowrot = tryb === 'pauza' ? 'pauza' : 'menu';
+  tryb = 'sterowanie'; for (const id of ['menu', 'pauza']) { $(id).classList.remove('wjazd'); $(id).classList.add('ukryj'); }
   $('sterowanie').classList.remove('ukryj'); setTimeout(() => $('bSterowanieWroc').focus({preventScroll: true}), 50);
 }
 function zamknijSterowanie() {
   if (tryb !== 'sterowanie') return;
-  $('sterowanie').classList.add('ukryj'); tryb = 'menu'; pokazMenu();
+  $('sterowanie').classList.add('ukryj');
+  if (sterPowrot === 'pauza') {
+    tryb = 'pauza'; $('pauza').classList.remove('ukryj'); requestAnimationFrame(() => $('pauza').classList.add('wjazd'));
+    setTimeout(() => $('pSterowanie').focus({preventScroll: true}), 60); return;
+  }
+  tryb = 'menu'; pokazMenu();
   setTimeout(() => $('mSterowanie').focus({preventScroll: true}), 750);
 }
 $('mSterowanie').onclick = pokazSterowanie;
@@ -1559,6 +1624,22 @@ addEventListener('keydown', e => {
   if ($('wejscie').classList.contains('jest') && !wpuszczony) { e.preventDefault(); wpusc(); return; }
   if (tryb === 'tytul') { e.preventDefault(); wejdzDoMenu(); return; }
   if (tryb === 'napisy') { e.preventDefault(); zamknijNapisy(); return; }
+  if (tryb === 'pauza') {
+    e.preventDefault();
+    if (k === 'Escape') { if (performance.now() / 1000 - pauzaOd > .3) zamknijPauze(); return; }   // to samo ESC, które zwolniło mysz, nie zamyka pauzy
+    if (['ArrowDown', 'ArrowUp', 's', 'w'].includes(k)) {
+      const i = pauzaBtns.indexOf(document.activeElement), d = (k === 'ArrowDown' || k === 's') ? 1 : -1;
+      pauzaBtns[(i + d + pauzaBtns.length) % pauzaBtns.length].focus(); return;
+    }
+    const el = document.activeElement;
+    if ((el === $('pGlos') || el === $('pCzul')) && ['a', 'd', 'ArrowLeft', 'ArrowRight'].includes(k)) {
+      const plus = k === 'd' || k === 'ArrowRight';
+      if (el === $('pGlos')) ustawGlos(glosOg + (plus ? .05 : -.05), true); else ustawCzulosc(czulosc + (plus ? .1 : -.1));
+      dzwiekMenu(); return;
+    }
+    if ((k === 'Enter' || k === ' ') && el?.tagName === 'BUTTON') el.click();
+    return;
+  }
   if (tryb === 'sterowanie') { if (['Escape', 'Enter', 'Backspace'].includes(k)) { e.preventDefault(); zamknijSterowanie(); } return; }
   if (tryb === 'menu' && ['ArrowDown', 'ArrowUp', 's', 'w'].includes(k)) {
     e.preventDefault(); const i = menuBtns.indexOf(document.activeElement), d = (k === 'ArrowDown' || k === 's') ? 1 : -1;
@@ -1567,7 +1648,7 @@ addEventListener('keydown', e => {
   if (tryb === 'menu' && document.activeElement === suwak && (k === 'a' || k === 'd')) { e.preventDefault(); ustawGlos(glosOg + (k === 'd' ? .05 : -.05), true); dzwiekMenu(); return; }
   if (tryb === 'menu') return;                                     // Enter i spacja klikają przycisk z fokusem
   else if (k === 'Enter' && tryb === 'przelot' && przelot && POMIJANIE) { przelot.ujecie = UJECIA.length - 1; przelot.t = 1e9; }
-  else if (k === 'Escape') { if (kartaOtwarta) { zamknijDziennik(); return; } if (trzymany) { if (animPodn >= .6) odloz(); return; } przerwij(); }   // ESC przy oglądaniu odkłada przedmiot
+  else if (k === 'Escape') { if (kartaOtwarta) { zamknijDziennik(); return; } if (trzymany) { if (animPodn >= .6) odloz(); return; } if (tryb === 'gra') otworzPauze(); else przerwij(); }   // ESC przy oglądaniu odkłada przedmiot
   else if (k === ' ') { e.preventDefault(); if (tryb === 'gra' && !trzymany && !kartaOtwarta && !skok.h && !skok.v) skok.v = 4.3; }   // skok (ok. 70 cm)
   else if (k === 't') { if (started !== null) marker(3, 'TEST'); }   // marker testowy (protokół kursu: SPACJA, tu zajęta przez skok)
   else if (k === 'e') { if (trzymany) return; koniecSesji(); }
@@ -1596,7 +1677,7 @@ function debugKlatka(dt) {
   fps = Math.round(dbgKlatki / dbgAcc); dbgKlatki = 0; dbgAcc = 0;
   const p = camera.position;
   sprawdz([p.x, p.y, p.z].every(Number.isFinite), 'kamera ma NaN w pozycji', p.toArray());
-  sprawdz((started !== null) === ['gra', 'przelot'].includes(tryb), 'sesja i tryb się rozjechały', {started, tryb});
+  sprawdz((started !== null) === (['gra', 'przelot', 'pauza'].includes(tryb) || (tryb === 'sterowanie' && sterPowrot === 'pauza')), 'sesja i tryb się rozjechały', {started, tryb});
   sprawdz(tryb !== 'gra' || Math.hypot(gracz.x, gracz.z) <= R_WYSPY, 'gracz poza wyspą', [gracz.x, gracz.z]);
   sprawdz(!kartaOtwarta || !!trzymany, 'dziennik otwarty bez trzymanego przedmiotu');
   sprawdz(!(trzymany && zablokowany), 'kursor przechwycony podczas trzymania');
@@ -1624,6 +1705,7 @@ function debugKlatka(dt) {
   if (dbgSnap >= 5) { dbgSnap = 0; dbg('stan', 'migawka'); console.table(ZNALEZISKA.map(f => ({id: f.id, tytul: f.tytul, stan: f.stan, postep: +(f.postep ?? 0).toFixed(2)}))); }
 }
 window.gra = {sky, skok,
+  glos: () => audio && {master: +audio.master.gain.value.toFixed(3), tlo: +audio.faleG.gain.value.toFixed(3), muzyka: +muzyka.volume.toFixed(3), stan: audio.ac.state},
   // Próbne ujęcie: kamera i cel (y nad terenem), opcjonalnie przeniesiona skrzynia z tytułu. gra.kadr() bez argumentów wraca do normalnego.
   kadr: (k, c, b) => {
     if (!k) { kadrTest = null; return; }
@@ -1675,10 +1757,10 @@ function bramka() {
   muzyka.play().then(() => { wpuszczony = true; muzykaDo(GLOS_MUZYKI, 4); pokazNacisnij(); })
     .catch(() => { dbg('audio', 'autoodtwarzanie zablokowane: ekran wejścia'); $('wejscie').classList.add('jest'); $('bWejdz').focus(); });
 }
-Promise.all([gotowe, otoczenieGotowe]).then(() => {
+const bohaterGotowy = wczytajGLTF(A + 'treasure_chest/treasure_chest_1k.gltf').then(m => { cienie(m); dopasuj(m, 1); zbudujBohatera(m); })
+  .catch(e => dbg('blad', 'skrzynia z tytułu', e));
+Promise.all([gotowe, otoczenieGotowe, bohaterGotowy]).then(() => {
   $('zaslona').style.opacity = 0; bramka();
-  const skrzynia = ZNALEZISKA.find(f => f.typ === 'skrzynia');
-  if (skrzynia?.obiekt) zbudujBohatera(skrzynia.obiekt);
   dbg('zasoby', `wszystko wczytane w ${((performance.now() - T0) / 1000).toFixed(1)} s`, 'palm:', palmy.length);
   for (const f of ZNALEZISKA) {
     sprawdz(f.probki.length >= 10, `za mało punktów powierzchni: ${f.tytul}`, f.probki.length);
@@ -1701,7 +1783,7 @@ renderer.setAnimationLoop(() => {
   if (statek) { statek.position.y = .18 * Math.sin(czas * .55); statek.rotation.z = .025 * Math.sin(czas * .42); statek.rotation.x = .01 * Math.sin(czas * .31 + 1); }
   for (const f of ZNALEZISKA) if (f.blysk && f.blysk.visible) { const s = .35 + .3 * Math.max(0, Math.sin(czas * 2 + f.id * 2)) ** 4; f.blysk.scale.setScalar(s); }
   przebieg(dt);
-  if (tryb === 'tytul' || tryb === 'menu' || tryb === 'napisy' || tryb === 'sterowanie' || tryb === 'koniec') kameraIntro(czas, dt);
+  if (tryb === 'tytul' || tryb === 'menu' || tryb === 'napisy' || (tryb === 'sterowanie' && sterPowrot === 'menu') || tryb === 'koniec') kameraIntro(czas, dt);
   bohaterKlatka(czas); muzykaKlatka(dt);
   kopie = false; let kontekst = null;
   if (tryb === 'gra') {
