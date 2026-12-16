@@ -828,6 +828,7 @@ function glosnosc(szybko) { if (!audio) return; const g = audio.master.gain, t =
 const NAGRANIA = {fala: ['fala_1', 'fala_2', 'fala_3', 'fala_4', 'fala_5', 'fala_6'], mewa: ['mewa_1', 'mewa_2', 'mewa_3', 'mewa_4', 'mewa_5']};
 function wczytajNagrania(ac) {
   fetch(A + 'dzwieki/hover_menu.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { audio.hover = buf; }).catch(e => dbg('audio', 'brak hover_menu', e));
+  fetch(A + 'dzwieki/click_menu.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { audio.klik = buf; }).catch(e => dbg('audio', 'brak click_menu', e));
   for (const [rodzaj, pliki] of Object.entries(NAGRANIA)) audio.nagrania[rodzaj] = [];
   for (const [rodzaj, pliki] of Object.entries(NAGRANIA)) for (const n of pliki)
     fetch(A + 'dzwieki/' + n + '.ogg').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b))
@@ -867,9 +868,12 @@ function dzwiekPomocy() {
   });
 }
 // Przesunięcie w menu: cichy, krótki stuk.
+function dzwiekKlik() {                                          // kliknięcie pozycji w menu: click_menu.mp3 od Stevena
+  if (!audio?.klik) return; const src = audio.ac.createBufferSource(), g = audio.ac.createGain(); src.buffer = audio.klik; g.gain.value = .8; src.connect(g).connect(audio.ui); src.start();
+}
 function dzwiekMenu() {
   if (!audio) return;
-  if (audio.hover) { const src = audio.ac.createBufferSource(), g = audio.ac.createGain(); src.buffer = audio.hover; g.gain.value = .8; src.connect(g).connect(audio.ui); src.start(); return; }   // hover_menu.mp3 od Stevena
+  if (audio.hover) { const src = audio.ac.createBufferSource(), g = audio.ac.createGain(); src.buffer = audio.hover; g.gain.value = .35; src.connect(g).connect(audio.ui); src.start(); return; }   // hover_menu.mp3 od Stevena
   const ac = audio.ac, t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
   o.type = 'triangle'; o.frequency.setValueAtTime(1250, t); o.frequency.exponentialRampToValueAtTime(900, t + .06);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.07, t + .005); g.gain.exponentialRampToValueAtTime(.001, t + .08);
@@ -1342,6 +1346,7 @@ const opisHtml = t => escHtml(t).replace(/\[([^\]]+)\]/g, '<kbd>$1</kbd>');
 menuBtns.forEach(b => {
   b.addEventListener('focus', () => { $('mOpis').innerHTML = opisHtml(b.dataset.opis); dzwiekMenu(); });
   b.addEventListener('mouseenter', () => b.focus({preventScroll: true}));
+  if (b.tagName === 'BUTTON') b.addEventListener('click', dzwiekKlik);
 });
 const suwak = $('mGlos');
 function ustawGlos(v, zapisz) {
@@ -1358,8 +1363,8 @@ function pokazMenu() {
   requestAnimationFrame(() => $('menu').classList.add('wjazd'));
   setTimeout(() => { if (tryb === 'menu') menuBtns[0].focus({preventScroll: true}); }, 700);
 }
-// „Naciśnij dowolny klawisz”: ten sam dźwięk co najechanie w menu. Element <audio> wczytany od razu, bo Web Audio rusza dopiero przy tym klawiszu.
-const dzwiekWejscia = new Audio(A + 'dzwieki/hover_menu.mp3'); dzwiekWejscia.preload = 'auto';
+// „Naciśnij dowolny klawisz”: ten sam dźwięk co kliknięcie w menu. Element <audio> wczytany od razu, bo Web Audio rusza dopiero przy tym klawiszu.
+const dzwiekWejscia = new Audio(A + 'dzwieki/click_menu.mp3'); dzwiekWejscia.preload = 'auto';
 function wejdzDoMenu() {
   if (tryb !== 'tytul' || !tytulGotowy) return;
   startDzwiek(); const d = dzwiekWejscia.cloneNode(); d.volume = Math.min(1, .55 * mnoznik()); d.play().catch(() => {}); tryb = 'menu'; pokazMenu();

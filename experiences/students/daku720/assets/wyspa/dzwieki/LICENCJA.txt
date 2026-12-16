@@ -23,5 +23,6 @@ Autor kanału: Ollie Ambience (https://www.youtube.com/@ollieambience)
 Źródło: https://www.youtube.com/watch?v=kkOuS-4GBlE
 Licencja: NIEZNANA, nie CC0. Dodane na wyraźną decyzję Stevena 16.12.2026. Fallback w kodzie: tlo_fale.ogg (CC0).
 
-hover_menu.mp3 = dźwięk najechania na pozycję w menu, plik „hover-menu.mp3” dostarczony przez Stevena 16.12.2026
+hover_menu.mp3 = dźwięk najechania na pozycję w menu, plik „hover-menu.mp3” (wersja z 16.12.2026, 18:27) dostarczony przez Stevena
+click_menu.mp3 = dźwięk kliknięcia w menu i wejścia z ekranu tytułowego, plik „click-menu.mp3” dostarczony przez Stevena 16.12.2026
 Źródło i licencja: [DO UZUPEŁNIENIA przez Stevena]
