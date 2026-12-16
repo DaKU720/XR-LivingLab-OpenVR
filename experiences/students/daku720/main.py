@@ -1,14 +1,13 @@
 # -*- coding: utf-8 -*-
 # Copyright (c) 2026 Dawid K. s35108
 # SPDX-License-Identifier: GPL-3.0-only
-# Project: Pawilon trzech głosów
-# Na podstawie: XR Living Lab template/main.py (GPL-3.0), zmodyfikowano 2026-12-07.
-# Zmiany: sekcja TWOJA SCENA (pawilon nad wodą, dzieło generatywne, sekwencja trzech opinii).
-# Zmiany 2026-12-07 (zajęcia 3): przebieg beta (instrukcja, refleksja, zakończenie),
-# markery 15-17, SESSION_SECONDS = 280, stan „zakończono” w start/end/reset.
-"""XR Living Lab - minimal Vizard 8.3.1 starter / minimalny szablon.
-No external assets or BIOPAC required / Bez zewnetrznych zasobow i BIOPAC.
-"""
+# Project: Wyspa odkryć
+# Na podstawie: XR Living Lab template/main.py (GPL-3.0), zmodyfikowano 2026-12-07 i 2026-12-16.
+# Zmiany 2026-12-16: scena „Pawilon trzech głosów” zastąpiona wyspą z wersji przeglądarkowej
+# (web/index.html): teren, palmy, statek, cztery znaleziska do odkopania, dziennik, refleksja.
+# Markery: 15-17 etapy, 20+n kopanie, 30+n podniesienie, 40+n dziennik, 50+n odłożenie,
+# 60+n odkrycie, 70+n sekret. Stopka BIOPAC bez zmian poza stanem „zakończono”.
+"""XR Living Lab: Wyspa odkryć (Vizard 8.3.1). Desktop albo VR (OpenXR), BIOPAC niewymagany."""
 # Shared startup pattern / Wspolny schemat uruchomienia (WorldViz Vizard 8.3.1).
 import viz
 import vizact
@@ -98,306 +97,773 @@ MARKER_MODE = 'OFF'     # 'OFF', 'TTL', 'NDT'
 TTL_PORT = None         # Verified LPT I/O address / Sprawdzony adres LPT
 TTL_PULSE_SECONDS = 0.2 # Pulse width / Szerokosc impulsu
 TTL_GAP_SECONDS = 0.05  # Zero interval / Przerwa w stanie 0
-SESSION_SECONDS = 280   # wersja beta: wprowadzenie, ćwiczenie, zakończenie
+SESSION_SECONDS = 300   # twardy limit; przebieg wyspy kończy się sam ok. 285 s (END wcześniej)
 
 display = start_display()
 mode = display[0]
-# Desktop: arrows rotate view. VR: physical head tracking, no artificial motion.
-# Desktop: strzalki obracaja widok. VR: sledzenie glowy, bez sztucznego ruchu.
+# Desktop: WASD chodzi, mysz i strzałki obracają widok. VR: śledzenie głowy, bez sztucznego ruchu.
 yaw = pitch = 0.0
 
+import math
+import os
+import textwrap
+import vizmat
+
+KATALOG = os.path.dirname(os.path.abspath(__file__))
+A = os.path.join(KATALOG, 'assets', 'wyspa')
+R_WYSPY = 33.0
+OCZY = 1.6
+ZASIEG = 3.6            # z jakiej odległości można kopać i podnosić (m)
+PREDKOSC = 2.2          # chód (m/s), Shift x1.6
+CZULOSC = 120.0         # obrót widoku myszką (stopnie na szerokość okna)
+# Materiały PBR z GLB bez mapy otoczenia potrafią wyjść w Vizardzie prawie czarne (tak było z popiersiem
+# w pawilonie). Wtedy model rysujemy bez oświetlenia: tekstury skanów mają już cieniowanie.
+GLB_BEZ_SWIATLA = True
+
+T_INTRO, T_LIMIT_CWICZENIA, T_REFLEKSJA, T_OUTRO = 25.0, 235.0, 30.0, 20.0
+
+# Współrzędne jak w wersji przeglądarkowej (web/index.html, Three.js), ale Vizard ma oś z w drugą stronę:
+# punkt (x, z) z gry webowej leży tu w (x, -z). Dzięki temu teren, znaleziska i palmy są w tych samych miejscach.
+def V(x, z):
+    return x, -z
+
+def smooth(a, b, x):
+    t = max(0.0, min(1.0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+def wysokosc(x, z):
+    # Ta sama wyspa co w przeglądarce: kopuła z łagodnymi wydmami, brzeg schodzi pod wodę.
+    zw = -z
+    d = math.hypot(x, zw) / R_WYSPY
+    baza = 1.7 * (1 - smooth(.5, 1.05, d)) - 1.2 * smooth(.95, 1.4, d) - .15
+    wydmy = (.28 * math.sin(x * .27) * math.cos(zw * .23) + .1 * math.sin(x * .8 + zw * .6)) * (1 - smooth(.55, .95, d))
+    return baza + wydmy
+
+START = V(0, 5.5)
+PLAZA = [V(-3.3, 3.4), V(-1.1, 2.7), V(1.1, 2.7), V(3.3, 3.4)]   # miejsca odkładania, obok startu
+
+ZNALEZISKA = [
+    dict(id=1, x=7, z=-9, typ='obraz', tytul='Dziewiąta fala', meta='Iwan Ajwazowski, 1850, olej na płótnie',
+         opis='Na obrazie burza: złamany maszt, kilku ludzi uczepionych drewna, a za nimi rośnie fala. Żeglarze wierzyli, że dziewiąta z kolei jest najgroźniejsza, stąd tytuł. Wyżej słońce przebija się przez chmury i zalewa wodę złotem. To reprodukcja „Dziewiątej fali” Iwana Ajwazowskiego z 1850 roku. Oryginał wisi w Muzeum Rosyjskim w Petersburgu.',
+         sekret='Z tyłu tylko surowe płótno na krośnie. Cała ta burza mieści się w cienkiej warstwie farby.',
+         zrodlo='Reprodukcja: Wikimedia Commons (Google Art Project), domena publiczna. Rama: Poly Haven, CC0.'),
+    dict(id=2, x=-10, z=-3, typ='waza', tytul='Waza apteczna', meta='Hydria z Savony, koniec XVII wieku, majolika',
+         opis='Niebieska waza z majoliki, apteczna hydria zrobiona w Savonie we Włoszech pod koniec XVII wieku. Na wstędze napis „Aquæ Plantag:s”, czyli trzymano w niej wodę z babki zwyczajnej. Herbarz Marcina Siennika z 1568 roku zalecał ją na rany i na ból zębów. Uchwyty kończą się głowami dziwnych zwierząt, a u dołu wystaje maszkaron. Jego pyszczek, zatkany korkiem, służył do nalewania. Oryginał jest w Muzeum Farmacji UJ CM w Krakowie, w kolekcji, którą w 1976 roku podarował muzeum londyński aptekarz Mateusz Grabowski.',
+         sekret='Z tyłu centaur zabija smoka. Z przodu tego nie widać, tam człowiek trzyma na smyczy smoka o dwóch głowach.',
+         zrodlo='Model 3D: Wirtualne Muzea Małopolski, CC0. Muzeum Farmacji UJ CM, nr inw. KGZ 5919, fakty z opisu na muzea.malopolska.pl.'),
+    dict(id=3, x=-13, z=9, typ='godlo', tytul='Godło Królestwa Polskiego', meta='Z apteki w Jędrzejowie, 1815-1830, żeliwo i drewno',
+         opis='Godło Królestwa Polskiego, odlane z żeliwa. Po 1815 roku takie godła wieszano nad wejściem do aptek, to wisiało w Jędrzejowie. Dwugłowy orzeł trzyma w szponach berło i jabłko, a na piersi ma drewnianą tarczę z Białym Orłem. Oryginał jest w Muzeum Farmacji UJ CM w Krakowie, numer KGZ 5200.',
+         sekret='Z tyłu sterczą żelazne haki. Na nich godło wisiało nad drzwiami apteki.',
+         zrodlo='Model 3D: Wirtualne Muzea Małopolski, CC0. Opis na podstawie tekstu Katarzyny Jaworskiej (Muzeum Farmacji UJ CM), CC BY 4.0.'),
+    dict(id=4, x=4, z=10, typ='stanczyk', tytul='Stańczyk', meta='Jan Matejko, 1862, olej na płótnie',
+         opis='Błazen w czerwieni siedzi sam w komnacie, a za drzwiami trwa bal na dworze królowej Bony. Na stole leży list z wiadomością, że Smoleńsk został stracony. Wszyscy się bawią, a jedyny, który rozumie, co to znaczy, to ten, którego nikt nie traktuje poważnie. To „Stańczyk” Jana Matejki z 1862 roku. Oryginał jest w Muzeum Narodowym w Warszawie.',
+         sekret='Z tyłu tylko deski ramy. Wróć do przodu i spójrz w prawo: za drzwiami tańczą i nikt nie patrzy w stronę błazna.',
+         zrodlo='Obraz: domena publiczna. Model ramy z obrazem: Pedro Belthori, „Wooden art frame - Stańczyk (1862)”, Sketchfab, CC BY 4.0.'),
+]
+for f in ZNALEZISKA:
+    f['x'], f['z'] = V(f['x'], f['z'])
+    f['plaski'] = f['typ'] in ('obraz', 'stanczyk')    # obrazy w ramach: trzymane dalej, stoją pionowo na plaży
+if mode == 'VR':
+    # W goglach nie ma sztucznego chodzenia: kopce leżą łukiem w zasięgu ręki wokół miejsca startu.
+    for i, f in enumerate(ZNALEZISKA):
+        kat = math.radians(-54 + 36 * i)
+        f['x'], f['z'] = START[0] + 2.1 * math.sin(kat), START[1] + 2.1 * math.cos(kat)
+    PLAZA = [(START[0] + 1.3 * math.sin(math.radians(k)), START[1] - 1.3 * math.cos(math.radians(k))) for k in (-50, -17, 17, 50)]
+
+# ----- Świat: niebo, słońce, teren, morze -----
+viz.clearcolor(.62, .78, .92)
+viz.MainView.getHeadLight().intensity(.45)
+slonce = viz.addDirectionalLight()
+slonce.setEuler([-35, 22, 0])        # popołudnie, słońce nisko
+slonce.color([1.0, .87, .68])
+slonce.intensity(.9)
+viz.fogcolor(.66, .8, .92)
+viz.fog(60, 400)
+
+def tekstura(nazwa, powtarzaj=False):
+    try:
+        t = viz.addTexture(os.path.join(A, nazwa))
+        if powtarzaj:
+            t.wrap(viz.WRAP_S, viz.REPEAT)
+            t.wrap(viz.WRAP_T, viz.REPEAT)
+        return t
+    except Exception as exc:
+        print('Brak tekstury / Missing texture:', nazwa, exc)
+        return None
+
+PIASEK = tekstura(os.path.join('coast_sand_01', 'coast_sand_01_diff_1k.jpg'), True)
+
+def zbuduj_teren():
+    # Siatka trójkątów nad całą wyspą, wysokość z wysokosc(); piasek powtarza się co 4 m.
+    N, R = 110, R_WYSPY * 1.45
+    krok = 2 * R / N
+    def p(i, j):
+        x, z = -R + i * krok, -R + j * krok
+        y = wysokosc(x, z)
+        nx = wysokosc(x - .3, z) - wysokosc(x + .3, z)
+        nz = wysokosc(x, z - .3) - wysokosc(x, z + .3)
+        dl = math.sqrt(nx * nx + .36 + nz * nz)
+        return (x, y, z), (nx / dl, .6 / dl, nz / dl), (x / 4.0, z / 4.0)
+    siatka = [[p(i, j) for j in range(N + 1)] for i in range(N + 1)]
+    viz.startLayer(viz.TRIANGLES)
+    viz.vertexColor(.98, .93, .84)
+    for i in range(N):
+        for j in range(N):
+            a, b, c, d = siatka[i][j], siatka[i + 1][j], siatka[i + 1][j + 1], siatka[i][j + 1]
+            for v in (a, c, b, a, d, c):
+                viz.normal(*v[1])
+                viz.texCoord(*v[2])
+                viz.vertex(*v[0])
+    teren = viz.endLayer()
+    teren.disable(viz.CULL_FACE)
+    if PIASEK:
+        teren.texture(PIASEK)
+    return teren
+
+teren = zbuduj_teren()
+morze = vizshape.addPlane(size=[900, 900])
+morze.setPosition([0, 0, 0])
+morze.color([.12, .42, .52])
+morze.specular([.6, .6, .6])
+morze.shininess(60)
+morze.alpha(.88)
+
+def wczytaj(sciezka):
+    # Wczytuje GLB/glTF z assets/wyspa; None, gdy pliku brak (program działa dalej bez tego modelu).
+    pelna = os.path.join(A, sciezka)
+    if not os.path.exists(pelna):
+        print('Brak modelu / Missing model:', sciezka)
+        return None
+    try:
+        m = viz.addChild(pelna)
+    except Exception as exc:
+        print('Nie wczytano / Load failed:', sciezka, exc)
+        return None
+    if GLB_BEZ_SWIATLA:
+        m.disable(viz.LIGHTING, op=viz.OP_OVERRIDE)
+    return m
+
+def dopasuj(model, rozmiar, yaw_modelu=0):
+    # Obraca model (poprawka osi skanu), skaluje do rozmiaru i centruje w nowej grupie.
+    uchwyt = viz.addGroup()
+    obrot = viz.addGroup(parent=uchwyt)
+    model.setParent(obrot)
+    obrot.setEuler([yaw_modelu, 0, 0])
+    box = obrot.getBoundingBox(viz.ABS_GLOBAL)       # uchwyt stoi jeszcze w (0,0,0): global = lokalny
+    s = rozmiar / max(box.width, box.height, box.depth, 1e-6)
+    obrot.setScale([s, s, s])
+    box = obrot.getBoundingBox(viz.ABS_GLOBAL)
+    cx, cy, cz = box.center
+    obrot.setPosition([-cx, -cy, -cz])
+    return uchwyt
+
+# ----- Palmy i statek (te same miejsca co w przeglądarce, ziarno 11) -----
+PALMY_MODELE = ['01_prosta', '02_wygieta', '03_podwojna', '04_podwojna_wygieta', '05_potrojna', '06_v2', '07_lowpoly']
+
+def posadz_palmy():
+    s = [11]
+    def los():
+        s[0] = (s[0] * 16807) % 2147483647
+        return s[0] / 2147483647.0
+    zajete = [(f['x'], f['z'], 3.5) for f in ZNALEZISKA] + [(START[0], START[1], 4)] + [(x, z, 2.5) for x, z in PLAZA]
+    zajete += [V(-7, 26) + (4,), V(-26.5, -8.5) + (5,), V(13, 13) + (5.5,)]
+    miejsca = []
+    def wolne(x, z):
+        return (not any(math.hypot(zx - x, zz - z) < r for zx, zz, r in zajete)
+                and not any(math.hypot(px - x, pz - z) < 3.2 for px, pz, _, _, _ in miejsca))
+    def dodaj(x, z):
+        miejsca.append((x, z, 5 + los() ** 1.4 * 5.5, los() * 360, int(los() * len(PALMY_MODELE))))
+    for i in range(40):
+        if len(miejsca) >= 26:
+            break
+        a, d = los() * 2 * math.pi, R_WYSPY * (.18 + .62 * math.sqrt(los()))
+        x, z = math.cos(a) * d, math.sin(a) * d
+        if wolne(x, z):
+            dodaj(x, z)
+    n = 0
+    for i in range(60):
+        if n >= 10:
+            break
+        a, d = los() * 2 * math.pi, R_WYSPY * .38 * math.sqrt(los())
+        x, z = math.cos(a) * d, math.sin(a) * d
+        if wolne(x, z):
+            dodaj(x, z)
+            n += 1
+    wzory = {}
+    for x, z, h, kat, w in miejsca:
+        nazwa = PALMY_MODELE[w]
+        if nazwa not in wzory:
+            wzory[nazwa] = wczytaj(os.path.join('palmy', nazwa + '.glb'))
+            if wzory[nazwa] is not None:
+                wzory[nazwa].visible(False)
+        wzor = wzory[nazwa]
+        if wzor is None:
+            continue
+        p = wzor.clone()
+        p.visible(True)
+        p.setScale([h / 6.0] * 3)
+        p.setPosition([x, wysokosc(x, z) - .1, z])
+        p.setEuler([kat, 0, 0])
+    print('Palmy / Palms:', len(miejsca))
+
+posadz_palmy()
+statek = wczytaj(os.path.join('otoczenie', 'ship_pinnace.glb'))
+if statek is not None:
+    sx, sz = V(-48, -62)
+    statek.setPosition([sx, -2.6, sz])
+    statek.setEuler([math.degrees(math.atan2(sx, sz)) + 90, 0, 0])    # burtą do wyspy
+
+# ----- Znaleziska, kopce i błyski -----
+def zbuduj_znalezisko(f):
+    t = f['typ']
+    u = None
+    if t == 'obraz':
+        rama = wczytaj(os.path.join('fancy_picture_frame_02', 'fancy_picture_frame_02_1k.gltf'))
+        if rama is not None:
+            u = dopasuj(rama, 1.5)
+            box = u.getBoundingBox(viz.ABS_GLOBAL)
+            plotno = vizshape.addQuad(size=[box.width * .62, box.height * .72])
+            plotno.setParent(u)
+            plotno.setPosition([0, 0, -box.depth * .12])
+            plotno.texture(tekstura(os.path.join('obrazy', 'dziewiata_fala.jpg')))
+            plotno.disable(viz.LIGHTING)
+            plotno.disable(viz.CULL_FACE)
+    elif t == 'waza':
+        m = wczytaj('waza.glb')
+        u = dopasuj(m, .7) if m else None
+    elif t == 'stanczyk':
+        m = wczytaj('stanczyk.glb')
+        u = dopasuj(m, 1.5, -90) if m else None      # model ma obraz zwrócony w bok
+    elif t == 'godlo':
+        m = wczytaj('godlo.glb')
+        u = dopasuj(m, 1.0, 90) if m else None       # skan ma przód w bok
+    if u is None:
+        u = viz.addGroup()
+        zast = vizshape.addBox(size=[.8, .5, .6])
+        zast.setParent(u)
+        zast.color([.69, .5, .25])
+    return u
+
+def zakop(f):
+    # Przedmiot leży w piasku pod kopcem, wystaje tylko róg. Pozy jak w przeglądarce.
+    u = f['uchwyt']
+    u.setParent(viz.WORLD)
+    y0 = wysokosc(f['x'], f['z'])
+    poza = {'obraz': [30, 70, 0], 'stanczyk': [30, 70, 0], 'waza': [40, 0, 80], 'godlo': [-35, -78, 5]}[f['typ']]
+    f['y_zakop'] = y0 - (.25 if f['plaski'] else .2)
+    u.setPosition([f['x'], f['y_zakop'], f['z']])
+    u.setEuler(poza)
+    f['kopiec'].setPosition([f['x'], y0 - .04, f['z']])
+    f['kopiec'].setScale([1.25, .4, 1.25])
+    f['kopiec'].visible(True)
+    f['blysk'].setPosition([f['x'], y0 + .6, f['z']])
+    f['blysk'].visible(True)
+    f.update(stan='zakopany', postep=0.0, sekret_znany=False, przeczytany=False, ponownie=False, miejsce=None, anim=None)
+
+for f in ZNALEZISKA:
+    f['uchwyt'] = zbuduj_znalezisko(f)
+    k = vizshape.addSphere(radius=1.0, slices=28, stacks=14)
+    k.color([.98, .92, .8])
+    if PIASEK:
+        k.texture(PIASEK)
+    f['kopiec'] = k
+    b = vizshape.addSphere(radius=.07)
+    b.color([1, .86, .45])
+    b.emissive([1, .8, .35])
+    b.disable(viz.LIGHTING)
+    f['blysk'] = b
+    zakop(f)
+
+# Uchwyt trzymanego przedmiotu jedzie razem z widokiem (w VR z głową).
+trzymak = viz.addGroup()
+viz.link(viz.MainView, trzymak)
+
+# ----- Napisy: podpowiedź, napis kinowy, dziennik -----
+class Napis:
+    # Na monitorze tekst na ekranie; w goglach tekst 3D przed oczami (ekran 2D nie jest widoczny w HMD).
+    def __init__(self, gdzie, srodek=False):
+        if mode == 'VR':
+            self.t = viz.addText3D('')
+            self.t.setScale([.045] * 3)
+            self.t.alignment(viz.ALIGN_CENTER_CENTER)
+            self.t.disable(viz.LIGHTING)
+            link = viz.link(viz.MainView, self.t)
+            link.preTrans([0, -.35 if not srodek else -.1, 1.6])
+        else:
+            self.t = viz.addText('', viz.SCREEN)
+            self.t.alignment(viz.ALIGN_CENTER_CENTER if srodek else viz.ALIGN_LEFT_TOP)
+            self.t.setPosition(gdzie)
+            self.t.fontSize(30 if srodek else 24)
+        self.t.color([1, .98, .92])
+        self.t.setBackdrop(viz.BACKDROP_OUTLINE)
+        self.t.setBackdropColor([.06, .07, .08])
+        self.biezacy = None
+
+    def __call__(self, tekst):
+        tekst = tekst or ''
+        if tekst != self.biezacy:
+            self.biezacy = tekst
+            self.t.message(tekst)
+
+pomoc = Napis([.03, .95])
+kino = Napis([.5, .16], srodek=True)
+
+KLAWISZE = ({'kop': 'przytrzymaj grip (chwyt)', 'akcja': 'X', 'odloz': 'Y', 'obrot': 'Przedmiot obraca się sam.'}
+            if mode == 'VR' else
+            {'kop': 'przytrzymaj lewy przycisk myszy', 'akcja': 'F', 'odloz': 'Q', 'obrot': 'Obracaj go myszką albo strzałkami.'})
+
+TUSZ = [.16, .11, .05]
+
+def tekst3d(rodzic, napis, pos, skala, kolor=TUSZ):
+    t = viz.addText3D(napis, parent=rodzic)
+    t.alignment(viz.ALIGN_LEFT_TOP)
+    t.setPosition(pos)
+    t.setScale([skala] * 3)
+    t.color(kolor)
+    t.disable(viz.LIGHTING)
+    return t
+
+class Dziennik:
+    # Kartka starego notatnika jako panel 3D: działa tak samo na monitorze i w goglach.
+    def __init__(self):
+        self.g = viz.addGroup()
+        kartka = vizshape.addQuad(size=[1.0, 1.08])
+        kartka.setParent(self.g)
+        kartka.color([.93, .86, .7])
+        kartka.disable(viz.LIGHTING)
+        kartka.disable(viz.CULL_FACE)
+        L, T = -.44, .5
+        self.naglowek = tekst3d(self.g, '', [L, T, -.002], .028, [.35, .24, .12])
+        self.tytul = tekst3d(self.g, '', [L, T - .06, -.002], .065)
+        self.meta = tekst3d(self.g, '', [L, T - .15, -.002], .026, [.33, .25, .14])
+        self.zdjecie = vizshape.addQuad(size=[.34, .25])
+        self.zdjecie.setParent(self.g)
+        self.zdjecie.setPosition([.24, T - .16, -.003])
+        self.zdjecie.disable(viz.LIGHTING)
+        self.opis = tekst3d(self.g, '', [L, T - .32, -.002], .028)
+        self.dopisek = tekst3d(self.g, '', [L, T - .76, -.002], .027, [.42, .16, .07])
+        self.zrodlo = tekst3d(self.g, '', [L, T - .9, -.002], .019, [.33, .25, .14])
+        self.przyciski = tekst3d(self.g, '', [L, T - 1.0, -.002], .027, [.25, .1, .04])
+        self.g.visible(False)
+        self.otwarty = False
+
+    def wypelnij(self, f):
+        self.naglowek.message('Dziennik odkryć · Wpis %d' % f['id'])
+        self.tytul.message(f['tytul'])
+        self.meta.message(textwrap.fill(f['meta'], 30))
+        self.opis.message(textwrap.fill(f['opis'], 54))
+        self.dopisek.message(textwrap.fill(f['sekret'], 54) if f['sekret_znany']
+                             else 'Coś jeszcze? Obróć przedmiot i przyjrzyj mu się z każdej strony.')
+        self.zrodlo.message(textwrap.fill(f['zrodlo'], 80))
+        self.przyciski.message('%s: odłóż na plażę     %s: obejrzyj jeszcze' % (KLAWISZE['akcja'], KLAWISZE['odloz']))
+        obraz = {'obraz': 'dziewiata_fala.jpg', 'stanczyk': 'stanczyk.jpg'}.get(f['typ'])
+        if obraz:
+            self.zdjecie.texture(tekstura(os.path.join('obrazy', obraz)))
+            self.zdjecie.color([.9, .8, .62])           # odbitka w sepii
+        self.zdjecie.visible(bool(obraz))
+
+    def otworz(self, f):
+        self.wypelnij(f)
+        # Kartka staje raz przed widzem i już się nie rusza (w goglach bez przyklejania do głowy).
+        m = viz.MainView.getMatrix()
+        przod = m.getForward()
+        przod = [przod[0], 0, przod[2]]
+        dl = math.hypot(przod[0], przod[2]) or 1
+        przod = [przod[0] / dl, 0, przod[2] / dl]
+        prawo = [przod[2], 0, -przod[0]]
+        oko = viz.MainView.getPosition()
+        self.g.setPosition([oko[0] + przod[0] * 1.25 + prawo[0] * .32, oko[1] - .05, oko[2] + przod[2] * 1.25 + prawo[2] * .32])
+        self.g.setEuler([math.degrees(math.atan2(przod[0], przod[2])) - 12, 0, 0])
+        self.g.visible(True)
+        self.otwarty = True
+
+    def zamknij(self):
+        self.g.visible(False)
+        self.otwarty = False
+
+dziennik = Dziennik()
+
+def zdarzenie(kod, nazwa):
+    fn = globals().get('marker')      # stopka BIOPAC (niżej); w trybie OFF tylko konsola
+    if fn is not None:
+        fn(kod, nazwa)
+
+# ----- Gracz (desktop) -----
+gracz = {'x': START[0], 'z': START[1]}
+mysz = {'dx': 0.0, 'dy': 0.0}
+
+def ruch_myszy(e):
+    mysz['dx'] += getattr(e, 'dx', 0.0)
+    mysz['dy'] += getattr(e, 'dy', 0.0)
+
+if mode == 'DESKTOP':
+    viz.callback(viz.MOUSE_MOVE_EVENT, ruch_myszy)
+    viz.mouse.setTrap(viz.ON)
+    viz.mouse.setVisible(viz.OFF)
+else:
+    vr_link = display[4]
+    try:
+        vr_link.setOffset([START[0], wysokosc(*START), START[1]])   # podłoga gogli = piasek przy starcie
+    except Exception as exc:
+        print('Nie ustawiono pozycji w VR / VR offset failed:', exc)
+
 def look():
+    # Wywoływane co klatkę przez stopkę: chodzenie i rozglądanie (tylko monitor).
     global yaw, pitch
     if mode != 'DESKTOP':
         return
     dt = min(viz.getFrameElapsed(), .1)
-    yaw += 55 * dt * (int(viz.key.isDown(viz.KEY_RIGHT)) - int(viz.key.isDown(viz.KEY_LEFT)))
-    pitch += 40 * dt * (int(viz.key.isDown(viz.KEY_DOWN)) - int(viz.key.isDown(viz.KEY_UP)))
+    dx, dy = mysz['dx'], mysz['dy']
+    mysz['dx'] = mysz['dy'] = 0.0
+    if stan['trzymany'] is not None:
+        if not dziennik.otwarty:                    # mysz obraca przedmiot zamiast widoku
+            stan['ogl_y'] += dx * 240 + 90 * dt * (int(viz.key.isDown(viz.KEY_RIGHT)) - int(viz.key.isDown(viz.KEY_LEFT)))
+            stan['ogl_x'] += -dy * 240 + 70 * dt * (int(viz.key.isDown(viz.KEY_DOWN)) - int(viz.key.isDown(viz.KEY_UP)))
+            stan['ogl_x'] = max(-85, min(85, stan['ogl_x']))
+        return
+    yaw += dx * CZULOSC + 55 * dt * (int(viz.key.isDown(viz.KEY_RIGHT)) - int(viz.key.isDown(viz.KEY_LEFT)))
+    pitch += -dy * CZULOSC * .75 + 40 * dt * (int(viz.key.isDown(viz.KEY_DOWN)) - int(viz.key.isDown(viz.KEY_UP)))
     pitch = max(-80, min(80, pitch))
+    przod = int(viz.key.isDown('w')) - int(viz.key.isDown('s'))
+    bok = int(viz.key.isDown('d')) - int(viz.key.isDown('a'))
+    if przod or bok:
+        szybko = 1.6 if viz.key.isDown(viz.KEY_SHIFT_L) else 1.0
+        r = math.radians(yaw)
+        n = math.hypot(przod, bok)
+        vx = (math.sin(r) * przod + math.cos(r) * bok) / n
+        vz = (math.cos(r) * przod - math.sin(r) * bok) / n
+        nx, nz = gracz['x'] + vx * PREDKOSC * szybko * dt, gracz['z'] + vz * PREDKOSC * szybko * dt
+        if math.hypot(nx, nz) < R_WYSPY - 3:         # nie wchodzimy do morza
+            gracz['x'], gracz['z'] = nx, nz
+        if stan['ruch_start'] is None and stan['sesja'] is not None:
+            stan['ruch_start'] = time.monotonic()
+    viz.MainView.setPosition([gracz['x'], max(wysokosc(gracz['x'], gracz['z']), .2) + OCZY, gracz['z']])
     viz.MainView.setEuler([yaw, pitch, 0])
 
 def home():
     global yaw, pitch
     if mode == 'DESKTOP':
         yaw = pitch = 0.0
-        viz.MainView.setPosition([0, 1.55, 0])
+        gracz['x'], gracz['z'] = START
+        viz.MainView.setPosition([START[0], wysokosc(*START) + OCZY, START[1]])
         viz.MainView.setEuler([0, 0, 0])
 
-# ----- YOUR SCENE / TWOJA SCENA -----
-# Pawilon trzech głosów (Dawid K. s35108, 2026).
-# Ćwiczenie 6 z katalogu kursu „Dzieło pozostaje, oceny się zmieniają”
-# (MBCT, decentracja) w środowisku realistycznym nr 10 „Pawilon nad wodą”.
-# Pawilon jest generowany kodem (vizshape). Dzieło: marmurowe popiersie
-# „Marble Bust 01” (Rico Cilliers, Poly Haven, CC0) z katalogu assets/;
-# gdy pliku brak, wczytywane jest zapasowe dzieło generatywne.
-# Dzieło jest statyczne: zmieniają się tylko opinie, nigdy samo dzieło.
-# Kamera nie jest przesuwana przez program; brak migotania, zmiany są powolne.
-import math
-import os
-import random
+home()
 
-WATER_Y = -0.35        # poziom wody; podłoga pawilonu jest na wysokości 0
-ART_Z = 3.2            # odległość dzieła od punktu widzenia (m)
-ART_Y = 1.5            # środek dzieła, mniej więcej na wysokości oczu
-COKOL_H = 1.0         # wysokość cokołu pod popiersiem (m)
-BUST_HEIGHT = 0.85     # docelowa wysokość popiersia po skalowaniu (m)
-BUST_YAW = 0.0         # obrót popiersia wokół osi pionowej, tak by patrzyło na widza
-# Ścieżka względna, liczona od położenia skryptu (działa w każdym klonie).
-KATALOG = os.path.dirname(os.path.abspath(__file__))
-BUST_PATH = os.path.join(KATALOG, 'assets', 'marble_bust_01', 'marble_bust_01_1k.gltf')
+# ----- Celowanie, kopanie, podnoszenie, odkładanie -----
+def cel(lista, zasieg=ZASIEG, promien=.9):
+    # Najbliższy przedmiot na linii wzroku (w VR wzrok głowy): odległość od promienia < promien.
+    oko = viz.MainView.getPosition()
+    fw = viz.MainView.getMatrix().getForward()
+    naj, naj_d = None, 1e9
+    for f, (px, py, pz) in lista:
+        v = [px - oko[0], py - oko[1], pz - oko[2]]
+        wzdluz = v[0] * fw[0] + v[1] * fw[1] + v[2] * fw[2]
+        if wzdluz <= 0 or wzdluz > zasieg + promien:
+            continue
+        bok = math.sqrt(max(0.0, v[0] ** 2 + v[1] ** 2 + v[2] ** 2 - wzdluz ** 2))
+        if bok < promien and wzdluz < naj_d:
+            naj, naj_d = f, wzdluz
+    return naj
 
-KOLORY = {
-    'ochra':   [.85, .62, .25],
-    'granat':  [.12, .22, .45],
-    'koral':   [.90, .45, .38],
-    'kosc':    [.93, .90, .84],
-    'morski':  [.20, .50, .50],
-    'drewno':  [.55, .42, .30],
-    'kamien':  [.80, .79, .76],
-    'woda':    [.23, .38, .45],
-}
+def cel_kopiec():
+    return cel([(f, (f['x'], wysokosc(f['x'], f['z']) + .1, f['z'])) for f in ZNALEZISKA if f['stan'] in ('zakopany', 'odkopywany')])
 
-viz.clearcolor(.74, .81, .86)
-viz.MainView.getHeadLight().intensity(.55)
-slonce = viz.addDirectionalLight()
-slonce.setEuler([35, 50, 0])
-slonce.color([1.0, .94, .84])
-slonce.intensity(.75)
+def cel_odlozony():
+    return cel([(f, f['uchwyt'].getPosition(viz.ABS_GLOBAL)) for f in ZNALEZISKA if f['stan'] == 'odlozony' and f['anim'] is None], promien=.7)
 
-def dodaj(node, parent, kolor, pos=None, euler=None):
-    node.setParent(parent)
-    node.color(kolor)
-    if pos is not None:
-        node.setPosition(pos)
-    if euler is not None:
-        node.setEuler(euler)
-    return node
+def kop(f, dt):
+    if f['stan'] == 'zakopany':
+        f['stan'] = 'odkopywany'
+        zdarzenie(20 + f['id'], 'DIG_%d' % f['id'])
+    przed = f['postep']
+    f['postep'] = min(1.0, f['postep'] + dt / 3.2)
+    e = min(1.0, f['postep'] / .7)
+    f['kopiec'].setScale([1.25, max(.03, .4 * (1 - e)), 1.25])
+    y0 = wysokosc(f['x'], f['z'])
+    f['uchwyt'].setPosition([f['x'], f['y_zakop'] + (y0 + .05 - f['y_zakop']) * e * .6, f['z']])
+    if przed < .7 <= f['postep']:
+        zdarzenie(60 + f['id'], 'REVEAL_%d' % f['id'])
 
-def zbuduj_dzielo(parent):
-    # Wieloznaczna abstrakcja: pierścienie, rdzeń, linia i „rój” punktów.
-    # Ziarno losowania jest stałe, więc dzieło wygląda zawsze tak samo.
-    art = viz.addGroup(parent=parent)
-    art.setPosition([0, ART_Y, ART_Z])
-    dodaj(vizshape.addTorus(radius=.55, tubeRadius=.035, axis=vizshape.AXIS_Z), art, KOLORY['ochra'])
-    dodaj(vizshape.addTorus(radius=.36, tubeRadius=.05, axis=vizshape.AXIS_Z), art, KOLORY['granat'], euler=[35, 20, 0])
-    dodaj(vizshape.addSphere(radius=.15), art, KOLORY['koral'], pos=[.10, .06, 0])
-    dodaj(vizshape.addCylinder(height=1.1, radius=.012), art, KOLORY['kosc'], euler=[0, 0, -28])
-    dodaj(vizshape.addQuad(size=[.45, .45]), art, KOLORY['morski'], pos=[-.25, -.20, -.12], euler=[20, 0, 15])
-    los = random.Random(2026)
-    paleta = [KOLORY['ochra'], KOLORY['koral'], KOLORY['kosc'], KOLORY['morski']]
-    for i in range(11):
-        kat = i * 2.39996              # kąt złoty: spiralny, „naturalny” układ
-        r = .12 + .05 * i
-        pos = [r * math.cos(kat), r * math.sin(kat), los.uniform(-.15, .15)]
-        dodaj(vizshape.addSphere(radius=los.uniform(.025, .07)), art, los.choice(paleta), pos=pos)
-    return art
+def podnies(f):
+    ponownie = f['stan'] == 'odlozony'
+    f['ponownie'] = ponownie
+    f['stan'] = 'podniesiony'
+    f['blysk'].visible(False)
+    f['kopiec'].visible(False)
+    u = f['uchwyt']
+    m = u.getMatrix(viz.ABS_GLOBAL)
+    u.setParent(trzymak)
+    u.setMatrix(m, viz.ABS_GLOBAL)
+    stan.update(trzymany=f, ogl_x=0.0, ogl_y=0.0, t_podn=time.monotonic())
+    if not ponownie:
+        zdarzenie(30 + f['id'], 'FOUND_%d' % f['id'])
 
-def zbuduj_swiat(parent):
-    # Pomost pawilonu: od wody do poziomu 0 (podłoga w VR).
-    dodaj(vizshape.addBox(size=[7, -WATER_Y, 7]), parent, KOLORY['drewno'], pos=[0, WATER_Y / 2, 1.5])
-    # Cztery smukłe kolumny i lekki dach.
-    for x in (-3.2, 3.2):
-        for z in (-1.7, 4.7):
-            dodaj(vizshape.addCylinder(height=3.0, radius=.09), parent, KOLORY['kamien'], pos=[x, 1.5, z])
-    dach = dodaj(vizshape.addBox(size=[7.2, .12, 7.2]), parent, [.72, .71, .68], pos=[0, 3.06, 1.5])
-    dach.disable(viz.LIGHTING)      # spód dachu nie jest oświetlony; bez tego był czarny
-    # Cokół i dzieło: popiersie z assets/ albo zapasowa abstrakcja generatywna.
-    if not zbuduj_popiersie(parent):
-        dodaj(vizshape.addBox(size=[.7, .8, .7]), parent, KOLORY['kamien'], pos=[0, .4, ART_Z])
-        zbuduj_dzielo(parent)
+def odloz():
+    f = stan['trzymany']
+    if f is None:
+        return
+    dziennik.zamknij()
+    stan['trzymany'] = None
+    ponownie, f['ponownie'] = f['ponownie'], False
+    if not ponownie:
+        f['miejsce'] = PLAZA[len([z for z in ZNALEZISKA if z['stan'] == 'odlozony'])]
+    f['stan'] = 'odlozony'
+    if not ponownie:
+        zdarzenie(50 + f['id'], 'PLACED_%d' % f['id'])
+    u = f['uchwyt']
+    m = u.getMatrix(viz.ABS_GLOBAL)
+    u.setParent(viz.WORLD)
+    u.setMatrix(m, viz.ABS_GLOBAL)
+    x, z = f['miejsce']
+    # Przodem do miejsca startu; wysokość z ramki bryły, żeby przedmiot stał spodem na piasku.
+    kat = math.degrees(math.atan2(START[0] - x, (START[1] - 3) - z))
+    od_p, od_q = u.getPosition(viz.ABS_GLOBAL), u.getQuat(viz.ABS_GLOBAL)
+    u.setEuler([kat + 180, 0, 0])
+    u.setPosition([x, 0, z])
+    box = u.getBoundingBox(viz.ABS_GLOBAL)
+    do_p, do_q = [x, wysokosc(x, z) - box.ymin + .03, z], u.getQuat(viz.ABS_GLOBAL)
+    u.setPosition(od_p, viz.ABS_GLOBAL)
+    u.setQuat(od_q, viz.ABS_GLOBAL)
+    f['anim'] = {'od_p': od_p, 'od_q': od_q, 'do_p': do_p, 'do_q': do_q, 't': 0.0}
+    if ponownie:
+        return
+    zostalo = len([z for z in ZNALEZISKA if z['stan'] != 'odlozony'])
+    if zostalo:
+        wskaz('Zostało jeszcze jedno znalezisko. Szukaj błysku.' if zostalo == 1 else
+              'Zostały jeszcze %d znaleziska. Szukaj błysków.' % zostalo, 6)
+    else:
+        stan['wszystkie_od'] = time.monotonic()
 
-DZIELO = {'popiersie': False}   # które dzieło zostało wczytane (dobór opinii)
+def slerp(a, b, t):
+    d = sum(x * y for x, y in zip(a, b))
+    if d < 0:
+        b, d = [-x for x in b], -d
+    if d > .9995:
+        q = [x + (y - x) * t for x, y in zip(a, b)]
+    else:
+        th = math.acos(d)
+        s = math.sin(th)
+        q = [(math.sin((1 - t) * th) * x + math.sin(t * th) * y) / s for x, y in zip(a, b)]
+    n = math.sqrt(sum(x * x for x in q)) or 1
+    return [x / n for x in q]
 
-def zbuduj_popiersie(parent):
-    # Wczytuje model, skaluje go do BUST_HEIGHT i stawia na cokole.
-    # Zwraca False, gdy pliku nie ma albo model jest pusty.
-    if not os.path.exists(BUST_PATH):
-        print('Brak modelu popiersia, dzieło zapasowe:', BUST_PATH)
-        return False
-    model = viz.addChild(BUST_PATH)
-    box = model.getBoundingBox()
-    if box.height <= 0:
-        model.remove()
-        print('Model popiersia pusty, dzieło zapasowe')
-        return False
-    dodaj(vizshape.addBox(size=[.55, COKOL_H, .55]), parent, [.36, .37, .40], pos=[0, COKOL_H / 2, ART_Z])
-    s = BUST_HEIGHT / box.height
-    cx, cy, cz = box.center
-    uchwyt = viz.addGroup(parent=parent)
-    uchwyt.setPosition([0, COKOL_H, ART_Z])
-    uchwyt.setEuler([BUST_YAW, 0, 0])
-    model.setParent(uchwyt)
-    model.setScale([s, s, s])
-    model.setPosition([-cx * s, -box.ymin * s, -cz * s])
-    # Materiał PBR z glTF bez mapy otoczenia renderował się prawie na czarno.
-    # Bez oświetlenia widać oryginalną teksturę skanu (zawiera już cieniowanie).
-    model.disable(viz.LIGHTING, op=viz.OP_OVERRIDE)
-    # Loader glTF kładł mapę normalnych na jednostkę 0 (granatowy odcień).
-    # Wymuszamy teksturę koloru marmuru (diffuse) na jednostce 0.
-    diff = viz.addTexture(os.path.join(os.path.dirname(BUST_PATH), 'textures', 'marble_bust_01_diff_1k.jpg'))
-    model.texture(diff, unit=0, op=viz.OP_OVERRIDE)
-    if not DZIELO['popiersie']:
-        for u in range(3):     # diagnostyka: jakie tekstury są na jednostkach 0-2
-            try:
-                t = model.getTexture(unit=u)
-                print('Tekstura jednostka', u, ':', t.getFilename() if t else None)
-            except Exception as exc:
-                print('Tekstura jednostka', u, ': brak odczytu', exc)
-        print('Popiersie wczytane / Bust loaded:', os.path.relpath(BUST_PATH, KATALOG), 'skala %.3f' % s)
-    DZIELO['popiersie'] = True
-    return True
+def euler_quat(yaw_d, pitch_d):
+    t = vizmat.Transform()
+    t.setEuler([yaw_d, pitch_d, 0])
+    return t.getQuat()
 
-def zbuduj_wzgorza(parent):
-    # Odległe, łagodne wzgórza dookoła jeziora. Środek kuli leży na poziomie
-    # wody, więc dolna połowa prześwituje przez wodę jak odbicie; dlatego
-    # wzgórza nie są kopiowane do grupy odbicia (inaczej z-fighting).
-    los = random.Random(10)
-    for i in range(14):
-        kat = math.radians(i * 360.0 / 14 + los.uniform(-8, 8))
-        dyst = los.uniform(60, 100)
-        wzgorze = vizshape.addSphere(radius=1.0, slices=32, stacks=16)
-        mgla = (dyst - 60) / 40.0       # dalsze wzgórza są bardziej niebieskawe
-        kolor = [.40 + .20 * mgla, .50 + .17 * mgla, .44 + .28 * mgla]
-        dodaj(wzgorze, parent, kolor, pos=[dyst * math.sin(kat), WATER_Y, dyst * math.cos(kat)])
-        wzgorze.setScale([los.uniform(14, 24), los.uniform(3, 6), los.uniform(10, 18)])
+def trzymany_klatka(dt, czas):
+    f = stan['trzymany']
+    if f is None:
+        return
+    u = f['uchwyt']
+    if mode == 'VR' or (not dziennik.otwarty and time.monotonic() - stan['t_podn'] < 1.0):
+        stan['ogl_y'] += dt * 20                # w goglach przedmiot obraca się sam; na monitorze na start pokazuje się z boku
+    dyst = 1.9 if f['plaski'] else 1.3
+    cel_p = [-.55 * dyst if dziennik.otwarty else 0, -.05, dyst]   # przy otwartym dzienniku przedmiot stoi z lewej
+    oy = stan['ogl_y'] if not f['plaski'] else 15 * math.sin(czas * .4) + stan['ogl_y']
+    cel_q = euler_quat(oy, stan['ogl_x'])
+    k = 1 - math.exp(-dt * 5)
+    p = u.getPosition()
+    u.setPosition([p[i] + (cel_p[i] - p[i]) * k for i in range(3)])
+    u.setQuat(slerp(u.getQuat(), cel_q, k))
+    if not f['sekret_znany'] and time.monotonic() - stan['t_podn'] > 1.5:
+        if math.cos(math.radians(stan['ogl_y'])) < -.6 or abs(stan['ogl_x']) > 63:
+            f['sekret_znany'] = True
+            zdarzenie(70 + f['id'], 'SECRET_%d' % f['id'])
+            wskaz('Ukryty szczegół zapisany w dzienniku.', 4)
+            if dziennik.otwarty:
+                dziennik.wypelnij(f)
 
-swiat = viz.addGroup()
-zbuduj_swiat(swiat)
-zbuduj_wzgorza(swiat)
+def animacje_klatka(dt):
+    for f in ZNALEZISKA:
+        a = f['anim']
+        if a is None:
+            continue
+        a['t'] = min(1.0, a['t'] + dt / 1.8)
+        e = a['t'] * a['t'] * (3 - 2 * a['t'])
+        f['uchwyt'].setPosition([a['od_p'][i] + (a['do_p'][i] - a['od_p'][i]) * e for i in range(3)], viz.ABS_GLOBAL)
+        f['uchwyt'].setQuat(slerp(a['od_q'], a['do_q'], e), viz.ABS_GLOBAL)
+        if a['t'] >= 1:
+            f['anim'] = None
 
-# Odbicie: lustrzana kopia sceny pod półprzezroczystą wodą (bez shaderów).
-odbicie = viz.addGroup()
-zbuduj_swiat(odbicie)
-odbicie.setScale([1, -1, 1])
-odbicie.setPosition([0, 2 * WATER_Y, 0])
-odbicie.disable(viz.CULL_FACE, op=viz.OP_OVERRIDE)
-odbicie.disable(viz.LIGHTING, op=viz.OP_OVERRIDE)
+def akcja():
+    # F (albo X w goglach): podnieś, otwórz dziennik, odłóż. Tylko w trakcie sesji.
+    if stan['sesja'] is None:
+        return
+    f = stan['trzymany']
+    if f is not None:
+        if dziennik.otwarty:
+            odloz()
+        elif time.monotonic() - stan['t_podn'] > .6:
+            dziennik.otworz(f)
+            if not f['przeczytany']:
+                f['przeczytany'] = True
+                zdarzenie(40 + f['id'], 'LABEL_%d' % f['id'])
+        return
+    c = cel_kopiec()
+    if c is not None and c['postep'] >= .7:
+        podnies(c)
+        return
+    o = cel_odlozony()
+    if o is not None:
+        podnies(o)
 
-woda = vizshape.addPlane(size=[400, 400])
-woda.setPosition([0, WATER_Y, 0])
-woda.color(KOLORY['woda'])
-woda.disable(viz.LIGHTING)
-woda.alpha(.72)
+def wstecz():
+    # Q (albo Y): z dziennika wraca do oglądania, przy oglądaniu odkłada przedmiot.
+    if dziennik.otwarty:
+        dziennik.zamknij()
+    elif stan['trzymany'] is not None and time.monotonic() - stan['t_podn'] > .6:
+        odloz()
 
-# Trzy wiarygodne, różne opinie o tym samym dziele (tekst 3D nad dziełem).
-OPINIE_POPIERSIE = [
-    'Ktoś mówi:\n"Zimna, martwa kopia. Nic tu nowego."',
-    'Ktoś inny mówi:\n"Ta twarz jest taka spokojna. Aż chce się zwolnić."',
-    'Jeszcze ktoś mówi:\n"Proporcje i obróbka marmuru są po prostu mistrzowskie."',
-]
-OPINIE_ABSTRAKCJA = [
-    'Ktoś mówi:\n"To przypadkowe kształty. Nic tu nie ma."',
-    'Ktoś inny mówi:\n"To wygląda jak oko albo kwiat. Jakby na mnie patrzyło."',
-    'Jeszcze ktoś mówi:\n"Ciepłe kolory równoważą chłodne. To przemyślana kompozycja."',
-]
-OPINIE = OPINIE_POPIERSIE if DZIELO['popiersie'] else OPINIE_ABSTRAKCJA
+vizact.onkeydown('f', akcja)
+vizact.onkeydown('q', wstecz)
 
-# Przebieg wersji beta (zajęcia 3), czasy w sekundach od START (ENTER / A).
-# Trzy etapy: wprowadzenie (0-30), ćwiczenie (30-225), zakończenie (225-280).
-# Każdy wiersz: (od, do, tekst albo None, czas płynnego przejścia, skala tekstu,
-#                kod markera albo None, nazwa markera, tekst zostaje po wejściu).
-INSTRUKCJA_1 = ('Usiądź wygodnie i oddychaj spokojnie.\n'
-                'Przed Tobą jedno dzieło. Ono się nie zmieni.')
-INSTRUKCJA_2 = ('Za chwilę pojawią się różne opinie o nim.\n'
-                'Nie oceniaj ich. Zauważ tylko,\n'
-                'jak przychodzą i odchodzą.')
-REFLEKSJA = ('Co się zmieniało: dzieło czy opinie?\n'
-             'Która opinia przyciągnęła Cię najbardziej?\n'
-             'Potraktuj ją jak myśl, która przyszła i odeszła.')
-ZAKONCZENIE = ('Dziękuję. Dzieło pozostało takie samo.\n'
-               'ESC: wyjście   R: powtórzenie')
-ETAPY = [
-    (2.0,   16.0,  INSTRUKCJA_1, 3.0, .075, None, None,           False),
-    (16.0,  30.0,  INSTRUKCJA_2, 3.0, .075, None, None,           False),
-    (30.0,  55.0,  None,         0.0, 0,    15,   'EXERCISE',     False),
-    (55.0,  95.0,  OPINIE[0],    5.0, .085, 11,   'OPINION_1',    False),
-    (100.0, 140.0, OPINIE[1],    5.0, .085, 12,   'OPINION_2',    False),
-    (145.0, 185.0, OPINIE[2],    5.0, .085, 13,   'OPINION_3',    False),
-    (185.0, 225.0, None,         0.0, 0,    14,   'SILENCE',      False),
-    (225.0, 255.0, REFLEKSJA,    5.0, .075, 16,   'REFLECTION',   False),
-    (255.0, 280.0, ZAKONCZENIE,  5.0, .075, 17,   'OUTRO',        True),
-]
-KONIEC_ETAP = len(ETAPY) - 1       # tekst pokazywany po END, do R albo ESC
-# SESSION_SECONDS (stopka) = 280: END zaraz po wejściu komunikatu zakończenia.
+class WejscieVR:
+    # Grip trzymany = kopanie; X = akcja; Y = wstecz. Każdy przycisk sprawdzany osobno, brak jednego nie wyłącza reszty.
+    def __init__(self):
+        self.poprz = {}
+        self.ostrzezono = set()
 
-def tekst3d(napis, pos, skala):
-    t = viz.addText3D(napis)
-    t.alignment(viz.ALIGN_CENTER_CENTER)
-    t.setPosition(pos)
-    t.setScale([skala, skala, skala])
-    t.color([.97, .96, .92])
-    t.setBackdrop(viz.BACKDROP_OUTLINE)
-    t.setBackdropColor([.10, .12, .15])
-    t.disable(viz.LIGHTING)
-    return t
+    def stan_przycisku(self, reka, nazwa):
+        try:
+            r = display[1].getRightHand() if reka == 'P' else display[1].getLeftHand()
+            return bool(r is not None and r.getInputState(getattr(display[1], nazwa)))
+        except Exception as exc:
+            if nazwa not in self.ostrzezono:
+                self.ostrzezono.add(nazwa)
+                print('Przycisk niedostępny / Button unavailable:', nazwa, exc)
+            return False
 
-opinia_txt = tekst3d('', [0, ART_Y + .80, ART_Z], .085)
-opinia_txt.alpha(0)
-podpowiedz = tekst3d('Pawilon trzech głosów\nENTER: start   R: reset   ESC: wyjście',
-                     [0, ART_Y + .80, ART_Z], .06)
+    def nowe(self, reka, nazwa):
+        teraz = self.stan_przycisku(reka, nazwa)
+        bylo = self.poprz.get(nazwa, True)        # przytrzymany przy starcie nie liczy się jako naciśnięcie
+        self.poprz[nazwa] = teraz
+        return teraz and not bylo
 
-def jasnosc(t, od, do, fade, trwaly):
-    # 0..1 z płynnym (smoothstep) wejściem i wyjściem; bez skoków jasności.
-    # Tekst „trwały” po wejściu już nie znika (komunikat zakończenia).
-    if t < od or (t > do and not trwaly):
-        return 0.0
-    x = (t - od) / fade
-    if not trwaly:
-        x = min(x, (do - t) / fade)
-    x = max(0.0, min(1.0, x))
-    return x * x * (3 - 2 * x)
+vr_wejscie = WejscieVR() if mode == 'VR' else None
 
-def zdarzenie(kod, nazwa):
-    # Marker zdarzenia istotnego dla hipotezy (w trybie OFF tylko konsola).
-    fn = globals().get('marker')
-    if fn is not None:
-        fn(kod, nazwa)
+def kopanie_wcisniete():
+    if mode == 'VR':
+        return vr_wejscie.stan_przycisku('P', 'CONTROLLER_SQUEEZE_BUTTON')
+    return bool(viz.mouse.getState() & viz.MOUSEBUTTON_LEFT)
 
-stan_sceny = {'sesja': None, 'zdarzenia': set(), 'tekst': None}
+# ----- Przebieg sesji -----
+stan = {'sesja': None, 'etap': None, 't_etapu': 0.0, 'trzymany': None, 'ogl_x': 0.0, 'ogl_y': 0.0, 't_podn': 0.0,
+        'wskazowka': None, 'wsk_do': 0.0, 'ruch_start': None, 'wszystkie_od': None, 'brudny': False}
 
-def pokaz_tekst(i):
-    # Jeden węzeł tekstu na wszystkie etapy; zmiana treści tylko przy zmianie etapu.
-    if stan_sceny['tekst'] != i:
-        stan_sceny['tekst'] = i
-        etap = ETAPY[i]
-        opinia_txt.message(etap[2])
-        opinia_txt.setScale([etap[4]] * 3)
+def wskaz(tekst, sek):
+    stan['wskazowka'], stan['wsk_do'] = tekst, time.monotonic() + sek
+
+if mode == 'VR':
+    SAMOUCZEK = [(0, 7, 'Witaj na Wyspie odkryć. Odpręż się i poczuj jak poszukiwacz skarbów.'),
+                 (7, 16, 'Wokół Ciebie są kopce piasku. Spójrz na kopiec i przytrzymaj grip, żeby kopać.\nX podnosi znalezisko.'),
+                 (16, 25, 'Przedmiot obraca się w dłoni sam. X otwiera dziennik, Y odkłada.')]
+else:
+    SAMOUCZEK = [(0, 7, 'Witaj na Wyspie odkryć. Odpręż się i poczuj jak poszukiwacz skarbów.'),
+                 (7, 16, 'Stań przy kopcu, przytrzymaj lewy przycisk myszy i kop. F podnosi znalezisko.\nObracaj je swobodnie myszką, aby dostrzec więcej szczegółów.'),
+                 (16, 25, 'W A S D, aby chodzić. Rozejrzyj się za błyskiem nad piaskiem i podejdź bliżej.')]
+
+def nowa_sesja(t0):
+    stan.update(sesja=t0, etap='wprowadzenie', t_etapu=0.0, trzymany=None, wskazowka=None, ruch_start=None, wszystkie_od=None, brudny=True)
+    dziennik.zamknij()
+    for f in ZNALEZISKA:
+        zakop(f)
+    home()
+
+def scena_reset():
+    stan.update(sesja=None, etap=None, trzymany=None, wskazowka=None, brudny=False)
+    dziennik.zamknij()
+    for f in ZNALEZISKA:
+        zakop(f)
+    kino('')
+    home()
+
+def zmien_etap(etap, t, kod, nazwa, napis):
+    stan['etap'], stan['t_etapu'] = etap, t
+    zdarzenie(kod, nazwa)
+    kino(napis)
 
 def scena_update():
-    sesja = globals().get('started')   # ustawiane przez start() w stopce
+    dt = min(viz.getFrameElapsed(), .1)
+    czas = viz.tick()
+    for f in ZNALEZISKA:            # błysk nad kopcem pulsuje powoli
+        if f['blysk'].getVisible():
+            f['blysk'].alpha(.55 + .45 * math.sin(czas * 2.2 + f['id']))
+    animacje_klatka(dt)
+    trzymany_klatka(dt, czas)
+    if mode == 'VR':
+        if vr_wejscie.nowe('L', 'CONTROLLER_X_BUTTON'):
+            akcja()
+        if vr_wejscie.nowe('L', 'CONTROLLER_Y_BUTTON'):
+            wstecz()
+    sesja = globals().get('started')          # ustawiane przez start() w stopce
     if sesja is None:
-        stan_sceny['sesja'] = None
         if globals().get('zakonczono'):
-            # Po END zostaje komunikat zakończenia, aż do R (powtórzenie) albo ESC.
-            pokaz_tekst(KONIEC_ETAP)
-            opinia_txt.alpha(1)
-            podpowiedz.alpha(0)
+            pomoc('')
+            dziennik.zamknij()
+            kino('Dziękuję za wspólny spacer.\nR: jeszcze raz     ESC: wyjście')
         else:
-            opinia_txt.alpha(0)
-            podpowiedz.alpha(1)
+            if stan['brudny'] or stan['sesja'] is not None:
+                scena_reset()
+            pomoc('Wyspa odkryć\nENTER (w goglach A): start     ESC: wyjście')
+        stan['sesja'] = None
         return
-    if stan_sceny['sesja'] != sesja:
-        stan_sceny['sesja'] = sesja
-        stan_sceny['zdarzenia'] = set()
+    if stan['sesja'] != sesja:
+        nowa_sesja(sesja)
+        kino('')
     t = time.monotonic() - sesja
-    podpowiedz.alpha(max(0.0, 1.0 - t / 1.5))
-    aktywny, a = None, 0.0
-    for i, (od, do, napis, fade, skala, kod, nazwa, trwaly) in enumerate(ETAPY):
-        if t >= od and i not in stan_sceny['zdarzenia']:
-            stan_sceny['zdarzenia'].add(i)
-            if kod is not None:
-                zdarzenie(kod, nazwa)
-        if napis is not None:
-            ai = jasnosc(t, od, do, fade, trwaly)
-            if ai > a:
-                aktywny, a = i, ai
-    if aktywny is not None:
-        pokaz_tekst(aktywny)
-    opinia_txt.alpha(a)
+    te = t - stan['t_etapu']
+    etap = stan['etap']
+    if etap == 'wprowadzenie' and t >= T_INTRO:
+        zmien_etap('cwiczenie', t, 15, 'EXERCISE', '')
+    elif etap in ('wprowadzenie', 'cwiczenie') and stan['trzymany'] is None and (
+            t >= T_LIMIT_CWICZENIA or (stan['wszystkie_od'] and time.monotonic() - stan['wszystkie_od'] > 2.5)):
+        zmien_etap('refleksja', t, 16, 'REFLECTION',
+                   'Co zobaczyłeś najpierw, zanim wyłoniła się całość?\nCzy historia z dziennika coś w tym zmieniła?')
+    elif etap == 'refleksja' and te >= T_REFLEKSJA and stan['trzymany'] is None:
+        zmien_etap('outro', t, 17, 'OUTRO', 'Fale wracają na brzeg. Posłuchaj ich jeszcze przez chwilę.')
+    elif etap == 'outro' and te >= T_OUTRO and stan['trzymany'] is None:
+        dziennik.zamknij()
+        globals()['end']()
+        return
+    # Kopanie i podpowiedzi
+    kontekst = None
+    f = stan['trzymany']
+    if f is not None:
+        kontekst = '' if dziennik.otwarty else '%s: zbadaj (dziennik)     %s: odłóż\n%s' % (KLAWISZE['akcja'], KLAWISZE['odloz'], KLAWISZE['obrot'])
+    elif stan['etap'] in ('wprowadzenie', 'cwiczenie'):
+        c = cel_kopiec()
+        if c is not None:
+            if c['postep'] < .7 and kopanie_wcisniete():
+                kop(c, dt)
+            if c['postep'] >= .7:
+                kontekst = 'Coś tu jest. %s podnosi znalezisko.' % KLAWISZE['akcja']
+            else:
+                kontekst = ('Kopiesz... %d%%' % int(c['postep'] / .7 * 100)) if kopanie_wcisniete() else 'Kopiec piasku: %s, żeby kopać.' % KLAWISZE['kop']
+    if f is None and kontekst is None:
+        o = cel_odlozony()
+        if o is not None:
+            kontekst = '%s. %s: weź do ręki i obejrzyj jeszcze raz.' % (o['tytul'], KLAWISZE['akcja'])
+    if kontekst is None:
+        if stan['wskazowka'] and time.monotonic() < stan['wsk_do']:
+            kontekst = stan['wskazowka']
+        elif etap == 'wprowadzenie':
+            kontekst = next((s for od, do, s in SAMOUCZEK if od <= t < do), '')
+    pomoc(kontekst)
 
 vizact.onupdate(0, scena_update)
-# ----------------------------------
 
+# Tło: fale (CC0, assets/wyspa/dzwieki/LICENCJA.txt). Bez dźwięku program działa dalej.
+try:
+    fale = viz.addAudio(os.path.join(A, 'dzwieki', 'tlo_fale.ogg'))
+    fale.loop(viz.ON)
+    fale.volume(.5)
+    fale.play()
+except Exception as exc:
+    print('Brak dźwięku fal / Wave sound unavailable:', exc)
+# ----------------------------------
 # ----- BIOPAC FOOTER / STOPKA BIOPAC -----
 # NDT: WorldViz biopacndt. TTL: physical parallel port via vizparallel.
 # NDT: zdarzenia sieciowe. TTL: fizyczny port LPT przez vizparallel.
