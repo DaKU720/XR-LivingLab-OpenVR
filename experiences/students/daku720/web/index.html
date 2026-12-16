@@ -65,8 +65,11 @@ body.kino #pomoc{top:calc(11vh + 20px)}
 #toast .maly{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--acc);font-weight:700}
 #toast .duzy{font-family:Fraunces,Georgia,serif;font-size:clamp(26px,3.4vw,38px);line-height:1.1}
 #toast.ukryj{transform:translateX(-50%) translateY(-8px)}
-#hud{position:fixed;right:12px;top:12px;background:var(--glass);border-radius:10px;padding:8px 12px;font-size:14px;color:var(--dim)}
-#hud b{color:var(--acc)}
+#hud{position:fixed;right:28px;top:22px;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-family:'Roboto Condensed',system-ui,sans-serif;color:#fff;text-transform:uppercase;text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.6);pointer-events:none}
+#hud .hEt{font-size:13px;font-weight:700;letter-spacing:.22em;color:var(--acc)}
+#hud .hLicz{font-size:34px;font-weight:700;line-height:1;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+#hud .hLicz i{font-style:normal;font-size:20px;color:rgba(255,255,255,.65);margin-left:3px}
+#hud .hCzas{font-size:14px;font-weight:600;letter-spacing:.12em;color:rgba(255,255,255,.75);font-variant-numeric:tabular-nums}
 #panel{position:fixed;left:12px;bottom:12px;width:min(340px,calc(100vw - 24px));background:var(--glass);border-radius:10px;padding:10px 12px;font-size:13px}
 #panel summary{cursor:pointer;font-weight:600;min-height:28px}
 #panel .btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
@@ -525,6 +528,25 @@ function probkiPowierzchni(f) {
   }
   return wyn;
 }
+// =================== Pokaz palm do wyboru (#palmy w adresie): 16 modeli w dwóch rzędach przed startem, numer nad każdą ===================
+const PALMY_TEST = ['01_nobiax_prosta', '02_nobiax_wygieta', '03_nobiax_podwojna', '04_nobiax_podwojna_wygieta', '05_nobiax_potrojna', '06_nobiax_v2',
+  '07_julius_lowpoly', '08_kenney_palma', '09_kenney_wygieta', '10_kenney_wysoka_detal', '11_fabinho_egzotyczna', '12_fabinho_egzotyczna_wygieta',
+  '13_fabinho_dziwna', '14_fabinho_dziwna_wygieta', '15_nologo_ccby', '16_ouren_ccby'];
+function etykietaNr(tekst) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = 'rgba(0,0,0,.75)'; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.font = '700 64px Roboto Condensed, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(tekst, 64, 68);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.CanvasTexture(c), depthTest: false})); sp.scale.set(1.1, 1.1, 1); return sp;
+}
+if (FLAGI.includes('palmy')) PALMY_TEST.forEach((n, i) => {
+  const x = -10.5 + (i % 8) * 3, z = i < 8 ? -1 : -7;
+  gltf.load(A + 'palmy_test/' + n + '.glb', g => {
+    const m = g.scene;
+    m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; const mt = o.material; if (mt.map) { mt.alphaTest = .5; mt.transparent = false; } mt.side = THREE.DoubleSide; } });
+    m.position.set(x, wysokosc(x, z) - .05, z); scene.add(m);
+    const e = etykietaNr(String(i + 1)); e.position.set(x, wysokosc(x, z) + 6.8, z); scene.add(e);
+  }, undefined, e => dbg('zasoby', 'brak palmy', n, e));
+});
 // =================== Otoczenie: statek, pomost, szczątki, rośliny (Poly Haven, CC0, odchudzone w Blenderze) ===================
 const O = A + 'otoczenie/';
 const STATEK = {x: -48, z: -62, kat: 0, glebokosc: 2.6};      // na kotwicy, widać go już ze startu (po lewej, na wprost słońca)
@@ -1116,8 +1138,7 @@ function wejscieDoGry() {
   $('celownik').classList.remove('brak'); $('hud').classList.remove('brak'); $('panel').classList.remove('brak');
   pomoc(''); dzwiekPomocy();
   ruchStart = {x: gracz.x, z: gracz.z, t: performance.now() / 1000}; $('ruchPodp').classList.remove('ukryj');
-  wskaz({tekst: 'Rozejrzyj się za błyskiem nad piaskiem i podejdź bliżej.', sek: 7, az: () => !ruchStart},
-        {tekst: '[ESC] przerywa, [M] wycisza dźwięk.', sek: 5});
+  wskaz({tekst: 'Rozejrzyj się za błyskiem nad piaskiem i podejdź bliżej.', sek: 7, az: () => !ruchStart});
 }
 // Duża podpowiedź ruchu na dole znika, gdy gracz zrobi kilka kroków (albo po 12 s).
 function ruchPodpKlatka() {
@@ -1269,7 +1290,7 @@ function przebieg(dt) {
   else if (etap === 'refleksja' && te >= T_REFLEKSJA) doOutro();
   else if (etap === 'outro' && te >= T_OUTRO) koniecSesji();
   const znal = ZNALEZISKA.filter(f => f.stan === 'odlozony').length;
-  $('hud').innerHTML = `Znaleziska: <b>${znal} / ${ZNALEZISKA.length}</b> · ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}${SPEED > 1 ? ' · test 10×' : ''}`;
+  $('hud').innerHTML = `<span class="hEt">Znaleziska</span><span class="hLicz">${znal}<i>/ ${ZNALEZISKA.length}</i></span><span class="hCzas">${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}${SPEED > 1 ? ' · test 10×' : ''}</span>`;
 }
 
 // =================== Menu: kamera krąży nad wyspą ===================
