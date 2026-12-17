@@ -12,6 +12,38 @@
 import viz
 import vizact
 import vizinput
+import sys
+import traceback
+import functools
+import os
+
+# Pełny opis błędu (z numerem linii) trafia do konsoli i do pliku bledy_vizard.txt obok main.py.
+PLIK_BLEDOW = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bledy_vizard.txt')
+_zgloszone = set()
+
+def zapisz_blad(typ, wartosc, tb):
+    tekst = ''.join(traceback.format_exception(typ, wartosc, tb))
+    if tekst in _zgloszone:
+        return
+    _zgloszone.add(tekst)
+    print('[BLAD]\n' + tekst)
+    try:
+        with open(PLIK_BLEDOW, 'a', encoding='utf-8') as plik:
+            plik.write(tekst + '\n')
+    except Exception:
+        pass
+
+sys.excepthook = zapisz_blad
+
+def zapis_bledow(fn):
+    # Błąd w funkcji co klatkę albo pod klawiszem zapisuje się raz, a gra działa dalej.
+    @functools.wraps(fn)
+    def opakowana(*a, **k):
+        try:
+            return fn(*a, **k)
+        except Exception:
+            zapisz_blad(*sys.exc_info())
+    return opakowana
 
 def start_display():
     choice = vizinput.choose('Display mode / Tryb wyswietlania',
@@ -500,6 +532,7 @@ def zdarzenie(kod, nazwa):
 gracz = {'x': START[0], 'z': START[1]}
 mysz = {'dx': 0.0, 'dy': 0.0}
 
+@zapis_bledow
 def ruch_myszy(e):
     mysz['dx'] += getattr(e, 'dx', 0.0)
     mysz['dy'] += getattr(e, 'dy', 0.0)
@@ -515,6 +548,7 @@ else:
     except Exception as exc:
         print('Nie ustawiono pozycji w VR / VR offset failed:', exc)
 
+@zapis_bledow
 def look():
     # Wywoływane co klatkę przez stopkę: chodzenie i rozglądanie (tylko monitor).
     global yaw, pitch
@@ -696,6 +730,7 @@ def animacje_klatka(dt):
         if a['t'] >= 1:
             f['anim'] = None
 
+@zapis_bledow
 def akcja():
     # F (albo X w goglach): podnieś, otwórz dziennik, odłóż. Tylko w trakcie sesji.
     if stan['sesja'] is None:
@@ -718,6 +753,7 @@ def akcja():
     if o is not None:
         podnies(o)
 
+@zapis_bledow
 def wstecz():
     # Q (albo Y): z dziennika wraca do oglądania, przy oglądaniu odkłada przedmiot.
     if dziennik.otwarty:
@@ -793,6 +829,7 @@ def zmien_etap(etap, t, kod, nazwa, napis):
     zdarzenie(kod, nazwa)
     kino(napis)
 
+@zapis_bledow
 def scena_update():
     dt = min(viz.getFrameElapsed(), .1)
     czas = viz.tick()
