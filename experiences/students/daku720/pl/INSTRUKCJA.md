@@ -10,9 +10,24 @@
 - Wersja przeglądarkowa do zagrania od razu (GitHub Pages): https://daku720.github.io/XR-LivingLab-OpenVR/experiences/students/daku720/web/index.html (potrzebny internet, najlepiej Chrome albo Edge)
 - Licencja kodu: GPL-3.0
 - Preferowany sposób cytowania: Dawid K. s35108 (2026). *Wyspa odkryć* [Doświadczenie VR, wersja beta]. XR Living Lab, IP PAN. https://github.com/DaKU720/XR-LivingLab-OpenVR/tree/daku720-projekt/experiences/students/daku720
-- Informacja o wkładzie własnym i wykorzystanych wcześniejszych pracach: wersja przeglądarkowa (`web/index.html`) jest w całości wkładem własnym: teren wyspy, morze z falami w shaderze, kopanie, oglądanie i obracanie znalezisk, Dziennik odkryć ze szkicami rysowanymi z modeli 3D, menu, samouczek, przebieg sesji, markery, dźwięki interfejsu, kroków i kopania generowane w Web Audio. Silnik to three.js r128 (MIT), ładowany z CDN. Modele, tekstury, obraz i nagrania pochodzą od autorów wymienionych w [LICENCJE_ZASOBOW.md](LICENCJE_ZASOBOW.md). `main.py` powstał na podstawie [szablonu XR Living Lab](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/template/main.py) (GPL-3.0) i zawiera jeszcze poprzedni koncept („Pawilon trzech głosów”); przeniesienie wyspy do Vizarda jest w toku (zob. „Plan poprawek”).
+- Informacja o wkładzie własnym i wykorzystanych wcześniejszych pracach: wersja przeglądarkowa (`web/index.html`) jest w całości wkładem własnym: teren wyspy, morze z falami w shaderze, kopanie, oglądanie i obracanie znalezisk, Dziennik odkryć ze szkicami rysowanymi z modeli 3D, menu, samouczek, przebieg sesji, markery, dźwięki interfejsu, kroków i kopania generowane w Web Audio. Silnik to three.js r128 (MIT), ładowany z CDN. Modele, tekstury, obraz i nagrania pochodzą od autorów wymienionych w [LICENCJE_ZASOBOW.md](LICENCJE_ZASOBOW.md). `main.py` powstał na podstawie [szablonu XR Living Lab](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/template/main.py) (GPL-3.0): wybór Desktop / VR (OpenXR), obsługa przycisków kontrolera i stopka markerów BIOPAC są z szablonu, a scena wyspy, kopanie, oglądanie, dziennik jako panel 3D i przebieg sesji są wkładem własnym przeniesionym z wersji przeglądarkowej.
 
 Autorzy zachowują prawa autorskie do własnego wkładu. Zobacz [zasady współpracy i autorstwa](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/pl/ZASADY_WSPOLPRACY.md).
+
+## Jak uruchomić
+**Najprościej, w przeglądarce:** otwórz https://daku720.github.io/XR-LivingLab-OpenVR/experiences/students/daku720/web/index.html (Chrome albo Edge, potrzebny internet). Nic nie trzeba instalować.
+
+**W przeglądarce z własnego komputera:**
+1. Pobierz projekt: https://github.com/DaKU720/XR-LivingLab-OpenVR/archive/refs/heads/daku720-projekt.zip i rozpakuj.
+2. Otwórz terminal w folderze `experiences/students/daku720` (w Windows: wpisz `cmd` w pasku adresu Eksploratora i Enter).
+3. Wpisz `python -m http.server 8765` (uruchamia prosty serwer plików na porcie 8765; na Windows może być `py` zamiast `python`).
+4. W przeglądarce otwórz http://127.0.0.1:8765/web/index.html. Podwójne kliknięcie `index.html` nie zadziała, bo przeglądarka blokuje wtedy wczytywanie modeli.
+
+**W Vizardzie (Windows, Vizard 8.3.1):**
+1. Pobierz i rozpakuj projekt jak wyżej.
+2. Otwórz `experiences/students/daku720/main.py` w Vizardzie i naciśnij F5. Nie przenoś `main.py` poza ten folder, bo szuka modeli w `assets/wyspa/` obok siebie.
+3. Wybierz Desktop / Monitor albo VR / Gogle (OpenXR), potem ENTER zaczyna sesję.
+4. Przy problemie wyślij `log_vizard.txt` i `bledy_vizard.txt`, które pojawią się obok `main.py`.
 
 ## Cel i mechanizm psychologiczny
 Projekt realizuje ćwiczenie nr 4 z [katalogu ćwiczeń kursu](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/docs/pl/katalog_cwiczen_psychologicznych.md): „Detal bez nazwy”, czyli ciekawość i zawieszenie automatycznych ocen (umysł początkującego).

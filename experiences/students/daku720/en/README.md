@@ -14,6 +14,21 @@
 
 Authors retain copyright in their own contributions. See the [contribution and authorship rules](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/en/CONTRIBUTING.md).
 
+## How to run
+**Easiest, in the browser:** open https://daku720.github.io/XR-LivingLab-OpenVR/experiences/students/daku720/web/index.html (Chrome or Edge, internet connection needed). Nothing to install.
+
+**In the browser from your own computer:**
+1. Download the project: https://github.com/DaKU720/XR-LivingLab-OpenVR/archive/refs/heads/daku720-projekt.zip and unzip it.
+2. Open a terminal in the `experiences/students/daku720` folder (on Windows: type `cmd` in the File Explorer address bar and press Enter).
+3. Run `python -m http.server 8765` (starts a simple file server on port 8765; on Windows it may be `py` instead of `python`).
+4. Open http://127.0.0.1:8765/web/index.html in the browser. Double-clicking `index.html` does not work, because the browser then blocks loading the models.
+
+**In Vizard (Windows, Vizard 8.3.1):**
+1. Download and unzip the project as above.
+2. Open `experiences/students/daku720/main.py` in Vizard and press F5. Do not move `main.py` out of this folder: it looks for the models in `assets/wyspa/` next to it.
+3. Choose Desktop / Monitor or VR / Headset (OpenXR), then press ENTER to start the session.
+4. If something goes wrong, send `log_vizard.txt` and `bledy_vizard.txt`, which appear next to `main.py`.
+
 ## Psychological objective and mechanism
 The project implements exercise no. 4 from the [course exercise catalogue](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/docs/en/psychological_exercises_catalogue.md): "The nameless detail", i.e. curiosity and suspending automatic judgements (beginner's mind).
 
