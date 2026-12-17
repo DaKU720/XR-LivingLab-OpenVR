@@ -7,6 +7,7 @@
 - Rok powstania: 2026
 - Tytuł projektu: Wyspa odkryć
 - Adres oryginalnego projektu: https://github.com/DaKU720/XR-LivingLab-OpenVR/tree/daku720-projekt/experiences/students/daku720
+- Wersja przeglądarkowa do zagrania od razu (GitHub Pages): https://daku720.github.io/XR-LivingLab-OpenVR/experiences/students/daku720/web/index.html (potrzebny internet, najlepiej Chrome albo Edge)
 - Licencja kodu: GPL-3.0
 - Preferowany sposób cytowania: Dawid K. s35108 (2026). *Wyspa odkryć* [Doświadczenie VR, wersja beta]. XR Living Lab, IP PAN. https://github.com/DaKU720/XR-LivingLab-OpenVR/tree/daku720-projekt/experiences/students/daku720
 - Informacja o wkładzie własnym i wykorzystanych wcześniejszych pracach: wersja przeglądarkowa (`web/index.html`) jest w całości wkładem własnym: teren wyspy, morze z falami w shaderze, kopanie, oglądanie i obracanie znalezisk, Dziennik odkryć ze szkicami rysowanymi z modeli 3D, menu, samouczek, przebieg sesji, markery, dźwięki interfejsu, kroków i kopania generowane w Web Audio. Silnik to three.js r128 (MIT), ładowany z CDN. Modele, tekstury, obraz i nagrania pochodzą od autorów wymienionych w [LICENCJE_ZASOBOW.md](LICENCJE_ZASOBOW.md). `main.py` powstał na podstawie [szablonu XR Living Lab](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/template/main.py) (GPL-3.0) i zawiera jeszcze poprzedni koncept („Pawilon trzech głosów”); przeniesienie wyspy do Vizarda jest w toku (zob. „Plan poprawek”).

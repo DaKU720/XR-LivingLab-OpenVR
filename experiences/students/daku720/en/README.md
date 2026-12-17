@@ -7,6 +7,7 @@
 - Year: 2026
 - Project title: Pawilon trzech głosów (Pavilion of Three Voices)
 - Original project URL: https://github.com/DaKU720/XR-LivingLab-OpenVR/tree/daku720-projekt/experiences/students/daku720
+- Browser version, playable right away (GitHub Pages): https://daku720.github.io/XR-LivingLab-OpenVR/experiences/students/daku720/web/index.html (needs an internet connection; Chrome or Edge recommended)
 - Code license: GPL-3.0
 - Preferred citation: Dawid K. s35108 (2026). *Pawilon trzech głosów* [VR experience, beta version, session 3]. XR Living Lab, IP PAS. https://github.com/DaKU720/XR-LivingLab-OpenVR/tree/daku720-projekt/experiences/students/daku720
 - Original contributions and reused work: `main.py` is based on the [XR Living Lab template](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/template/main.py) (GPL-3.0). The Desktop / VR (OpenXR) selection, controls, controller button handling and BIOPAC marker footer are kept unchanged. Original contribution (2026-12-07): the whole scene section, i.e. the pavilion over water, placing and loading the bust, the fallback generative abstract artwork, the water reflection, the timed sequence of three opinions with smooth fade-in and fade-out, and event markers 11-14. Original contribution for session 3 (2026-12-07): a three-stage flow (in-app instruction, exercise, reflection question and closing message), markers 15-17, and an end state that allows repeating the session. The bust model "Marble Bust 01" is by Rico Cilliers (Poly Haven, CC0), see [ASSETS_LICENSE.md](ASSETS_LICENSE.md).
