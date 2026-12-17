@@ -16,20 +16,61 @@ import sys
 import traceback
 import functools
 import os
+import time
+import platform
 
-# Pełny opis błędu (z numerem linii) trafia do konsoli i do pliku bledy_vizard.txt obok main.py.
-PLIK_BLEDOW = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bledy_vizard.txt')
+# ----- Diagnostyka do testu w Vizardzie -----
+# Wszystko, co ważne, idzie do konsoli i do log_vizard.txt obok main.py (plik nadpisywany przy każdym starcie).
+# Pełne opisy błędów z numerami linii trafiają też do bledy_vizard.txt (dopisywane).
+# Klawisze testowe na monitorze: K stan gry, L oświetlenie modeli GLB, N teleport do kolejnego kopca.
+DEBUG = True            # False wyłącza [DBG]; [KROK], [CHECK] i [BLAD] zostają
+KATALOG_SKRYPTU = os.path.dirname(os.path.abspath(__file__))
+PLIK_LOGU = os.path.join(KATALOG_SKRYPTU, 'log_vizard.txt')
+PLIK_BLEDOW = os.path.join(KATALOG_SKRYPTU, 'bledy_vizard.txt')
+_t0_logu = time.monotonic()
+_nieudane_checki = []
 _zgloszone = set()
+
+try:
+    with open(PLIK_LOGU, 'w', encoding='utf-8') as _plik:
+        _plik.write('Wyspa odkryć, log uruchomienia %s\n' % time.strftime('%Y-%m-%d %H:%M:%S'))
+except Exception as _exc:
+    print('Nie da się pisać log_vizard.txt:', _exc)
+
+def _do_logu(linia):
+    print(linia)
+    try:
+        with open(PLIK_LOGU, 'a', encoding='utf-8') as plik:
+            plik.write(linia + '\n')
+    except Exception:
+        pass
+
+def log(*czesci):
+    if DEBUG:
+        _do_logu('[DBG %7.2f] %s' % (time.monotonic() - _t0_logu, ' '.join(str(c) for c in czesci)))
+
+def check(warunek, opis):
+    # Sanity check: [CHECK FAIL] w logu mówi, co jest nie tak, ale gra działa dalej.
+    if warunek:
+        _do_logu('[CHECK OK] ' + opis)
+    else:
+        _nieudane_checki.append(opis)
+        _do_logu('[CHECK FAIL] ' + opis)
+    return bool(warunek)
+
+def ladowanie(nazwa):
+    # Ostatni [KROK] przed błędem pokazuje, na którym etapie ładowania gra stanęła.
+    _do_logu('[KROK %7.2f] %s' % (time.monotonic() - _t0_logu, nazwa))
 
 def zapisz_blad(typ, wartosc, tb):
     tekst = ''.join(traceback.format_exception(typ, wartosc, tb))
     if tekst in _zgloszone:
         return
     _zgloszone.add(tekst)
-    print('[BLAD]\n' + tekst)
+    _do_logu('[BLAD]\n' + tekst)
     try:
         with open(PLIK_BLEDOW, 'a', encoding='utf-8') as plik:
-            plik.write(tekst + '\n')
+            plik.write(time.strftime('%Y-%m-%d %H:%M:%S ') + tekst + '\n')
     except Exception:
         pass
 
@@ -44,6 +85,14 @@ def zapis_bledow(fn):
         except Exception:
             zapisz_blad(*sys.exc_info())
     return opakowana
+
+ladowanie('start main.py')
+log('Python', sys.version.split()[0], '|', platform.platform())
+try:
+    log('Vizard', viz.version())
+except Exception as _exc:
+    log('Wersja Vizarda nieznana:', _exc)
+log('Folder skryptu:', KATALOG_SKRYPTU)
 
 def start_display():
     choice = vizinput.choose('Display mode / Tryb wyswietlania',
@@ -131,8 +180,10 @@ TTL_PULSE_SECONDS = 0.2 # Pulse width / Szerokosc impulsu
 TTL_GAP_SECONDS = 0.05  # Zero interval / Przerwa w stanie 0
 SESSION_SECONDS = 300   # twardy limit; przebieg wyspy kończy się sam ok. 285 s (END wcześniej)
 
+ladowanie('wybór trybu Desktop / VR')
 display = start_display()
 mode = display[0]
+log('Tryb:', mode)
 # Desktop: WASD chodzi, mysz i strzałki obracają widok. VR: śledzenie głowy, bez sztucznego ruchu.
 yaw = pitch = 0.0
 
@@ -153,6 +204,8 @@ CZULOSC = 120.0         # obrót widoku myszką (stopnie na szerokość okna)
 GLB_BEZ_SWIATLA = True
 
 T_INTRO, T_LIMIT_CWICZENIA, T_REFLEKSJA, T_OUTRO = 25.0, 235.0, 30.0, 20.0
+check(os.path.isdir(A), 'folder assets/wyspa istnieje: ' + A)
+MODELE_GLB = []         # wszystkie wczytane modele i klony, dla klawisza L
 
 # Współrzędne jak w wersji przeglądarkowej (web/index.html, Three.js), ale Vizard ma oś z w drugą stronę:
 # punkt (x, z) z gry webowej leży tu w (x, -z). Dzięki temu teren, znaleziska i palmy są w tych samych miejscach.
@@ -203,6 +256,7 @@ if mode == 'VR':
     PLAZA = [(START[0] + 1.3 * math.sin(math.radians(k)), START[1] - 1.3 * math.cos(math.radians(k))) for k in (-50, -17, 17, 50)]
 
 # ----- Świat: niebo, słońce, teren, morze -----
+ladowanie('niebo, światło, mgła')
 viz.clearcolor(.62, .78, .92)
 viz.MainView.getHeadLight().intensity(.45)
 slonce = viz.addDirectionalLight()
@@ -260,13 +314,17 @@ def zbuduj_teren():
         teren.texture(PIASEK)
     return teren
 
+ladowanie('teren')
 teren = zbuduj_teren()
+check(teren is not None, 'teren zbudowany')
+check(PIASEK is not None, 'tekstura piasku wczytana')
 morze = vizshape.addPlane(size=[900, 900])
 morze.setPosition([0, 0, 0])
 morze.color([.12, .42, .52])
 morze.specular([.6, .6, .6])
 morze.shininess(60)
 morze.alpha(.88)
+log('Morze gotowe')
 
 def wczytaj(sciezka):
     # Wczytuje GLB/glTF z assets/wyspa; None, gdy pliku brak (program działa dalej bez tego modelu).
@@ -281,6 +339,12 @@ def wczytaj(sciezka):
         return None
     if GLB_BEZ_SWIATLA:
         m.disable(viz.LIGHTING, op=viz.OP_OVERRIDE)
+    MODELE_GLB.append(m)
+    try:
+        b = m.getBoundingBox()
+        check(max(b.width, b.height, b.depth) > 0, 'model %s ma niezerowy rozmiar (%.2f x %.2f x %.2f m)' % (sciezka, b.width, b.height, b.depth))
+    except Exception as exc:
+        check(False, 'ramka modelu %s: %s' % (sciezka, exc))
     return m
 
 def dopasuj(model, rozmiar, yaw_modelu=0):
@@ -299,6 +363,14 @@ def dopasuj(model, rozmiar, yaw_modelu=0):
 
 # ----- Palmy i statek (te same miejsca co w przeglądarce, ziarno 11) -----
 PALMY_MODELE = ['01_prosta', '02_wygieta', '03_podwojna', '04_podwojna_wygieta', '05_potrojna', '06_v2', '07_lowpoly']
+
+ladowanie('sprawdzanie plików z assets/wyspa')
+PLIKI_GRY = ([os.path.join('palmy', n + '.glb') for n in PALMY_MODELE] +
+             [os.path.join('otoczenie', 'ship_pinnace.glb'), os.path.join('fancy_picture_frame_02', 'fancy_picture_frame_02_1k.gltf'),
+              'waza.glb', 'stanczyk.glb', 'godlo.glb', os.path.join('obrazy', 'dziewiata_fala.jpg'), os.path.join('obrazy', 'stanczyk.jpg'),
+              os.path.join('coast_sand_01', 'coast_sand_01_diff_1k.jpg'), os.path.join('dzwieki', 'tlo_fale.ogg')])
+for _sciezka in PLIKI_GRY:
+    check(os.path.exists(os.path.join(A, _sciezka)), 'plik ' + _sciezka)
 
 def posadz_palmy():
     s = [11]
@@ -340,14 +412,19 @@ def posadz_palmy():
         if wzor is None:
             continue
         p = wzor.clone()
+        MODELE_GLB.append(p)
         p.visible(True)
         p.setScale([h / 6.0] * 3)
         p.setPosition([x, wysokosc(x, z) - .1, z])
         p.setEuler([kat, 0, 0])
     print('Palmy / Palms:', len(miejsca))
+    check(any(w is not None for w in wzory.values()), 'wczytany co najmniej jeden model palmy (%d z %d)' % (len([w for w in wzory.values() if w is not None]), len(wzory)))
 
+ladowanie('palmy')
 posadz_palmy()
+ladowanie('statek')
 statek = wczytaj(os.path.join('otoczenie', 'ship_pinnace.glb'))
+check(statek is not None, 'statek wczytany')
 if statek is not None:
     sx, sz = V(-48, -62)
     statek.setPosition([sx, -2.6, sz])
@@ -377,6 +454,7 @@ def zbuduj_znalezisko(f):
     elif t == 'godlo':
         m = wczytaj('godlo.glb')
         u = dopasuj(m, 1.0, 90) if m else None       # skan ma przód w bok
+    check(u is not None, 'znalezisko %d (%s) ma model; inaczej zastępcze pudełko' % (f['id'], t))
     if u is None:
         u = viz.addGroup()
         zast = vizshape.addBox(size=[.8, .5, .6])
@@ -399,7 +477,9 @@ def zakop(f):
     f['blysk'].setPosition([f['x'], y0 + .6, f['z']])
     f['blysk'].visible(True)
     f.update(stan='zakopany', postep=0.0, sekret_znany=False, przeczytany=False, ponownie=False, miejsce=None, anim=None)
+    log('Zakopany %d (%s) w x=%.1f z=%.1f' % (f['id'], f['typ'], f['x'], f['z']))
 
+ladowanie('znaleziska i kopce')
 for f in ZNALEZISKA:
     f['uchwyt'] = zbuduj_znalezisko(f)
     k = vizshape.addSphere(radius=1.0, slices=28, stacks=14)
@@ -445,6 +525,7 @@ class Napis:
             self.biezacy = tekst
             self.t.message(tekst)
 
+ladowanie('napisy i dziennik')
 pomoc = Napis([.03, .95])
 kino = Napis([.5, .16], srodek=True)
 
@@ -516,8 +597,11 @@ class Dziennik:
         self.g.setEuler([math.degrees(math.atan2(przod[0], przod[2])) - 12, 0, 0])
         self.g.visible(True)
         self.otwarty = True
+        log('Dziennik otwarty: wpis %d, sekret znany: %s' % (f['id'], f['sekret_znany']))
 
     def zamknij(self):
+        if self.otwarty:
+            log('Dziennik zamknięty')
         self.g.visible(False)
         self.otwarty = False
 
@@ -534,6 +618,9 @@ mysz = {'dx': 0.0, 'dy': 0.0}
 
 @zapis_bledow
 def ruch_myszy(e):
+    if not mysz.get('sprawdzona'):
+        mysz['sprawdzona'] = True
+        check(hasattr(e, 'dx') and hasattr(e, 'dy'), 'zdarzenie myszy ma dx i dy (inaczej rozglądanie tylko strzałkami)')
     mysz['dx'] += getattr(e, 'dx', 0.0)
     mysz['dy'] += getattr(e, 'dy', 0.0)
 
@@ -620,6 +707,8 @@ def kop(f, dt):
         zdarzenie(20 + f['id'], 'DIG_%d' % f['id'])
     przed = f['postep']
     f['postep'] = min(1.0, f['postep'] + dt / 3.2)
+    if int(przed * 10 / 7 * 4) != int(f['postep'] * 10 / 7 * 4):
+        log('Kopanie %d: %d%%' % (f['id'], min(100, int(f['postep'] / .7 * 100))))
     e = min(1.0, f['postep'] / .7)
     f['kopiec'].setScale([1.25, max(.03, .4 * (1 - e)), 1.25])
     y0 = wysokosc(f['x'], f['z'])
@@ -638,6 +727,7 @@ def podnies(f):
     u.setParent(trzymak)
     u.setMatrix(m, viz.ABS_GLOBAL)
     stan.update(trzymany=f, ogl_x=0.0, ogl_y=0.0, t_podn=time.monotonic())
+    log('Podniesione %d (%s), ponownie: %s, pozycja w dłoni %s' % (f['id'], f['typ'], ponownie, u.getPosition()))
     if not ponownie:
         zdarzenie(30 + f['id'], 'FOUND_%d' % f['id'])
 
@@ -668,6 +758,7 @@ def odloz():
     u.setPosition(od_p, viz.ABS_GLOBAL)
     u.setQuat(od_q, viz.ABS_GLOBAL)
     f['anim'] = {'od_p': od_p, 'od_q': od_q, 'do_p': do_p, 'do_q': do_q, 't': 0.0}
+    log('Odłożone %d na plażę w %s, ponownie: %s' % (f['id'], [round(v, 2) for v in do_p], ponownie))
     if ponownie:
         return
     zostalo = len([z for z in ZNALEZISKA if z['stan'] != 'odlozony'])
@@ -677,7 +768,21 @@ def odloz():
     else:
         stan['wszystkie_od'] = time.monotonic()
 
+def wektor(v, dlugosc, zapas, opis):
+    # Vizard powinien zwracać listy 3 (pozycja) albo 4 (kwaternion). Jeśli nie, zapis w logu raz i zapas zamiast błędu.
+    try:
+        v = list(v)
+    except Exception:
+        v = []
+    if len(v) >= dlugosc:
+        return v[:dlugosc]
+    if opis not in _zgloszone:
+        _zgloszone.add(opis)
+        check(False, '%s: oczekiwano %d liczb, jest %r' % (opis, dlugosc, v))
+    return list(zapas)
+
 def slerp(a, b, t):
+    a, b = wektor(a, 4, b, 'slerp a'), wektor(b, 4, a, 'slerp b')
     d = sum(x * y for x, y in zip(a, b))
     if d < 0:
         b, d = [-x for x in b], -d
@@ -707,12 +812,14 @@ def trzymany_klatka(dt, czas):
     oy = stan['ogl_y'] if not f['plaski'] else 15 * math.sin(czas * .4) + stan['ogl_y']
     cel_q = euler_quat(oy, stan['ogl_x'])
     k = 1 - math.exp(-dt * 5)
-    p = u.getPosition()
+    cel_q = wektor(cel_q, 4, [0, 0, 0, 1], 'euler_quat (vizmat)')
+    p = wektor(u.getPosition(), 3, cel_p, 'getPosition trzymanego')
     u.setPosition([p[i] + (cel_p[i] - p[i]) * k for i in range(3)])
-    u.setQuat(slerp(u.getQuat(), cel_q, k))
+    u.setQuat(slerp(wektor(u.getQuat(), 4, cel_q, 'getQuat trzymanego'), cel_q, k))
     if not f['sekret_znany'] and time.monotonic() - stan['t_podn'] > 1.5:
         if math.cos(math.radians(stan['ogl_y'])) < -.6 or abs(stan['ogl_x']) > 63:
             f['sekret_znany'] = True
+            log('Sekret %d odkryty (obrót y=%.0f, x=%.0f)' % (f['id'], stan['ogl_y'], stan['ogl_x']))
             zdarzenie(70 + f['id'], 'SECRET_%d' % f['id'])
             wskaz('Ukryty szczegół zapisany w dzienniku.', 4)
             if dziennik.otwarty:
@@ -725,7 +832,8 @@ def animacje_klatka(dt):
             continue
         a['t'] = min(1.0, a['t'] + dt / 1.8)
         e = a['t'] * a['t'] * (3 - 2 * a['t'])
-        f['uchwyt'].setPosition([a['od_p'][i] + (a['do_p'][i] - a['od_p'][i]) * e for i in range(3)], viz.ABS_GLOBAL)
+        od_p, do_p = wektor(a['od_p'], 3, a['do_p'], 'animacja od_p'), wektor(a['do_p'], 3, a['od_p'], 'animacja do_p')
+        f['uchwyt'].setPosition([od_p[i] + (do_p[i] - od_p[i]) * e for i in range(3)], viz.ABS_GLOBAL)
         f['uchwyt'].setQuat(slerp(a['od_q'], a['do_q'], e), viz.ABS_GLOBAL)
         if a['t'] >= 1:
             f['anim'] = None
@@ -733,7 +841,9 @@ def animacje_klatka(dt):
 @zapis_bledow
 def akcja():
     # F (albo X w goglach): podnieś, otwórz dziennik, odłóż. Tylko w trakcie sesji.
+    log('Akcja (F/X): etap %s, trzymany %s, dziennik %s' % (stan['etap'], stan['trzymany'] and stan['trzymany']['id'], dziennik.otwarty))
     if stan['sesja'] is None:
+        log('Akcja poza sesją: najpierw ENTER (w goglach A)')
         return
     f = stan['trzymany']
     if f is not None:
@@ -756,6 +866,7 @@ def akcja():
 @zapis_bledow
 def wstecz():
     # Q (albo Y): z dziennika wraca do oglądania, przy oglądaniu odkłada przedmiot.
+    log('Wstecz (Q/Y): trzymany %s, dziennik %s' % (stan['trzymany'] and stan['trzymany']['id'], dziennik.otwarty))
     if dziennik.otwarty:
         dziennik.zamknij()
     elif stan['trzymany'] is not None and time.monotonic() - stan['t_podn'] > .6:
@@ -810,6 +921,7 @@ else:
                  (16, 25, 'W A S D, aby chodzić. Rozejrzyj się za błyskiem nad piaskiem i podejdź bliżej.')]
 
 def nowa_sesja(t0):
+    log('Nowa sesja: znaleziska zakopane, gracz na starcie')
     stan.update(sesja=t0, etap='wprowadzenie', t_etapu=0.0, trzymany=None, wskazowka=None, ruch_start=None, wszystkie_od=None, brudny=True)
     dziennik.zamknij()
     for f in ZNALEZISKA:
@@ -817,6 +929,7 @@ def nowa_sesja(t0):
     home()
 
 def scena_reset():
+    log('Reset sceny do stanu przed startem')
     stan.update(sesja=None, etap=None, trzymany=None, wskazowka=None, brudny=False)
     dziennik.zamknij()
     for f in ZNALEZISKA:
@@ -825,9 +938,63 @@ def scena_reset():
     home()
 
 def zmien_etap(etap, t, kod, nazwa, napis):
+    log('Etap: %s -> %s po %.1f s sesji' % (stan['etap'], etap, t))
     stan['etap'], stan['t_etapu'] = etap, t
     zdarzenie(kod, nazwa)
     kino(napis)
+
+def puls_stanu():
+    oko = viz.MainView.getPosition()
+    try:
+        fps = '%.0f' % viz.getFrameRate()
+    except Exception:
+        fps = '?'
+    t = time.monotonic() - stan['sesja'] if stan['sesja'] is not None else 0.0
+    znal = ' '.join('%d:%s%s' % (f['id'], f['stan'][:4], ' %d%%' % int(f['postep'] / .7 * 100) if f['stan'] == 'odkopywany' else '') for f in ZNALEZISKA)
+    log('STAN etap=%s t=%.0fs oko=(%.1f, %.1f, %.1f) yaw=%.0f trzymany=%s dziennik=%s fps=%s | %s' % (
+        stan['etap'], t, oko[0], oko[1], oko[2], yaw, stan['trzymany'] and stan['trzymany']['id'], dziennik.otwarty, fps, znal))
+
+def stan_gry():
+    # K: pełny zrzut stanu do logu.
+    puls_stanu()
+    for f in ZNALEZISKA:
+        log('  znalezisko %d %s: stan=%s postep=%.2f sekret=%s czytane=%s miejsce=%s poz=%s' % (
+            f['id'], f['typ'], f['stan'], f['postep'], f['sekret_znany'], f['przeczytany'], f['miejsce'],
+            [round(v, 2) for v in f['uchwyt'].getPosition(viz.ABS_GLOBAL)]))
+    log('  modele GLB: %d, bez oświetlenia: %s, nieudane checki: %d' % (len(MODELE_GLB), GLB_BEZ_SWIATLA, len(_nieudane_checki)))
+
+def przelacz_swiatlo_glb():
+    # L: modele GLB z oświetleniem sceny albo bez (gdy wychodzą czarne).
+    global GLB_BEZ_SWIATLA
+    GLB_BEZ_SWIATLA = not GLB_BEZ_SWIATLA
+    for m in MODELE_GLB:
+        if GLB_BEZ_SWIATLA:
+            m.disable(viz.LIGHTING, op=viz.OP_OVERRIDE)
+        else:
+            m.enable(viz.LIGHTING, op=viz.OP_OVERRIDE)
+    log('L: modele GLB %s oświetlenia (%d modeli)' % ('BEZ' if GLB_BEZ_SWIATLA else 'Z', len(MODELE_GLB)))
+
+def teleport_do_kopca():
+    # N: staje 1,8 m przed najbliższym nieodłożonym znaleziskiem, przodem do niego (szybki test na monitorze).
+    global yaw, pitch
+    if mode != 'DESKTOP':
+        return
+    zostale = [f for f in ZNALEZISKA if f['stan'] in ('zakopany', 'odkopywany')]
+    if not zostale:
+        log('N: wszystkie znaleziska wykopane')
+        return
+    f = zostale[0]
+    gracz['x'], gracz['z'] = f['x'], f['z'] - 1.8
+    yaw, pitch = 0.0, 35.0
+    log('N: teleport do kopca %d (%s)' % (f['id'], f['typ']))
+
+vizact.onkeydown('k', zapis_bledow(stan_gry))
+vizact.onkeydown('l', zapis_bledow(przelacz_swiatlo_glb))
+vizact.onkeydown('n', zapis_bledow(teleport_do_kopca))
+
+if mode == 'VR':
+    for _nazwa in ('CONTROLLER_SQUEEZE_BUTTON', 'CONTROLLER_X_BUTTON', 'CONTROLLER_Y_BUTTON', 'CONTROLLER_A_BUTTON', 'CONTROLLER_B_BUTTON', 'CONTROLLER_TRIGGER_BUTTON'):
+        check(hasattr(display[1], _nazwa), 'OpenXR zna przycisk ' + _nazwa)
 
 @zapis_bledow
 def scena_update():
@@ -836,6 +1003,9 @@ def scena_update():
     for f in ZNALEZISKA:            # błysk nad kopcem pulsuje powoli
         if f['blysk'].getVisible():
             f['blysk'].alpha(.55 + .45 * math.sin(czas * 2.2 + f['id']))
+    if czas - stan.get('puls', -99) >= 5:
+        stan['puls'] = czas
+        puls_stanu()
     animacje_klatka(dt)
     trzymany_klatka(dt, czas)
     if mode == 'VR':
@@ -906,6 +1076,7 @@ try:
     fale.loop(viz.ON)
     fale.volume(.5)
     fale.play()
+    log('Dźwięk fal gra')
 except Exception as exc:
     print('Brak dźwięku fal / Wave sound unavailable:', exc)
 # ----------------------------------
@@ -1086,3 +1257,8 @@ vizact.onkeydown(viz.KEY_ESCAPE, request_exit)
 viz.callback(viz.EXIT_EVENT,on_exit)
 vizact.onupdate(0,update)
 print('ENTER/A: START | SPACE/trigger: TEST | E/B: END | R: RESET | HOME: view | ESC: exit')
+ladowanie('koniec ładowania, gra czeka na ENTER')
+if _nieudane_checki:
+    _do_logu('[PODSUMOWANIE] nieudane checki: %d\n  - %s' % (len(_nieudane_checki), '\n  - '.join(_nieudane_checki)))
+else:
+    _do_logu('[PODSUMOWANIE] wszystkie checki przy ładowaniu OK')
