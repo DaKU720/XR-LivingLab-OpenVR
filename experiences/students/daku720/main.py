@@ -177,8 +177,16 @@ slonce = viz.addDirectionalLight()
 slonce.setEuler([-35, 22, 0])        # popołudnie, słońce nisko
 slonce.color([1.0, .87, .68])
 slonce.intensity(.9)
-viz.fogcolor(.66, .8, .92)
-viz.fog(60, 400)
+# Vizard 8 nie ma viz.fogcolor; kolor mgły ustawia scena. Brak mgły nie psuje gry.
+try:
+    viz.MainScene.fogColor([.66, .8, .92])
+    viz.MainScene.fog(60, 400)
+except Exception as blad:
+    try:
+        viz.fog(60, 400)
+    except Exception:
+        pass
+    print('[MGLA] bez koloru mgly:', blad)
 
 def tekstura(nazwa, powtarzaj=False):
     try:
