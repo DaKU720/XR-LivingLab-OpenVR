@@ -6,9 +6,9 @@ upd = vizact._u[0]; cb=viz._cb
 def frames(n):
     for _ in range(n): upd()
 frames(30); print('tryb', g['stan']['tryb'])
-cb['KEYDOWN_EVENT']('KEY_RETURN'); cb['KEYUP_EVENT']('KEY_RETURN'); frames(30)
+cb['KEYDOWN_EVENT']('KEY_RETURN'); cb['KEYUP_EVENT']('KEY_RETURN'); frames(60*20)
 print('tryb', g['stan']['tryb'], 'oko', viz.MainView.p)
 openxr.WCISNIETE.add('TT'); frames(5)
 t=g['teleport']; print('znacznik wynik', t.celuj())
-openxr.WCISNIETE.add('THUMBSTICK'); frames(2); openxr.WCISNIETE.discard('THUMBSTICK'); frames(2)
+openxr.WCISNIETE.add('TB'); frames(2); openxr.WCISNIETE.discard('TB'); frames(2)
 print('offset po teleporcie', [round(v,2) for v in t.p])

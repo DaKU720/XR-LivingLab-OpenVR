@@ -11,6 +11,7 @@ Z folderu `daku720`:
     python3 narzedzia/atrapa_vizard/run.py main.py                 # monitor: tytuł, menu, samouczek, kopanie, dziennik, pauza, koniec, napisy, Sterowanie
     TRYB=1 python3 narzedzia/atrapa_vizard/run_vr.py main.py       # gogle: start, teleport gałką
     python3 narzedzia/atrapa_vizard/test_teleport.py main.py       # teleport pod PPM: 17 przypadków brzegowych (pauza, LPM, skok, woda, kopiec, przedmiot w ręce, koniec)
+    python3 narzedzia/atrapa_vizard/test_vr.py main.py             # gogle: 40 sprawdzeń (tablica menu, samouczek, teleport, grip, X/Y, gałka, sekret, pauza pod Menu, B, ENTER/ESC)
 
 Wynik: linie `tryb ...` w konsoli i `log_vizard.txt` (szukaj `[BLAD]`). `[CHECK FAIL] headlight` to brak
 reflektora w atrapie, nie błąd gry.

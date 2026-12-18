@@ -1,16 +1,19 @@
+# Atrapa modułu openxr: dwie ręce z osobnym stanem przycisków i gałki, sesja zawsze FOCUSED.
 import viz
-class _C:
-    def __init__(s): s.p=[0,0,0]
-    def __getattr__(s,n): return lambda *a,**k: None
 class config: AssignDefaultInputActions=True
 REFERENCE_SPACE_STAGE=1; REFERENCE_SPACE_LOCAL_FLOOR=2; SESSION_STATE_FOCUSED=5; USER_HAND_RIGHT='r'; USER_HAND_LEFT='l'
-for n in 'A B X Y TRIGGER SQUEEZE THUMBSTICK MENU'.split():
-    globals()['CONTROLLER_%s_BUTTON'%n]=n
-CONTROLLER_THUMBSTICK_TOUCH='TT'; CONTROLLER_THUMBSTICK_UP='TU'
-WCISNIETE=set()
+CONTROLLER_A_BUTTON='A'; CONTROLLER_B_BUTTON='B'; CONTROLLER_X_BUTTON='X'; CONTROLLER_Y_BUTTON='Y'
+CONTROLLER_TRIGGER_BUTTON='TRIGGER'; CONTROLLER_SQUEEZE_BUTTON='SQUEEZE'; CONTROLLER_MENU_BUTTON='MENU'
+CONTROLLER_THUMBSTICK_BUTTON='TB'; CONTROLLER_THUMBSTICK_TOUCH='TT'; CONTROLLER_THUMBSTICK_UP='TU'
+CONTROLLER_THUMBSTICK_DOWN='TD'; CONTROLLER_THUMBSTICK_LEFT='TL'; CONTROLLER_THUMBSTICK_RIGHT='TR'; CONTROLLER_THUMBSTICK_VALUE='TV'
 class Reka(viz.Node):
-    def getInputState(s,i): return i in WCISNIETE
-_r=Reka(); _r.p=[0,1.2,0.3]; _r.e=[0,30,0]
+    def __init__(s):
+        super().__init__(); s.wcisniete=set(); s.galka=[0.0,0.0]
+    def getInputState(s,i):
+        return list(s.galka) if i=='TV' else i in s.wcisniete
+PRAWA=Reka(); PRAWA.p=[0,1.2,0.3]; PRAWA.e=[0,30,0]
+LEWA=Reka()
+WCISNIETE=PRAWA.wcisniete      # zgodność ze starszym run_vr.py
 class Client:
     def isReferenceSpaceSupported(s,x): return True
     def setReferenceSpace(s,x): pass
@@ -21,6 +24,6 @@ class HMD:
     def setMonoMirror(s,*a): pass
 _c=Client()
 def getClient(): return _c
-def getRightHand(): return _r
-def getLeftHand(): return Reka()
+def getRightHand(): return PRAWA
+def getLeftHand(): return LEWA
 def ControllerModel(u): return viz.Node()

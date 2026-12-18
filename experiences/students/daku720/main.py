@@ -2163,8 +2163,7 @@ class EkranKonca:
         if self.fokus == 0:
             do_menu()
         else:
-            do_menu()
-            stan['rozpocznij_o'] = time.monotonic() + .3
+            koniec_jeszcze_raz()
 
 class DziennikEkran:
     # Dziennik odkryć: kartka starego notatnika po prawej (#dziennik w web), przewraca się przy otwarciu.
@@ -2356,22 +2355,154 @@ class DziennikEkran:
                 return True
         return False
 
-# ----- W goglach: tekst i dziennik 3D (ekran ORTHO nie jest widoczny w HMD) -----
-class Napis3D:
-    def __init__(self, dol, srodek=False):
-        self.t = viz.addText3D('')
-        self.t.setScale([.045] * 3)
-        self.t.alignment(viz.ALIGN_CENTER_CENTER)
-        self.t.disable(viz.LIGHTING)
-        self.t.color([1, .98, .92])
-        link = viz.link(viz.MainView, self.t)
-        link.preTrans([0, dol, 1.6])
-        self.biezacy = None
-    def __call__(self, tekst):
-        tekst = (tekst or '').replace('[', '').replace(']', '')
-        if tekst != self.biezacy:
-            self.biezacy = tekst
-            self.t.message('\n'.join(textwrap.fill(l, 52) for l in tekst.split('\n')))
+# ----- W goglach: tablice 3D, menu i dziennik (ekran ORTHO nie jest widoczny w HMD) -----
+# Jak w przykładach kursu (examples/leaves_on_stream): tekst stoi w świecie na tablicy, nie jest przyklejony do głowy.
+# Tablica przesuwa się płynnie przed widza dopiero, gdy ten odwróci się o ponad 40° albo odejdzie (teleport).
+def bez_klawiszy(t):
+    return (t or '').replace('[', '').replace(']', '')
+
+class TablicaVR:
+    def __init__(self, szer, skala, odl, dol, znaki, alfa=.82):
+        self.szer, self.skala, self.odl, self.dol, self.znaki = szer, skala, odl, dol, znaki
+        self.g = viz.addGroup()
+        self.tlo = viz.addTexQuad(parent=self.g)
+        self.tlo.color([.03, .06, .07])
+        self.tlo.alpha(alfa)
+        self.tlo.disable(viz.LIGHTING)
+        self.tlo.disable(viz.CULL_FACE)
+        proba('tablica: kolejność tła', self.tlo.drawOrder, 20, bin=viz.BIN_TRANSPARENT)
+        def napis(wyr, sk, kolor):
+            t = viz.addText3D('', parent=self.g)
+            t.alignment(wyr)
+            t.setScale([sk] * 3)
+            t.color(kolor)
+            t.disable(viz.LIGHTING)
+            proba('tablica: kolejność tekstu', t.drawOrder, 21, bin=viz.BIN_TRANSPARENT)
+            return t
+        self.t_tytul = napis(viz.ALIGN_CENTER_TOP, skala * 1.5, ACC)
+        self.t_tresc = napis(viz.ALIGN_CENTER_TOP, skala, INK)
+        self.t_stopka = napis(viz.ALIGN_CENTER_BOTTOM, skala * .72, DIM)
+        self.g.visible(viz.OFF)
+        self.widoczna = False
+        self.klucz = None
+        self.cel = None
+    def _zawin(self, tekst, znaki):
+        return [w for l in bez_klawiszy(tekst).split('\n') for w in (textwrap.wrap(l, znaki) or [''])]
+    def pokaz(self, tytul, tresc, stopka=''):
+        klucz = (tytul, tresc, stopka)
+        if not self.widoczna:
+            self.g.visible(viz.ON)
+            self.widoczna = True
+            self.umiesc(od_razu=True)
+        if klucz == self.klucz:
+            return
+        self.klucz = klucz
+        sk, lh = self.skala, self.skala * 1.3
+        lt = self._zawin(tytul, int(self.znaki / 1.5)) if tytul else []
+        lr = self._zawin(tresc, self.znaki) if tresc else []
+        ls = self._zawin(stopka, int(self.znaki / .72)) if stopka else []
+        h_t, h_r, h_s = len(lt) * sk * 1.5 * 1.3, len(lr) * lh, len(ls) * sk * .72 * 1.3
+        odstep = sk * .7
+        h = h_t + h_r + h_s + odstep * (1 + bool(lt) + bool(ls))
+        self.tlo.setScale([self.szer, h, 1])
+        self.tlo.setPosition([0, 0, .01])
+        y = h / 2 - odstep / 2
+        self.t_tytul.message('\n'.join(lt))
+        self.t_tytul.setPosition([0, y, -.005])
+        y -= h_t + (odstep if lt else 0)
+        self.t_tresc.message('\n'.join(lr))
+        self.t_tresc.setPosition([0, y, -.005])
+        self.t_stopka.message('\n'.join(ls))
+        self.t_stopka.setPosition([0, -h / 2 + odstep / 2, -.005])
+    def ukryj(self):
+        if self.widoczna:
+            self.g.visible(viz.OFF)
+            self.widoczna = False
+            self.klucz = None
+    def _kotwica(self):
+        oko = viz.MainView.getPosition()
+        fw = viz.MainView.getMatrix().getForward()
+        dl = math.hypot(fw[0], fw[2]) or 1.0
+        fw = [fw[0] / dl, 0.0, fw[2] / dl]
+        return oko, fw, [oko[0] + fw[0] * self.odl, oko[1] - self.dol, oko[2] + fw[2] * self.odl]
+    def umiesc(self, od_razu=False):
+        oko, fw, cel = self._kotwica()
+        self.cel = cel
+        if od_razu:
+            self.g.setPosition(cel)
+            self.g.setEuler([math.degrees(math.atan2(fw[0], fw[2])), 0, 0])
+    def klatka(self, dt):
+        if not self.widoczna:
+            return
+        oko, fw, cel = self._kotwica()
+        p = self.g.getPosition()
+        dx, dz = p[0] - oko[0], p[2] - oko[2]
+        odl = math.hypot(dx, dz) or 1.0
+        cos_kata = (dx * fw[0] + dz * fw[2]) / odl
+        if cos_kata < math.cos(math.radians(40)) or abs(odl - self.odl) > .7 or abs(p[1] - cel[1]) > .5:
+            self.cel = cel
+        if self.cel is not None:
+            k = 1 - math.exp(-dt * 4)
+            n = [p[i] + (self.cel[i] - p[i]) * k for i in range(3)]
+            self.g.setPosition(n)
+            if math.dist(n, self.cel) < .01:
+                self.cel = None
+        p = self.g.getPosition()
+        self.g.setEuler([math.degrees(math.atan2(p[0] - oko[0], p[2] - oko[2])), 0, 0])
+
+class MenuVR:
+    # Menu, pauza i ekran końca w goglach: gałka góra/dół wybiera, A zatwierdza, gałka w bok zmienia głośność.
+    STOPKA = ('Prawy kontroler: gałka celuje i klik teleportuje, grip kopie, gałka obraca trzymany przedmiot. '
+              'Lewy: X podnosi i otwiera dziennik, Y odkłada, Menu pauza.')
+    def __init__(self, tablica):
+        self.tablica = tablica
+        self.fokus = {}
+    def pozycje(self, tryb):
+        glos = ('Głośność: %d%%' % round(ust['glos'] * 100), None, 'glos')
+        if tryb == 'menu':
+            return 'Wyspa odkryć', [('Rozpocznij', lambda: rozpocznij(), None), glos, ('Wyjdź', lambda: request_exit(), None)]
+        if tryb == 'pauza':
+            return 'Pauza', [('Wznów', lambda: zamknij_pauze(), None), ('Rozpocznij ponownie', lambda: pauza_od_nowa(), None), glos,
+                             ('Wyjdź do menu', lambda: pauza_wyjdz(), None)]
+        if tryb == 'koniec':
+            return 'Dziękuję za wspólny spacer', [('Jeszcze raz', lambda: koniec_jeszcze_raz(), None), ('Zakończ', lambda: do_menu(), None)]
+        return None, []
+    def klatka(self):
+        tryb = stan['tryb']
+        tytul, poz = self.pozycje(tryb)
+        if not poz:
+            return False
+        i = self.fokus.get(tryb, 0) % len(poz)
+        if vr_wejscie.nowe('P', 'CONTROLLER_THUMBSTICK_DOWN') or vr_wejscie.nowe('L', 'CONTROLLER_THUMBSTICK_DOWN'):
+            i = (i + 1) % len(poz)
+            dzw.graj('hover', .35, 'ui')
+        if vr_wejscie.nowe('P', 'CONTROLLER_THUMBSTICK_UP') or vr_wejscie.nowe('L', 'CONTROLLER_THUMBSTICK_UP'):
+            i = (i - 1) % len(poz)
+            dzw.graj('hover', .35, 'ui')
+        if poz[i][2] == 'glos':
+            for strona, zmiana in (('CONTROLLER_THUMBSTICK_LEFT', -.1), ('CONTROLLER_THUMBSTICK_RIGHT', .1)):
+                if vr_wejscie.nowe('P', strona) or vr_wejscie.nowe('L', strona):
+                    ustaw_glos(ust['glos'] + zmiana)
+                    dzw.graj('hover', .35, 'ui')
+        self.fokus[tryb] = i
+        _, poz = self.pozycje(tryb)                     # odświeżony procent głośności
+        linie = [('>  %s  <' if j == i else '%s') % p[0] for j, p in enumerate(poz)]
+        tresc = '\n'.join(linie)
+        if tryb == 'koniec':
+            tresc = 'Odkopane rzeczy zostały na plaży.\n\n' + tresc
+        self.tablica.pokaz(tytul, tresc, 'Gałka: wybór · A: zatwierdź' + ('' if tryb == 'koniec' else '\n' + self.STOPKA))
+        return True
+    def zatwierdz(self):
+        tryb = stan['tryb']
+        _, poz = self.pozycje(tryb)
+        if not poz:
+            return False
+        p = poz[self.fokus.get(tryb, 0) % len(poz)]
+        if p[1] is not None:
+            dzw.graj('klik', .8, 'ui')
+            self.fokus[tryb] = 0
+            p[1]()
+        return True
 
 class Dziennik3D:
     # Kartka jako panel 3D przed widzem (gogle).
@@ -2437,8 +2568,9 @@ if DESK:
     viz.MainWindow.fov(FOV_GRA)
 else:
     dziennik = Dziennik3D()
-    pomoc3d = Napis3D(-.35)
-    kino3d = Napis3D(-.1, True)
+    tablica_vr = TablicaVR(1.3, .042, 1.7, .1, 44)
+    podpowiedz_vr = TablicaVR(.95, .032, 1.25, .5, 46, alfa=.7)
+    menu_vr = MenuVR(tablica_vr)
 
 # =================== Stan gry ===================
 gracz = {'x': START[0], 'z': START[1], 'yaw': 0.0, 'pitch': 0.0}
@@ -2447,7 +2579,7 @@ stan = {'tryb': 'tytul', 'etap': None, 't_etapu': 0.0, 'trzymany': None, 'ogl_x'
         'przelot': None, 'pauza_od': 0.0, 'ster_powrot': 'menu', 'tytul_od': time.monotonic(), 'tytul_gotowy': False,
         'intro_k': 0.0, 'obracal': False, 'akcja_dla': None, 'rozpocznij_o': None, 'puls': -99.0, 'lpm': False,
         'lpm_nowy': False, 'mysz_xy': (0, 0), 'skok_h': 0.0, 'skok_v': 0.0, 'bieg': 0.0, 'faza': 0.0, 'pol_krok': None,
-        'nast_mewa': None, 'poprz_fala': 1.0, 'czas': 0.0, 'kino_tekst': ''}
+        'nast_mewa': None, 'poprz_fala': 1.0, 'czas': 0.0, 'kino_tekst': '', 'pomoc_tekst': ''}
 klawisze = set()
 
 def tryb():
@@ -2468,13 +2600,12 @@ def czas_sesji():
 def pomoc(tekst, klucz=None):
     # Okno podpowiedzi. Sygnał gra tylko przy zmianie rodzaju podpowiedzi (klucz), jak w web.
     klucz = tekst if klucz is None else klucz
+    stan['pomoc_tekst'] = tekst or ''                 # w goglach rysuje to vr_ui_klatka() na małej tablicy
     if not tekst:
         if stan['pomoc_klucz'] is not None:
             stan['pomoc_klucz'] = None
         if DESK:
             ui.pomoc('')
-        else:
-            pomoc3d('')
         return
     if klucz != stan['pomoc_klucz']:
         stan['pomoc_klucz'] = klucz
@@ -2482,16 +2613,13 @@ def pomoc(tekst, klucz=None):
         log('podpowiedź:', klucz)
     if DESK:
         ui.pomoc(tekst)
-    else:
-        pomoc3d(tekst)
 
 def kino_napis(t):
     # Jak w web (kinoNapis = pomoc): tekst w oknie podpowiedzi, które przy paskach zjeżdża pod górny pasek.
     # W refleksji i outro tekst zostaje na ekranie (gra_klatka go podtrzymuje).
     stan['kino_tekst'] = t or ''
     if not DESK:
-        kino3d(t)
-        return
+        return                                        # w goglach rysuje to vr_ui_klatka() na tablicy
     pomoc(t)
 
 def kino(wl):
@@ -2566,6 +2694,11 @@ UJECIA = [
      'tekst': 'Stań przy kopcu, przytrzymaj [LPM] i kop. [F] podnosi znalezisko. Obracaj je swobodnie kontrolerem lub myszką, aby dostrzec więcej szczegółów.'},
 ]
 WEJSCIE, ZEJSCIE = 2.6, 1.8
+UJECIA_VR = [
+    {'sek': 7.0, 'tekst': UJECIA[0]['tekst']},
+    {'sek': 11.0, 'tekst': 'Celuj prawym kontrolerem w piasek i kliknij gałką, żeby się przenieść. Przy kopcu z błyskiem spójrz na niego '
+                           'i przytrzymaj grip, żeby kopać. X podnosi znalezisko, prawą gałką obracasz je w dłoni, X otwiera dziennik, Y odkłada.'},
+]
 
 # =================== Przebieg: tytuł → menu → przelot → wprowadzenie → ćwiczenie → refleksja → koniec ===================
 def wejdz_do_menu():
@@ -2597,10 +2730,13 @@ def rozpocznij():
     p = viz.MainView.getPosition()
     e = viz.MainView.getEuler()
     stan['przelot'] = {'ujecie': -1, 't': 0.0, 'od_p': list(p), 'od_e': list(e), 'napis': False}
-    if not DESK:                               # w VR bez wymuszonego ruchu kamery
-        stan['przelot'] = None
-        wejscie_do_gry()
+    if not DESK:                               # w VR bez ruchu kamery: samouczek na tablicy, A przewija
+        stan['przelot'] = {'vr': True, 'k': -1, 't': 0.0}
     mysz_gra(False)
+
+def koniec_jeszcze_raz():
+    do_menu()
+    stan['rozpocznij_o'] = time.monotonic() + .3
 
 def koniec_samouczka():
     kino_napis('')
@@ -2672,8 +2808,6 @@ def koniec_sesji():
             p.do(0.0, .3)
         ui.koniec.fokus = 0
         ui.koniec.v.do(1.0, 1.2)
-    else:
-        kino3d('Dziękuję za wspólny spacer.\nR: jeszcze raz     ESC: wyjście')
     mysz_gra(False)
     log('Koniec sesji')
 
@@ -2695,8 +2829,6 @@ def do_menu():
         for p in (ui.cel_wid, ui.hud_wid, ui.a_v, ui.w_wid, ui.r_a, ui.t_v):
             p.do(0.0, .3)
         ui.koniec.v.do(0.0, .6)
-    else:
-        kino3d('Wyspa odkryć\nA albo ENTER: start     ESC: wyjście')
     gracz.update(x=START[0], z=START[1], yaw=0.0, pitch=0.0)
     if teleport is not None:
         teleport.na_start()
@@ -2957,8 +3089,15 @@ def trzymany_klatka(dt, czas):
         # widok sam unosi się na wprost, żeby przedmiot nie wchodził w piasek (web: pitch -> -0,06 rad)
         gracz['pitch'] = lerp(f['start_pitch'], 3.4, e)
         viz.MainView.setEuler([gracz['yaw'], gracz['pitch'], 0])
-    if not DESK and stan['auto']:
-        stan['ogl_y'] += dt * 20
+    if not DESK:
+        gal = vr_wejscie.galka('P')
+        if gal and (abs(gal[0]) > .2 or abs(gal[1]) > .2) and stan['anim_podn'] >= 1 and not dziennik.otwarty:
+            stan['auto'] = False                      # ręczne obracanie: dopiero wtedy da się znaleźć sekret
+            stan['obracal'] = True
+            stan['ogl_y'] += gal[0] * 140 * dt
+            stan['ogl_x'] = clamp(-86, stan['ogl_x'] - gal[1] * 100 * dt, 86)
+        elif stan['auto']:
+            stan['ogl_y'] += dt * 20
     dyst = (1.9 if f['plaski'] else 1.3) * (1 - stan['zoom'])
     przes = -.6 * dyst if (dziennik.otwarty and DESK) else 0.0
     if stan['auto'] and not f['plaski']:
@@ -3163,16 +3302,20 @@ def klawisz_wcisniety(k):
         home()
 
 def klawisz_vr(k):
+    # Klawiatura przy komputerze w trybie VR (dla prowadzącego): ENTER jak A, ESC jak Menu / wstecz.
     t = stan['tryb']
-    if k in (viz.KEY_RETURN,) and t in ('tytul', 'menu'):
-        stan['tryb'] = 'menu'
-        rozpocznij()
+    if k == viz.KEY_RETURN:
+        vr_a()
     elif k == viz.KEY_ESCAPE:
         if dziennik.otwarty or stan['trzymany']:
             wstecz()
-        elif t in ('gra', 'koniec'):
-            request_exit() if t == 'koniec' else przerwij()
-        else:
+        elif t == 'gra':
+            otworz_pauze()
+        elif t == 'pauza':
+            zamknij_pauze()
+        elif t == 'koniec':
+            do_menu()
+        elif t == 'menu':
             request_exit()
     elif k == 'f':
         akcja()
@@ -3298,10 +3441,21 @@ class WejscieVR:
                 self.ostrzezono.add(nazwa)
                 print('Przycisk niedostępny / Button unavailable:', nazwa, exc)
             return False
+    def galka(self, reka):
+        # Wychylenie gałki [x, y] od -1 do 1 (CONTROLLER_THUMBSTICK_VALUE), None gdy brak.
+        try:
+            r = display[1].getRightHand() if reka == 'P' else display[1].getLeftHand()
+            v = r.getInputState(display[1].CONTROLLER_THUMBSTICK_VALUE) if r is not None else None
+            return [float(v[0]), float(v[1])] if v is not None else None
+        except Exception as exc:
+            if 'gałka' not in self.ostrzezono:
+                self.ostrzezono.add('gałka')
+                print('Gałka niedostępna / Thumbstick unavailable:', exc)
+            return None
     def nowe(self, reka, nazwa):
         teraz = self.stan_przycisku(reka, nazwa)
-        bylo = self.poprz.get(nazwa, True)
-        self.poprz[nazwa] = teraz
+        bylo = self.poprz.get((reka, nazwa), True)      # pierwszy odczyt tylko ustawia stan (jak zatrzask w examples)
+        self.poprz[(reka, nazwa)] = teraz
         return teraz and not bylo
 
 vr_wejscie = WejscieVR() if not DESK else None
@@ -3571,6 +3725,21 @@ def teleport_do_kopca():
 # =================== Klatka gry ===================
 def przebieg(dt):
     p = stan['przelot']
+    if stan['tryb'] == 'przelot' and p and p.get('vr'):
+        p['t'] += dt
+        if p['k'] < 0 or p['t'] >= UJECIA_VR[p['k']]['sek']:
+            p['k'] += 1
+            p['t'] = 0.0
+            if p['k'] >= len(UJECIA_VR):
+                kino_napis('')
+                dzw.graj('ciecie', 1.0, 'ui')
+                wejscie_do_gry()
+                return
+            if p['k'] > 0:
+                dzw.graj('ciecie', 1.0, 'ui')
+            kino_napis(UJECIA_VR[p['k']]['tekst'])
+            log('Samouczek w goglach, plansza', p['k'] + 1)
+        return
     if stan['tryb'] == 'przelot' and p and 'zejscie' in p:
         z = p['zejscie']
         z['t'] = min(1.0, z['t'] + dt / ZEJSCIE)
@@ -3659,7 +3828,9 @@ def gra_klatka(dt, czas):
         viz.MainView.setEuler([gracz['yaw'], gracz['pitch'], 0])
     stan['lpm_nowy'] = False
     dzw.petla_do('kopanie', .25 / .35 if kopie else 0.0, .08)
-    if dziennik.otwarty or stan['trzymany']:
+    if not DESK and stan['trzymany'] and not dziennik.otwarty:
+        pomoc('Prawą gałką obracasz przedmiot, z tyłu coś bywa. X: dziennik, Y: odłóż.', 'trzymany_vr')
+    elif dziennik.otwarty or stan['trzymany']:
         pomoc('')
     elif teleport_mysz is not None and teleport_mysz.celuje:
         pomoc('Puść [PPM], żeby się przenieść.' if teleport_mysz.ok else 'Tu nie można stanąć. Wyceluj w piasek.', 'teleport')
@@ -3727,6 +3898,40 @@ def swiat_klatka(czas, dt):
         if bohater['wieko'] is not None:
             proba('wieko skrzyni', bohater['wieko'].setEuler, [0, -math.degrees(-.32 - .05 * math.sin(czas * .9)), 0])
 
+def vr_ui_klatka(dt):
+    # Co widać w goglach: menu, pauza i koniec na dużej tablicy; samouczek, refleksja i outro też na niej;
+    # podpowiedź i licznik znalezisk na małej tablicy niżej. Menu na lewym kontrolerze: pauza i powrót.
+    t = stan['tryb']
+    menu_lewy = vr_wejscie.nowe('L', 'CONTROLLER_MENU_BUTTON')
+    if menu_lewy and t == 'gra':
+        otworz_pauze()
+    elif menu_lewy and t == 'pauza':
+        zamknij_pauze()
+    if not menu_vr.klatka():
+        kt = stan.get('kino_tekst')
+        if t == 'przelot' and kt:
+            tablica_vr.pokaz('Wyspa odkryć', kt, 'A: dalej')
+        elif t == 'gra' and stan['etap'] in ('refleksja', 'outro') and kt:
+            tablica_vr.pokaz('', kt, '')
+        else:
+            tablica_vr.ukryj()
+    if t == 'gra' and not dziennik.otwarty:
+        znal = len([f for f in ZNALEZISKA if f['stan'] == 'odlozony'])
+        cz = czas_sesji()
+        podpowiedz_vr.pokaz('', stan.get('pomoc_tekst') or '', 'Znaleziska %d / %d  ·  %d:%02d' % (znal, len(ZNALEZISKA), int(cz // 60), int(cz % 60)))
+    else:
+        podpowiedz_vr.ukryj()
+    tablica_vr.klatka(dt)
+    podpowiedz_vr.klatka(dt)
+
+def vr_a():
+    # A na prawym kontrolerze: wybór w menu, pauzie i na końcu; w samouczku przewija planszę.
+    if menu_vr.zatwierdz():
+        return
+    p = stan['przelot']
+    if stan['tryb'] == 'przelot' and p and p.get('vr') and p['k'] >= 0:
+        p['t'] = 1e9
+
 @zapis_bledow
 def klatka():
     dt = min(viz.getFrameElapsed(), .1)
@@ -3752,6 +3957,8 @@ def klatka():
         teleport.klatka()
     if teleport_mysz is not None:
         teleport_mysz.klatka(dt)
+    if not DESK:
+        vr_ui_klatka(dt)
     if not DESK and t == 'gra':
         if vr_wejscie.nowe('L', 'CONTROLLER_X_BUTTON'):
             akcja()
@@ -3778,8 +3985,7 @@ if DESK:
     mysz_gra(False)
     poza_kamery(0, 0)
 else:
-    stan['tryb'] = 'menu'
-    kino3d('Wyspa odkryć\nA albo ENTER: start     ESC: wyjście')
+    stan['tryb'] = 'menu'                             # w goglach bez ekranu tytułowego: od razu menu na tablicy
 # ----------------------------------
 # ----- BIOPAC FOOTER / STOPKA BIOPAC -----
 # NDT: WorldViz biopacndt. TTL: physical parallel port via vizparallel.
@@ -3921,15 +4127,15 @@ def update():
     if started is not None and stan['tryb'] != 'pauza' and time.monotonic() - started >= SESSION_SECONDS:
         koniec_sesji()
 
-def vr_start():
-    if stan['tryb'] in ('tytul', 'menu'):
-        stan['tryb'] = 'menu'
-        rozpocznij()
+def vr_b():
+    # B: wcześniejsze zakończenie (marker END), tylko w grze i bez przedmiotu w ręce, jak E na klawiaturze.
+    if stan['tryb'] == 'gra' and stan['trzymany'] is None:
+        koniec_sesji()
 
 buttons = ControllerButtons(display, [
-    ('CONTROLLER_A_BUTTON',vr_start),
+    ('CONTROLLER_A_BUTTON',zapis_bledow(lambda: vr_a() if not DESK else None)),
     ('CONTROLLER_TRIGGER_BUTTON',test_marker),
-    ('CONTROLLER_B_BUTTON',koniec_sesji),
+    ('CONTROLLER_B_BUTTON',vr_b),
 ])
 closing = False
 

@@ -10,7 +10,7 @@
 - Browser version, playable right away (GitHub Pages): https://daku720.github.io/XR-LivingLab-OpenVR/experiences/students/daku720/web/index.html (needs an internet connection; Chrome or Edge recommended)
 - Code license: GPL-3.0
 - Preferred citation: Dawid K. s35108 (2026). *Wyspa odkryć* [VR experience, beta version]. XR Living Lab, IP PAS. https://github.com/DaKU720/XR-LivingLab-OpenVR/tree/daku720-projekt/experiences/students/daku720
-- Original contributions and reused work: the browser version (`web/index.html`) is entirely original work: the island terrain, the sea with shader waves, digging, inspecting and rotating the finds, the Journal of Discoveries with sketches drawn from the 3D models, the menu, the tutorial, the session flow, the markers, and interface, footstep and digging sounds generated with Web Audio. It runs on three.js r128 (MIT), loaded from a CDN. `main.py` is based on the [XR Living Lab template](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/template/main.py) (GPL-3.0). The Desktop / VR (OpenXR) selection, controller button handling and the BIOPAC marker footer are kept from the template; the island scene, digging, inspecting, the 3D journal panel and the session flow are original work ported from the browser version. Models, textures, the painting and the recordings come from the authors listed in [ASSETS_LICENSE.md](ASSETS_LICENSE.md).
+- Original contributions and reused work: the browser version (`web/index.html`) is entirely original work: the island terrain, the sea with shader waves, digging, inspecting and rotating the finds, the Journal of Discoveries with sketches drawn from the 3D models, the menu, the tutorial, the session flow, the markers, and interface, footstep and digging sounds generated with Web Audio. It runs on three.js r128 (MIT), loaded from a CDN. `main.py` is based on the [XR Living Lab template](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/template/main.py) (GPL-3.0). The Desktop / VR (OpenXR) selection, controller button handling and the BIOPAC marker footer are kept from the template; the island scene, digging, inspecting, the interface, the journal, the teleport, the headset boards and the session flow are original work ported from the browser version. The headset interface follows the course examples (`examples/leaves_on_stream`, `examples/art_portal`): text on a board placed in the world, controller buttons read once per press. Models, textures, the painting and the recordings come from the authors listed in [ASSETS_LICENSE.md](ASSETS_LICENSE.md).
 
 Authors retain copyright in their own contributions. See the [contribution and authorship rules](https://github.com/gpVRLABippas/XR-LivingLab-OpenVR/blob/main/en/CONTRIBUTING.md).
 
@@ -26,7 +26,9 @@ Authors retain copyright in their own contributions. See the [contribution and a
 **In Vizard (Windows, Vizard 8.3.1):**
 1. Download and unzip the project as above.
 2. Open `experiences/students/daku720/main.py` in Vizard and press F5. Do not move `main.py` out of this folder: it looks for the models in `assets/wyspa/` next to it.
-3. Choose Desktop / Monitor or VR / Headset (OpenXR), then press ENTER to start the session.
+3. Choose Desktop / Monitor or VR / Headset (OpenXR).
+   - **Monitor:** the same flow as in the browser: title screen (any key), menu (Rozpocznij, Sterowanie, Głośność, Autorzy i licencje), tutorial with cinema bars, game. "Rozpocznij" sends marker 1 START.
+   - **Headset:** a menu board appears in front of you. Thumbstick up/down selects, A confirms, thumbstick left/right on "Głośność" changes the volume. "Rozpocznij" sends 1 START.
 4. If something goes wrong, send `log_vizard.txt` and `bledy_vizard.txt`, which appear next to `main.py`.
 
 ## Psychological objective and mechanism
@@ -76,7 +78,7 @@ Environment: a tropical island in the afternoon, palm trees, ships at anchor, wr
 
 If the participant is holding an object at 235 s, the reflection starts only after they put it down, so inspection is not cut off.
 
-**Vizard version (`main.py`).** The same stages without the title screen and tutorial: ENTER starts the session (START), the introduction lasts 25 s, the exercise lasts until 235 s or until 2.5 s after the 4th find is put down, then reflection (30 s), closing (20 s) and END. `SESSION_SECONDS = 300` is a hard limit on top of that.
+**Vizard version (`main.py`).** On a monitor the stages and times are the same as in the browser. In the headset there is no title screen and no camera fly-through: the tutorial is two text boards (7 s and 11 s, A skips to the next one) and the participant stays where they stand. The rest (introduction, exercise, reflection, closing, END) is the same. `SESSION_SECONDS = 300` is a hard limit on top of that.
 
 Event markers during the exercise (n = find number 1-4), the same in both versions:
 
@@ -114,11 +116,27 @@ In the menu and the pause screen, the arrow keys or W/S move between items, ENTE
 
 Note on the course BIOPAC protocol: the protocol assigns the TEST marker to SPACE. In the browser version SPACE is jump, so the TEST marker is on T.
 
-**Vizard version, desktop:** ENTER starts the session, WASD walk, the mouse or the arrow keys look around, Shift walks faster, the left mouse button digs, F picks up / opens the journal / puts down, Q goes back, and moving the mouse rotates the held object (the hidden detail shows after turning it around). Template keys: SPACE test marker, E end, R reset, HOME reset the view, ESC exit.
+**Vizard version, monitor:** the same keys as in the browser, plus a teleport on the right mouse button: hold it, aim the crosshair at the sand (blue ring: allowed, red: not allowed), release to move there. It works only while walking freely (not while holding a find, in the journal, in the pause screen or during the tutorial).
 
-**Vizard version, VR (OpenXR):** no artificial locomotion. The four mounds lie in an arc 2.1 m around the starting point, the participant aims with their gaze, the grip button digs, X is the action button (pick up / journal / put down), Y goes back, and a held object rotates slowly by itself. The journal is a 3D panel.
+**Vizard version, headset (OpenXR):**
 
-The browser version has WebXR support enabled in the engine (in VR the tutorial does not move the camera), but it has no button to enter VR and no controller support yet. VR is provided by the Vizard version.
+| Controller | Action |
+|---|---|
+| right thumbstick, touch or push up | aim the teleport (blue marker: allowed, red line: not allowed) |
+| right thumbstick, click | teleport to the marker |
+| right grip (held, looking at a mound) | dig |
+| left X | pick up a find / open the journal / in the journal, put it down on the beach |
+| left Y | go back (close the journal, put the held find down) |
+| right thumbstick, while holding a find | rotate it (the hidden detail shows after turning it around) |
+| left Menu | pause; again: resume |
+| thumbstick up/down, A | choose and confirm in the menu, pause and end screen |
+| A, during the tutorial | next board |
+| B | end early (END marker), only in the game and with nothing in hand |
+| right trigger | test marker (3 TEST) |
+
+For the person at the computer: ENTER works as A, ESC opens and closes the pause screen (or goes back while holding a find). Text in the headset sits on boards in the world, not stuck to the face: the large board shows the menu, the tutorial, the reflection and the end screen; a smaller, lower board shows the current hint, the find counter and the session time. When the participant turns away by more than 40 degrees or teleports, the board glides back in front of them. The journal is a 3D page that opens to the right of the view.
+
+The browser version has no button to enter VR and no controller support. VR is provided by the Vizard version.
 
 ## Installation, Vizard version and dependencies
 **Browser version (main version):** open the GitHub Pages link above, or run it locally:
@@ -132,7 +150,17 @@ Then open http://127.0.0.1:8765/web/index.html in the browser. Opening `index.ht
 
 Address flags (joined with a hyphen, e.g. `#debug-test`): `#test` (time runs 10x faster), `#debug` (console log, overlay and the commands `gra.stan()`, `gra.markery()`).
 
-**Vizard:** WorldViz Vizard 8.3.1 on Windows. Open `main.py` in the Vizard editor, press F5 and choose Desktop or VR. The script loads the same GLB models from `assets/wyspa/` through paths relative to the script, so `main.py` must stay in the project folder. The background sound is `assets/wyspa/dzwieki/tlo_fale.ogg` (CC0). Classes require a Lite licence or higher (Free stops the script after 5 minutes). Full error descriptions (with line numbers) are printed to the console and appended to `bledy_vizard.txt` next to `main.py`.
+**Vizard:** WorldViz Vizard 8.3.1 on Windows. Open `main.py` in the Vizard editor, press F5 and choose Desktop or VR. `main.py` is a port of the browser version: the same models, timeline, markers and keys, with paths relative to the script, so `main.py` must stay in the project folder.
+
+- Models: copies in `assets/wyspa/vizard/modele/` keep only the colour texture, because Vizard without PBR shaders mixed the normal map into the colour (purple models). They are built by `narzedzia/modele_vizard.py`.
+- Interface on the monitor: drawn in pixels (`viz.ORTHO`) from textures in `assets/wyspa/vizard/ui/`. In the headset: 3D text on boards (`viz.addText3D`).
+- Sound: WAV files in `assets/wyspa/vizard/` (Vizard does not play OGG). The interface textures and sounds are built by `narzedzia/generuj_zasoby_vizard.py` (Python 3 with numpy; on a Mac also `afconvert`).
+- Fonts: the browser fonts (Google Fonts, OFL 1.1) are in `assets/fonty/`. If one is missing, Vizard uses the closest Windows font (Bahnschrift, Georgia, Segoe Script, Segoe Print).
+- Settings: volume and mouse sensitivity are saved to `ustawienia_vizard.json` next to `main.py`.
+- Diagnostics: the console and `log_vizard.txt` (overwritten on each start) show loading steps, failed checks and the game flow; full errors with line numbers are appended to `bledy_vizard.txt`.
+- Testing without Windows: `narzedzia/atrapa_vizard/` is a stand-in for the Vizard modules that runs `main.py` on any computer with Python 3. `run.py` plays the monitor flow, `test_teleport.py` checks the teleport, `test_vr.py` checks the headset flow (see its README).
+
+Classes require a Lite licence or higher (Free stops the script after 5 minutes).
 
 BIOPAC is not required (`MARKER_MODE = 'OFF'`). In the browser, markers go to the console and to the marker log (the "Kopiuj dziennik" button in the panel copies a table: time, time since start, code, name).
 
@@ -155,24 +183,24 @@ Browser setup: Linux (CachyOS), NVIDIA GeForce RTX, Chromium (Playwright) and Fi
 - Full session from START to END with marker order: NOT TESTED
 - Abort (ESC, R) and restart from the menu: NOT TESTED after the latest changes
 - Clean clone on another computer: NOT TESTED
-- Vizard (`main.py`), Vizard 8 Free on Windows, 2026-12-17, run by a classmate: the first run stopped on `viz.fogcolor` (fixed); the second run loads the island (terrain, palm trees, ship) and then stops with `IndexError` at start-up. NOT PLAYABLE YET, fix in progress.
-- VR: NOT TESTED (no headset)
+- Vizard (`main.py`) on a monitor, Vizard 8.3.1 on the school PC, 2026-12-18: loading with no failed checks, title, menu, tutorial and game: PASSED. Later fixes (mounds, sunlight, mouse teleport): NOT TESTED in Vizard, passed on the Vizard stand-in (monitor flow, teleport cases).
+- Vizard in a headset: NOT TESTED on hardware. The headset flow (menu board, volume, start, tutorial, teleport, digging with grip, picking up, rotating with the thumbstick, the hidden detail, journal, putting down, counter, pause on Menu, exit to menu, B end, play again, ENTER/ESC at the computer, board following the view) passed `narzedzia/atrapa_vizard/test_vr.py` on the stand-in, 2026-12-18. The stand-in does not show how it looks, and it cannot confirm that a real controller reports these buttons.
 - BIOPAC: NOT TESTED
 
 ## Fixes planned before session 4
-- `main.py` in Vizard: fix the start-up `IndexError`, then a full session on a monitor and in a headset, with the marker order checked.
-- Known risks in Vizard: GLB models rendering dark (switch `GLB_BEZ_SWIATLA`), palm leaves without transparency, OpenXR button names (X/Y/grip), text size in the 3D journal.
+- A full Vizard session on a monitor and in a headset, with the marker order checked.
+- Known risks in the headset: OpenXR button names (thumbstick directions, X/Y, Menu), text size and distance of the boards and the 3D journal.
 - A full browser session with a marker log, abort and restart.
 - Settle the license of four audio files (see [ASSETS_LICENSE.md](ASSETS_LICENSE.md)); if in doubt, replace them with the CC0 recordings already in the repository.
 
 ## Safety and limitations
-- The tutorial (about 14 s) moves the camera around the island on a monitor. In VR this fly-through is skipped and the camera starts at the starting point. Outside the tutorial only the participant controls the camera. The Vizard version has no tutorial and no artificial locomotion in VR.
+- The tutorial (about 14 s) moves the camera around the island on a monitor. In the headset there is no fly-through: the tutorial is text on a board and the camera does not move. The only locomotion in the headset is the teleport chosen by the participant, with no smooth movement.
 - No flicker or sudden stimuli. The moment of discovery has a soft sound and a glow lasting about 3 s.
 - No points, no losing and no time pressure. Any number of finds is enough; after 235 s the session moves to the reflection on its own.
 - The reflection question concerns what the participant saw, not their experiences, and needs no spoken or written answer.
-- The participant can stop at any time: ESC opens the pause screen (with "Exit to menu"), R returns straight to the menu, and the scene and finds return to their initial state.
+- The participant can stop at any time: ESC (on a headset: Menu) opens the pause screen (with "Exit to menu"), R returns straight to the menu, and the scene and finds return to their initial state.
 - On-screen text is in Polish only. The browser version needs an internet connection (CDN). The painting on the frame's canvas is cropped to its centre, because the frame is portrait.
-- The prototype does not store any participant data. The volume setting stays in the browser's `localStorage`.
+- The prototype does not store any participant data. The volume setting stays in the browser's `localStorage` (Vizard: `ustawienia_vizard.json`).
 
 ## Assets and credits
 See [ASSETS_LICENSE.md](ASSETS_LICENSE.md).

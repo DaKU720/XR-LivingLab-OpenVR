@@ -26,7 +26,7 @@ Autorzy zachowują prawa autorskie do własnego wkładu. Zobacz [zasady współp
 **W Vizardzie (Windows, Vizard 8.3.1):**
 1. Pobierz i rozpakuj projekt jak wyżej.
 2. Otwórz `experiences/students/daku720/main.py` w Vizardzie i naciśnij F5. Nie przenoś `main.py` poza ten folder, bo szuka modeli w `assets/wyspa/` obok siebie.
-3. Wybierz Desktop / Monitor albo VR / Gogle (OpenXR). Na monitorze przebieg jest taki sam jak w przeglądarce: ekran tytułowy (dowolny klawisz), menu (Rozpocznij, Sterowanie, Głośność, Autorzy i licencje), samouczek z paskami kinowymi, gra. „Rozpocznij” wysyła marker 1 START. W goglach menu jest pominięte: A na prawym kontrolerze albo ENTER zaczyna od razu. Poruszanie w goglach: dotknij albo wychyl gałkę prawego kontrolera, wyceluj w piasek (niebieski znacznik, czerwona linia = tam nie można) i kliknij gałką, żeby się przenieść; grip kopie, X podnosi i otwiera dziennik, Y odkłada.
+3. Wybierz Desktop / Monitor albo VR / Gogle (OpenXR). Na monitorze przebieg jest taki sam jak w przeglądarce: ekran tytułowy (dowolny klawisz), menu (Rozpocznij, Sterowanie, Głośność, Autorzy i licencje), samouczek z paskami kinowymi, gra. „Rozpocznij” wysyła marker 1 START. W goglach przed widzem staje tablica z menu: gałka góra/dół wybiera, A zatwierdza, gałka w bok przy „Głośność” zmienia głośność. Pełne sterowanie kontrolerami jest w sekcji „Sterowanie”.
 4. Przy problemie wyślij `log_vizard.txt` i `bledy_vizard.txt`, które pojawią się obok `main.py`.
 
 ## Cel i mechanizm psychologiczny
@@ -111,7 +111,25 @@ W menu i w pauzie: strzałki albo W/S przesuwają między pozycjami, ENTER wybie
 
 Uwaga do protokołu BIOPAC kursu: protokół przypisuje marker TEST do SPACJI. W tej wersji SPACJA to skok, a marker TEST jest pod T.
 
-**VR:** wersja przeglądarkowa ma włączoną obsługę WebXR w silniku (w VR samouczek nie porusza kamerą), ale nie ma jeszcze przycisku wejścia w tryb VR ani sterowania kontrolerami. Tryb VR (OpenXR) ma zapewnić wersja w Vizardzie.
+**Vizard, gogle (OpenXR):**
+
+| Kontroler | Działanie |
+|---|---|
+| prawa gałka, dotyk albo wychylenie w górę | celowanie teleportem (niebieski znacznik = można, czerwona linia = nie) |
+| prawa gałka, klik | teleport do znacznika |
+| prawy grip (przytrzymany, wzrok na kopcu) | kopanie |
+| lewy X | podnieś znalezisko / otwórz dziennik / w dzienniku odłóż na plażę |
+| lewy Y | wstecz (zamknij dziennik, odłóż trzymany przedmiot) |
+| prawa gałka przy trzymanym przedmiocie | obracanie (ukryty szczegół widać po obróceniu) |
+| lewy Menu | pauza; drugi raz: powrót |
+| gałka góra/dół, A | wybór i zatwierdzenie w menu, pauzie i na ekranie końca |
+| A w samouczku | następna plansza |
+| B | wcześniejsze zakończenie (marker END), tylko w grze i bez przedmiotu w ręce |
+| prawy spust | marker testowy (3 TEST) |
+
+Dla osoby przy komputerze: ENTER działa jak A, ESC otwiera i zamyka pauzę (przy trzymanym przedmiocie: wstecz). Tekst w goglach stoi na tablicach w świecie, nie jest przyklejony do twarzy (tak jak w przykładach kursu `examples/leaves_on_stream` i `examples/art_portal`): duża tablica pokazuje menu, samouczek, refleksję i ekran końca, mniejsza, niżej, bieżącą podpowiedź, licznik znalezisk i czas sesji. Gdy uczestnik odwróci się o ponad 40° albo się przeniesie, tablica płynnie wraca przed niego. Dziennik to kartka 3D otwierana po prawej stronie widoku. W goglach samouczek to dwie plansze tekstu (7 s i 11 s, A przewija), bez przelotu kamery.
+
+Wersja przeglądarkowa nie ma przycisku wejścia w VR ani sterowania kontrolerami; VR zapewnia wersja w Vizardzie.
 
 ## Instalacja, wersja Vizarda i zależności
 **Wersja przeglądarkowa (główna):**
@@ -147,22 +165,22 @@ Stanowisko: Linux (CachyOS), NVIDIA GeForce RTX, Chromium (Playwright) i Firefox
 - Pełna sesja od START do END z kolejnością markerów: NIE TESTOWANO
 - Przerwanie (ESC, R) i ponowny start z menu: NIE TESTOWANO po ostatnich zmianach
 - Czysty klon na innym komputerze: NIE TESTOWANO
-- Vizard (`main.py`, port wersji przeglądarkowej z 18.12.2026): NIE TESTOWANO w Vizardzie; przebieg tytuł, menu, samouczek, kopanie, dziennik, pauza, koniec, napisy i Sterowanie przeszedł test na atrapie Vizarda na Macu
-- VR: NIE TESTOWANO (brak gogli, brak wejścia VR w wersji przeglądarkowej)
+- Vizard (`main.py`) na monitorze, Vizard 8.3.1 na szkolnym PC, 2026-12-18: ładowanie bez nieudanych sprawdzeń, tytuł, menu, samouczek, gra: ZALICZONO. Późniejsze poprawki (kopce, światło, teleport myszą): NIE TESTOWANO w Vizardzie, przeszły test na atrapie Vizarda (przebieg na monitorze, przypadki teleportu).
+- Vizard w goglach: NIE TESTOWANO na sprzęcie. Przebieg w goglach (tablica menu, głośność, start, samouczek, teleport, kopanie gripem, podniesienie, obracanie gałką, ukryty szczegół, dziennik, odłożenie, licznik, pauza pod Menu, wyjście do menu, koniec pod B, „Jeszcze raz”, ENTER/ESC przy komputerze, tablica nadążająca za widokiem) przeszedł `narzedzia/atrapa_vizard/test_vr.py` na atrapie, 2026-12-18. Atrapa nie pokazuje wyglądu i nie potwierdza, że prawdziwy kontroler zgłasza te przyciski.
 - BIOPAC: NIE TESTOWANO
 
 ## Plan poprawek przed zajęciami 4
-- `main.py` w Vizardzie 8.3.1: wyspa, te same modele, oś czasu i markery, wybór Desktop / VR (OpenXR); test na Windowsie.
+- Pełna sesja w Vizardzie na monitorze i w goglach, ze sprawdzeniem kolejności markerów.
+- Ryzyka w goglach: nazwy przycisków OpenXR (kierunki gałki, X/Y, Menu), wielkość tekstu i odległość tablic oraz dziennika 3D.
 - Pełna sesja w przeglądarce z zapisem markerów, przerwanie i restart.
-- VR: teleport zamiast chodzenia, dziennik jako panel 3D, wyciemnienie zamiast przelotu kamery.
 - Rozstrzygnięcie licencji czterech plików audio (zob. [LICENCJE_ZASOBOW.md](LICENCJE_ZASOBOW.md)); w razie wątpliwości wymiana na nagrania CC0, które już są w repozytorium.
 
 ## Bezpieczeństwo i ograniczenia
-- Samouczek (ok. 14 s) prowadzi kamerę po wyspie na monitorze. W VR ten przelot jest pomijany: kamera od razu staje w miejscu startu. Poza samouczkiem kamerą steruje tylko uczestnik.
+- Samouczek (ok. 14 s) prowadzi kamerę po wyspie na monitorze. W goglach nie ma przelotu: samouczek to tekst na tablicy, a kamera stoi. Jedyny ruch w goglach to teleport wybrany przez uczestnika, bez płynnego przesuwania.
 - Brak migotania i nagłych bodźców. Moment odkrycia ma łagodny dźwięk i poświatę trwającą ok. 3 s.
 - Brak punktów, przegranej i presji czasu. Wystarczy odkopać dowolną liczbę znalezisk; po 235 s sesja sama przechodzi do refleksji.
 - Pytanie refleksyjne dotyczy tego, co uczestnik zobaczył, a nie jego przeżyć. Nie wymaga odpowiedzi na głos ani zapisu.
-- Przerwanie w każdej chwili: ESC otwiera pauzę (z niej „Wyjdź do menu”), R wraca od razu do menu; scena i znaleziska wracają do stanu początkowego.
+- Przerwanie w każdej chwili: ESC (w goglach Menu) otwiera pauzę (z niej „Wyjdź do menu”), R wraca od razu do menu; scena i znaleziska wracają do stanu początkowego.
 - Tekst tylko po polsku. Wersja przeglądarkowa wymaga internetu (CDN). Obraz na płótnie ramy jest przycięty do środka, bo rama jest pionowa.
 - Prototyp nie zapisuje danych uczestników. Ustawienie głośności zostaje w `localStorage` przeglądarki.
 
