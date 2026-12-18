@@ -1969,7 +1969,7 @@ class Napisy:
                                                       ('Wooden Bucket 01', 'James Ray Cock · polyhaven.com/a/wooden_bucket_01'), ('Dead Tree Trunk', 'Rob Tuytel · polyhaven.com/a/dead_tree_trunk'),
                                                       ('Dry Branches Medium 01', 'Rico Cilliers · polyhaven.com/a/dry_branches_medium_01'), ('Dutch Ship Medium', 'James Ray Cock, Rico Cilliers, Nicolò Zubbini · polyhaven.com/a/dutch_ship_medium')]),
         ('Piasek i światło · Poly Haven, CC0', [('Coast Sand 01', 'Rob Tuytel · polyhaven.com/a/coast_sand_01')]),
-        ('Kroje pisma', [('Roboto Condensed, Pirata One, Fraunces, Caveat', 'Google Fonts, SIL Open Font License 1.1 · fonts.google.com; bez nich w Vizardzie zastępcze kroje Windows')]),
+        ('Kroje pisma', [('Roboto Condensed, Pirata One, Fraunces, Caveat', 'Google Fonts, SIL Open Font License 1.1 · fonts.google.com, pliki w assets/fonty')]),
         ('Silnik', [('WorldViz Vizard 8', 'wersja przeglądarkowa: three.js, licencja MIT · threejs.org')]),
     ]
     def __init__(self):
