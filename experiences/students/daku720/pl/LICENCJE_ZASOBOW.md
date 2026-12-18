@@ -37,7 +37,13 @@ Wszystkie pliki leżą w `assets/wyspa/`, chyba że podano inaczej. Szczegóły 
 | `muzyka/menu_jaskinia.ogg` | kanał Realms of Ambience („Pirate Cave Ambience”) | https://www.youtube.com/watch?v=D6ard0kwYnE | **NIEZNANA** (nie CC0) | podane w napisach końcowych | **Nieustalone** | Fragment 0:00-3:03, zapętlony. Domyślna muzyka menu w przeglądarce (`#m0`) |
 | `dzwieki/hover_menu.mp3`, `dzwieki/click_menu.mp3` | dostarczone przez autora projektu | źródło nieustalone | **NIEZNANA** | do uzupełnienia | **Nieustalone** | Brak zmian. Dźwięki menu w przeglądarce |
 
-**Uwaga:** cztery ostatnie pliki audio nie spełniają wymogu kursu (CC0, CC BY albo domena publiczna). Dodano je na decyzję autora projektu 16.12.2026. Przed włączeniem do repozytorium kursu trzeba ustalić ich licencję albo wymienić je na nagrania CC0, które już są w repozytorium (`tlo_fale.ogg`, `menu_skrzynia.ogg`, `menu_piraci.ogg`, `menu_wioska.ogg`, `podwodny_motyw.ogg`). Wersja w Vizardzie (`main.py`) używa tylko `tlo_fale.ogg` (CC0).
+**Uwaga:** cztery ostatnie pliki audio nie spełniają wymogu kursu (CC0, CC BY albo domena publiczna). Dodano je na decyzję autora projektu 16.12.2026. Przed włączeniem do repozytorium kursu trzeba ustalić ich licencję albo wymienić je na nagrania CC0, które już są w repozytorium (`tlo_fale.ogg`, `menu_skrzynia.ogg`, `menu_piraci.ogg`, `menu_wioska.ogg`, `podwodny_motyw.ogg`). Wersja w Vizardzie (`main.py`) od 18.12.2026 gra to samo co przeglądarka, więc też `tlo_wyspa` i `menu_jaskinia` (kopie WAV w `assets/wyspa/vizard/nagrania`) oraz oba dźwięki menu; `tlo_fale` (CC0) zostaje jako zapasowe tło. Ta sama uwaga o licencji dotyczy więc obu wersji.
+
+| Plik | Źródło | Licencja | Zmiany |
+|---|---|---|---|
+| `vizard/nagrania/*.wav` | kopie nagrań z `dzwieki/` i `muzyka/` (wiersze wyżej) | jak oryginał | OGG → WAV 22 kHz mono (`afconvert`), bo Vizard 8 nie odtwarza OGG |
+| `vizard/dzwieki/*.wav` | wygenerowane kodem (`narzedzia/generuj_zasoby_vizard.py`) na wzór dźwięków z Web Audio w `web/index.html` | własne, GPL-3.0 jak kod | brak |
+| `vizard/ui/*.png` | wygenerowane kodem (`narzedzia/generuj_zasoby_vizard.py`): gradienty, winieta, kartka dziennika, ikony klawiszy | własne, GPL-3.0 jak kod | brak |
 
 ## Zasoby ładowane z internetu (nie w repozytorium)
 

@@ -26,7 +26,7 @@ Autorzy zachowują prawa autorskie do własnego wkładu. Zobacz [zasady współp
 **W Vizardzie (Windows, Vizard 8.3.1):**
 1. Pobierz i rozpakuj projekt jak wyżej.
 2. Otwórz `experiences/students/daku720/main.py` w Vizardzie i naciśnij F5. Nie przenoś `main.py` poza ten folder, bo szuka modeli w `assets/wyspa/` obok siebie.
-3. Wybierz Desktop / Monitor albo VR / Gogle (OpenXR), potem ENTER zaczyna sesję.
+3. Wybierz Desktop / Monitor albo VR / Gogle (OpenXR). Na monitorze przebieg jest taki sam jak w przeglądarce: ekran tytułowy (dowolny klawisz), menu (Rozpocznij, Sterowanie, Głośność, Autorzy i licencje), samouczek z paskami kinowymi, gra. „Rozpocznij” wysyła marker 1 START. W goglach menu jest pominięte: A na prawym kontrolerze albo ENTER zaczyna od razu.
 4. Przy problemie wyślij `log_vizard.txt` i `bledy_vizard.txt`, które pojawią się obok `main.py`.
 
 ## Cel i mechanizm psychologiczny
@@ -124,7 +124,7 @@ Potem w przeglądarce: http://127.0.0.1:8765/web/index.html. Strona potrzebuje i
 
 Flagi w adresie (łączone myślnikiem, np. `#debug-test`): `#test` (czas 10x szybciej), `#debug` (log w konsoli, nakładka i polecenia `gra.stan()`, `gra.markery()`).
 
-**Vizard:** WorldViz Vizard 8.3.1 na Windows, otwarcie `main.py` i F5. Obecny `main.py` uruchamia jeszcze poprzedni koncept (pawilon). Wersja Vizarda dla wyspy ma użyć tych samych modeli GLB z `assets/wyspa/`, tej samej osi czasu i markerów.
+**Vizard:** WorldViz Vizard 8.3.1 na Windows, otwarcie `main.py` i F5. `main.py` to port wersji przeglądarkowej: te same modele GLB z `assets/wyspa/`, ta sama oś czasu, markery i klawisze. Interfejs na monitorze jest rysowany w pikselach (`viz.ORTHO`) z tekstur w `assets/wyspa/vizard/ui`, dźwięki grają z plików WAV w `assets/wyspa/vizard/` (Vizard nie odtwarza OGG). Oba zestawy tworzy `narzedzia/generuj_zasoby_vizard.py` (Python 3 z numpy, na Macu także `afconvert`). Kroje z wersji przeglądarkowej (Google Fonts) Vizard wczyta z `assets/fonty/`, jeśli tam będą; bez nich bierze najbliższe kroje Windows (Bahnschrift, Georgia, Segoe Script, Segoe Print). Głośność i czułość myszy zapisują się w `ustawienia_vizard.json` obok `main.py`.
 
 BIOPAC nie jest wymagany. W przeglądarce markery trafiają do konsoli i do dziennika markerów (przycisk „Kopiuj dziennik” w panelu kopiuje tabelę: czas, czas od startu, kod, nazwa).
 
@@ -146,7 +146,7 @@ Stanowisko: Linux (CachyOS), NVIDIA GeForce RTX, Chromium (Playwright) i Firefox
 - Pełna sesja od START do END z kolejnością markerów: NIE TESTOWANO
 - Przerwanie (ESC, R) i ponowny start z menu: NIE TESTOWANO po ostatnich zmianach
 - Czysty klon na innym komputerze: NIE TESTOWANO
-- Vizard (`main.py` z wyspą): NIE TESTOWANO (wersja w przygotowaniu)
+- Vizard (`main.py`, port wersji przeglądarkowej z 18.12.2026): NIE TESTOWANO w Vizardzie; przebieg tytuł, menu, samouczek, kopanie, dziennik, pauza, koniec, napisy i Sterowanie przeszedł test na atrapie Vizarda na Macu
 - VR: NIE TESTOWANO (brak gogli, brak wejścia VR w wersji przeglądarkowej)
 - BIOPAC: NIE TESTOWANO
 
