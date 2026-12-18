@@ -368,7 +368,7 @@ ladowanie('sprawdzanie plików z assets/wyspa')
 PLIKI_GRY = ([os.path.join('palmy', n + '.glb') for n in PALMY_MODELE] +
              [os.path.join('otoczenie', 'ship_pinnace.glb'), os.path.join('fancy_picture_frame_02', 'fancy_picture_frame_02_1k.gltf'),
               'waza.glb', 'stanczyk.glb', 'godlo.glb', os.path.join('obrazy', 'dziewiata_fala.jpg'), os.path.join('obrazy', 'stanczyk.jpg'),
-              os.path.join('coast_sand_01', 'coast_sand_01_diff_1k.jpg'), os.path.join('dzwieki', 'tlo_fale.ogg')])
+              os.path.join('coast_sand_01', 'coast_sand_01_diff_1k.jpg'), os.path.join('dzwieki', 'tlo_fale.wav')])
 for _sciezka in PLIKI_GRY:
     check(os.path.exists(os.path.join(A, _sciezka)), 'plik ' + _sciezka)
 
@@ -622,8 +622,17 @@ def ruch_myszy(e):
     if not mysz.get('sprawdzona'):
         mysz['sprawdzona'] = True
         check(hasattr(e, 'dx') and hasattr(e, 'dy'), 'zdarzenie myszy ma dx i dy (inaczej rozglądanie tylko strzałkami)')
-    mysz['dx'] += getattr(e, 'dx', 0.0)
-    mysz['dy'] += getattr(e, 'dy', 0.0)
+    dx, dy = getattr(e, 'dx', 0.0), getattr(e, 'dy', 0.0)
+    # Vizard 8 podaje dx/dy w pikselach (test 18.12: yaw -8400 po 5 s), a CZULOSC liczy na szerokość okna.
+    # Przeliczamy na ułamek okna; wartości do 1 traktujemy jak już znormalizowane.
+    if abs(dx) > 1 or abs(dy) > 1 or mysz.get('piksele'):
+        if not mysz.get('piksele'):
+            mysz['piksele'] = True
+            log('Mysz: dx/dy w pikselach, przeliczam na szerokość okna')
+        w, h = viz.window.getSize()
+        dx, dy = dx / max(w, 1), dy / max(h, 1)
+    mysz['dx'] += dx
+    mysz['dy'] += dy
 
 if mode == 'DESKTOP':
     viz.callback(viz.MOUSE_MOVE_EVENT, ruch_myszy)
@@ -643,7 +652,8 @@ def look():
     if mode != 'DESKTOP':
         return
     dt = min(viz.getFrameElapsed(), .1)
-    dx, dy = mysz['dx'], mysz['dy']
+    # Limit na klatkę: skok kursora przy przechwyceniu myszy nie obraca widoku o pół obrotu.
+    dx, dy = max(-.15, min(.15, mysz['dx'])), max(-.15, min(.15, mysz['dy']))
     mysz['dx'] = mysz['dy'] = 0.0
     if stan['trzymany'] is not None:
         if not dziennik.otwarty:                    # mysz obraca przedmiot zamiast widoku
@@ -652,6 +662,7 @@ def look():
             stan['ogl_x'] = max(-85, min(85, stan['ogl_x']))
         return
     yaw += dx * CZULOSC + 55 * dt * (int(viz.key.isDown(viz.KEY_RIGHT)) - int(viz.key.isDown(viz.KEY_LEFT)))
+    yaw = (yaw + 180) % 360 - 180
     pitch += -dy * CZULOSC * .75 + 40 * dt * (int(viz.key.isDown(viz.KEY_DOWN)) - int(viz.key.isDown(viz.KEY_UP)))
     pitch = max(-80, min(80, pitch))
     przod = int(viz.key.isDown('w')) - int(viz.key.isDown('s'))
@@ -947,7 +958,7 @@ def zmien_etap(etap, t, kod, nazwa, napis):
 def puls_stanu():
     oko = viz.MainView.getPosition()
     try:
-        fps = '%.0f' % viz.getFrameRate()
+        fps = '%.0f' % (1.0 / max(viz.getFrameElapsed(), 1e-6))
     except Exception:
         fps = '?'
     t = time.monotonic() - stan['sesja'] if stan['sesja'] is not None else 0.0
@@ -1071,13 +1082,14 @@ def scena_update():
 
 vizact.onupdate(0, scena_update)
 
-# Tło: fale (CC0, assets/wyspa/dzwieki/LICENCJA.txt). Bez dźwięku program działa dalej.
+# Tło: fale (CC0, assets/wyspa/dzwieki/LICENCJA.txt). Vizard nie odtwarza OGG, stąd kopia WAV.
+# Bez dźwięku program działa dalej.
 try:
-    fale = viz.addAudio(os.path.join(A, 'dzwieki', 'tlo_fale.ogg'))
+    fale = viz.addAudio(os.path.join(A, 'dzwieki', 'tlo_fale.wav'))
     fale.loop(viz.ON)
     fale.volume(.5)
     fale.play()
-    log('Dźwięk fal gra')
+    log('Dźwięk fal uruchomiony (jeśli wyżej jest ERROR audio, nie gra)')
 except Exception as exc:
     print('Brak dźwięku fal / Wave sound unavailable:', exc)
 # ----------------------------------
