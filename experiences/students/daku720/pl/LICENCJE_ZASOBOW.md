@@ -44,6 +44,7 @@ Wszystkie pliki leżą w `assets/wyspa/`, chyba że podano inaczej. Szczegóły 
 | `vizard/nagrania/*.wav` | kopie nagrań z `dzwieki/` i `muzyka/` (wiersze wyżej) | jak oryginał | OGG → WAV 22 kHz mono (`afconvert`), bo Vizard 8 nie odtwarza OGG |
 | `vizard/dzwieki/*.wav` | wygenerowane kodem (`narzedzia/generuj_zasoby_vizard.py`) na wzór dźwięków z Web Audio w `web/index.html` | własne, GPL-3.0 jak kod | brak |
 | `../fonty/*.ttf` (8 plików: Roboto Condensed SemiBold i Bold, Pirata One, Fraunces SemiBold i Italic, Caveat SemiBold, Great Vibes, Cormorant Garamond SemiBold Italic) | Google Fonts (fonts.gstatic.com), autorzy w `assets/fonty/LICENCJA.txt` | SIL OFL 1.1 (teksty `assets/fonty/OFL_*.txt`) | brak, pobrane 18.12.2026 |
+| `vizard/modele/**/*.glb` | kopie modeli z `assets/wyspa/` (autorzy i licencje jak oryginały w tym rejestrze) | jak oryginał (CC0 albo CC BY 4.0) | tylko tekstura koloru, rozjaśniona ×1,1-1,45, max 1024 px, palmy z progiem alfy (`narzedzia/modele_vizard.py`), bo Vizard bez shaderów PBR mieszał mapę normalnych z kolorem |
 | `vizard/ui/*.png` | wygenerowane kodem (`narzedzia/generuj_zasoby_vizard.py`): gradienty, winieta, kartka dziennika, ikony klawiszy | własne, GPL-3.0 jak kod | brak |
 
 ## Zasoby ładowane z internetu (nie w repozytorium)

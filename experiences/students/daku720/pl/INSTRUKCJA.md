@@ -26,7 +26,7 @@ Autorzy zachowują prawa autorskie do własnego wkładu. Zobacz [zasady współp
 **W Vizardzie (Windows, Vizard 8.3.1):**
 1. Pobierz i rozpakuj projekt jak wyżej.
 2. Otwórz `experiences/students/daku720/main.py` w Vizardzie i naciśnij F5. Nie przenoś `main.py` poza ten folder, bo szuka modeli w `assets/wyspa/` obok siebie.
-3. Wybierz Desktop / Monitor albo VR / Gogle (OpenXR). Na monitorze przebieg jest taki sam jak w przeglądarce: ekran tytułowy (dowolny klawisz), menu (Rozpocznij, Sterowanie, Głośność, Autorzy i licencje), samouczek z paskami kinowymi, gra. „Rozpocznij” wysyła marker 1 START. W goglach menu jest pominięte: A na prawym kontrolerze albo ENTER zaczyna od razu.
+3. Wybierz Desktop / Monitor albo VR / Gogle (OpenXR). Na monitorze przebieg jest taki sam jak w przeglądarce: ekran tytułowy (dowolny klawisz), menu (Rozpocznij, Sterowanie, Głośność, Autorzy i licencje), samouczek z paskami kinowymi, gra. „Rozpocznij” wysyła marker 1 START. W goglach menu jest pominięte: A na prawym kontrolerze albo ENTER zaczyna od razu. Poruszanie w goglach: dotknij albo wychyl gałkę prawego kontrolera, wyceluj w piasek (niebieski znacznik, czerwona linia = tam nie można) i kliknij gałką, żeby się przenieść; grip kopie, X podnosi i otwiera dziennik, Y odkłada.
 4. Przy problemie wyślij `log_vizard.txt` i `bledy_vizard.txt`, które pojawią się obok `main.py`.
 
 ## Cel i mechanizm psychologiczny

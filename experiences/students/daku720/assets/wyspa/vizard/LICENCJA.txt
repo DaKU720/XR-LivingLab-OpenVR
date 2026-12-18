@@ -8,3 +8,6 @@ nagrania/*.wav  kopie nagrań z assets/wyspa/dzwieki i assets/wyspa/muzyka przek
                 (22 kHz, mono, afconvert), bo Vizard 8 nie odtwarza OGG. Źródło, autor i licencja jak oryginał,
                 patrz assets/wyspa/dzwieki/LICENCJA.txt, assets/wyspa/muzyka i pl/LICENCJE_ZASOBOW.md.
                 UWAGA: tlo_wyspa.wav i menu_jaskinia.wav mają licencję nieustaloną (nie CC0), jak oryginały.
+modele/**/*.glb kopie modeli z assets/wyspa (te same ścieżki, glTF zamienione na GLB): tylko tekstura koloru,
+                rozjaśniona, bez map normalnych, chropowatości i okluzji (narzedzia/modele_vizard.py).
+                Autor i licencja jak oryginał (LICENCJA.txt w folderze oryginału, pl/LICENCJE_ZASOBOW.md).

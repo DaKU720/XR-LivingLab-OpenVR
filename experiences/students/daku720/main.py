@@ -280,12 +280,7 @@ for f in ZNALEZISKA:
     f['wx'], f['wz'] = f['x'], f['z']                 # współrzędne z wersji przeglądarkowej (do ujęć kamery)
     f['x'], f['z'] = W(f['x'], f['z'])
     f['plaski'] = f['typ'] in ('obraz', 'stanczyk')    # obrazy w ramach: trzymane dalej, stoją pionowo na plaży
-if not DESK:
-    # W goglach nie ma sztucznego chodzenia: kopce leżą łukiem w zasięgu ręki wokół miejsca startu.
-    for i, f in enumerate(ZNALEZISKA):
-        kat = math.radians(-54 + 36 * i)
-        f['x'], f['z'] = START[0] + 2.1 * math.sin(kat), START[1] + 2.1 * math.cos(kat)
-    PLAZA = [(START[0] + 1.3 * math.sin(math.radians(k)), START[1] - 1.3 * math.cos(math.radians(k))) for k in (-50, -17, 17, 50)]
+# W goglach kopce leżą tam, gdzie na monitorze: do nich przenosi teleport (prawy kontroler, klik gałką).
 
 # =================== Ustawienia (głośność, czułość myszy) zapamiętane między uruchomieniami ===================
 PLIK_USTAWIEN = os.path.join(KATALOG, 'ustawienia_vizard.json')
@@ -350,7 +345,7 @@ class Dzwieki:
         k = {'master': .35, 'ui': .49, 'muzyka': .35}[kanal]
         try:
             a.stop()
-            a.volume(max(0.0, min(1.0, glos * k * self.mnoznik())))
+            a.volume(max(.001, min(1.0, glos * k * self.mnoznik())))
             a.setBalance(max(-1.0, min(1.0, balans)))
             a.play()
         except Exception as exc:
@@ -361,8 +356,8 @@ class Dzwieki:
             a = self._wczytaj(s)
             if a is not None:
                 proba('loop ' + nazwa, a.loop, viz.ON)
-                proba('volume ' + nazwa, a.volume, 0.0)
-                self.petle[nazwa] = [a, 1.0, kanal, 0.0, 0.0, 1.0, False]
+                proba('volume ' + nazwa, a.volume, .001)
+                self.petle[nazwa] = [a, 1.0, kanal, 0.0, 0.0, 1.0, False, .001]
                 log('Pętla %s: %s' % (nazwa, os.path.basename(s)))
                 return
         log('Pętla %s: brak pliku' % nazwa)
@@ -388,7 +383,10 @@ class Dzwieki:
                 krok = p[5] * dt
                 p[3] = p[4] if abs(p[4] - p[3]) <= krok else p[3] + math.copysign(krok, p[4] - p[3])
             k = {'master': .35, 'ui': .49, 'muzyka': .35}[p[2]]
-            proba('volume ' + nazwa, p[0].volume, max(0.0, min(1.0, p[3] * p[1] * k * self.mnoznik())))
+            v = round(max(.001, min(1.0, p[3] * p[1] * k * self.mnoznik())), 3)    # 0 DirectShow odrzuca („parameter is incorrect”)
+            if v != p[7]:
+                p[7] = v
+                proba('volume ' + nazwa, p[0].volume, v)
             if p[3] == 0 and p[4] == 0 and p[6]:
                 p[6] = False
                 proba('pause ' + nazwa, p[0].pause)
@@ -579,7 +577,14 @@ log('Morze gotowe, promień brzegu %.1f m' % PROMIEN_BRZEGU)
 # =================== Modele ===================
 def wczytaj(sciezka):
     # Wczytuje GLB/glTF z assets/wyspa; None, gdy pliku brak (program działa dalej bez tego modelu).
+    # Najpierw kopia dla Vizarda (tylko tekstura koloru, narzedzia/modele_vizard.py): bez niej mapa normalnych
+    # barwi modele na fioletowo. Gdy kopii brak, oryginał.
     pelna = os.path.join(A, sciezka)
+    kopia = os.path.join(AV, 'modele', os.path.splitext(sciezka)[0] + '.glb')
+    if os.path.exists(kopia):
+        pelna = kopia
+    else:
+        check(False, 'kopia modelu dla Vizarda ' + os.path.relpath(kopia, KATALOG) + ' (biorę oryginał)')
     if not os.path.exists(pelna):
         check(False, 'plik modelu ' + sciezka)
         return None
@@ -2384,7 +2389,7 @@ stan = {'tryb': 'tytul', 'etap': None, 't_etapu': 0.0, 'trzymany': None, 'ogl_x'
         'przelot': None, 'pauza_od': 0.0, 'ster_powrot': 'menu', 'tytul_od': time.monotonic(), 'tytul_gotowy': False,
         'intro_k': 0.0, 'obracal': False, 'akcja_dla': None, 'rozpocznij_o': None, 'puls': -99.0, 'lpm': False,
         'lpm_nowy': False, 'mysz_xy': (0, 0), 'skok_h': 0.0, 'skok_v': 0.0, 'bieg': 0.0, 'faza': 0.0, 'pol_krok': None,
-        'nast_mewa': None, 'poprz_fala': 1.0, 'czas': 0.0}
+        'nast_mewa': None, 'poprz_fala': 1.0, 'czas': 0.0, 'kino_tekst': ''}
 klawisze = set()
 
 def tryb():
@@ -2423,10 +2428,13 @@ def pomoc(tekst, klucz=None):
         pomoc3d(tekst)
 
 def kino_napis(t):
-    if DESK:
-        ui.kino_tekst_ustaw(t)
-    else:
+    # Jak w web (kinoNapis = pomoc): tekst w oknie podpowiedzi, które przy paskach zjeżdża pod górny pasek.
+    # W refleksji i outro tekst zostaje na ekranie (gra_klatka go podtrzymuje).
+    stan['kino_tekst'] = t or ''
+    if not DESK:
         kino3d(t)
+        return
+    pomoc(t)
 
 def kino(wl):
     if DESK:
@@ -2557,7 +2565,8 @@ def wejscie_do_gry():
     stan['ruch_start'] = (gracz['x'], gracz['z'], time.monotonic())
     wskaz('Rozejrzyj się za błyskiem nad piaskiem i podejdź bliżej.', 7, lambda: not stan['ruch_start'])
     if not DESK:
-        wskaz('Spójrz na kopiec i przytrzymaj grip, żeby kopać. X podnosi znalezisko, Y odkłada.', 9)
+        wskaz('Celuj prawym kontrolerem w piasek i kliknij gałką, żeby się przenieść.', 8)
+        wskaz('Przy kopcu spójrz na niego i przytrzymaj grip, żeby kopać. X podnosi znalezisko, Y odkłada.', 9)
     mysz_gra(True)
     log('Wejście do gry: etap wprowadzenie')
 
@@ -2629,6 +2638,8 @@ def do_menu():
     else:
         kino3d('Wyspa odkryć\nA albo ENTER: start     ESC: wyjście')
     gracz.update(x=START[0], z=START[1], yaw=0.0, pitch=0.0)
+    if teleport is not None:
+        teleport.na_start()
     for f in ZNALEZISKA:
         zakop(f)
     pokaz_menu()
@@ -3225,11 +3236,114 @@ class WejscieVR:
         return teraz and not bylo
 
 vr_wejscie = WejscieVR() if not DESK else None
+
+class Teleport:
+    # Teleport w goglach (prośba prowadzącego): wychyl gałkę prawego kontrolera albo jej dotknij, celuj w piasek,
+    # klik gałką (THUMBSTICK_BUTTON) przenosi w miejsce znacznika. Obracasz się fizycznie, w goglach.
+    # Przesunięcie świata względem pokoju trzyma `self.p`; nakładamy je na link głowy i kontrolerów.
+    ZASIEG = 14.0
+    def __init__(self):
+        self.xr = display[1]
+        self.p = [START[0], wysokosc(*START), START[1]]
+        self.linki = [display[4]]
+        self.reka = proba('sensor prawej ręki', self.xr.getRightHand)
+        for uzytkownik, sensor in (('USER_HAND_RIGHT', self.reka), ('USER_HAND_LEFT', proba('sensor lewej ręki', self.xr.getLeftHand))):
+            if sensor is None or not hasattr(self.xr, uzytkownik):
+                continue
+            m = proba('model kontrolera ' + uzytkownik, self.xr.ControllerModel, getattr(self.xr, uzytkownik))
+            if m is not None:
+                l = proba('link kontrolera', viz.link, sensor, m)
+                if l is not None:
+                    self.linki.append(l)
+        self.znacznik = viz.addTexQuad()
+        if TEX['blysk']:
+            self.znacznik.texture(TEX['blysk'])
+        self.znacznik.color([.55, .95, 1.0])
+        self.znacznik.setScale([.9, .9, 1])
+        self.znacznik.disable(viz.LIGHTING)
+        proba('znacznik bez zapisu głębi', self.znacznik.disable, viz.DEPTH_WRITE)
+        self.znacznik.visible(viz.OFF)
+        viz.startLayer(viz.LINES)
+        viz.vertexColor(.55, .95, 1.0)
+        viz.vertex(0, 0, 0)
+        viz.vertex(0, 0, 1)
+        self.promien = viz.endLayer()
+        self.promien.disable(viz.LIGHTING)
+        proba('grubość promienia', self.promien.lineWidth, 3)
+        self.promien.visible(viz.OFF)
+        self.cel = None
+        self.zrzut = False
+        self.zastosuj()
+    def zastosuj(self):
+        for l in self.linki:
+            proba('przesunięcie linku VR', l.setOffset, list(self.p))
+        log('Teleport: świat przesunięty do (%.1f, %.1f, %.1f)' % tuple(self.p))
+    def do_swiata(self, lok):
+        return [lok[0] + self.p[0], lok[1] + self.p[1], lok[2] + self.p[2]]
+    def celuj(self):
+        # Promień z prawej ręki w dół do piasku: krok 10 cm, aż punkt zejdzie pod teren.
+        if self.reka is None:
+            return None
+        try:
+            start = self.do_swiata(self.reka.getPosition())
+            fw = self.reka.getMatrix().getForward()
+        except Exception as exc:
+            proba('pozycja prawej ręki', lambda: (_ for _ in ()).throw(exc))
+            return None
+        k = [fw[0], fw[1] - .25, fw[2]]                    # lekki łuk w dół, łatwiej trafić w piasek
+        dl = math.sqrt(sum(v * v for v in k)) or 1
+        k = [v / dl for v in k]
+        for i in range(1, int(self.ZASIEG / .1)):
+            t = i * .1
+            x, y, z = start[0] + k[0] * t, start[1] + k[1] * t, start[2] + k[2] * t
+            g = wysokosc(x, z)
+            if y <= g:
+                ok = (math.hypot(x, z) < R_WYSPY * .93 and g > .12
+                      and not any(math.hypot(f['x'] - x, f['z'] - z) < 1.0 for f in ZNALEZISKA if f['stan'] in ('zakopany', 'odkopywany'))
+                      and not any(math.hypot(kx - x, kz - z) < kr - PROMIEN_GRACZA for kx, kz, kr, _ in KOLIZJE))
+                return start, [x, g, z], ok
+        return start, [start[0] + k[0] * self.ZASIEG, start[1] + k[1] * self.ZASIEG, start[2] + k[2] * self.ZASIEG], False
+    def klatka(self):
+        if stan['tryb'] != 'gra' or stan['trzymany'] is not None or dziennik.otwarty:
+            self.znacznik.visible(viz.OFF)
+            self.promien.visible(viz.OFF)
+            return
+        celuje = (vr_wejscie.stan_przycisku('P', 'CONTROLLER_THUMBSTICK_TOUCH') or vr_wejscie.stan_przycisku('P', 'CONTROLLER_THUMBSTICK_UP'))
+        klik = vr_wejscie.nowe('P', 'CONTROLLER_THUMBSTICK_BUTTON')
+        wynik = self.celuj() if (celuje or klik) else None
+        if wynik is None:
+            self.znacznik.visible(viz.OFF)
+            self.promien.visible(viz.OFF)
+            return
+        start, pkt, ok = wynik
+        kol = [.55, .95, 1.0] if ok else [1.0, .45, .35]
+        self.promien.visible(viz.ON)
+        proba('promień: początek', self.promien.setVertex, 0, start)
+        proba('promień: koniec', self.promien.setVertex, 1, pkt)
+        self.promien.color(kol)
+        self.znacznik.visible(viz.ON if ok else viz.OFF)
+        self.znacznik.setPosition([pkt[0], pkt[1] + .03, pkt[2]])
+        self.znacznik.setEuler([0, 90, 0])
+        if klik and ok:
+            self.skocz(pkt)
+    def skocz(self, pkt):
+        # Głowa ma zostać nad wskazanym punktem: odejmujemy jej położenie w pokoju (x, z).
+        glowa = proba('pozycja głowy', viz.MainView.getPosition) or self.p
+        dx, dz = glowa[0] - self.p[0], glowa[2] - self.p[2]
+        self.p = [pkt[0] - dx, pkt[1], pkt[2] - dz]
+        self.zastosuj()
+        dzw.graj('krok_suchy', 1.2, 'master', 0, losowo=True)
+        log('Teleport do (%.1f, %.1f)' % (pkt[0], pkt[2]))
+    def na_start(self):
+        self.p = [START[0], wysokosc(*START), START[1]]
+        self.zastosuj()
+
+teleport = None
 if not DESK:
-    vr_link = display[4]
-    proba('pozycja w VR', vr_link.setOffset, [START[0], wysokosc(*START), START[1]])
-    for _nazwa in ('CONTROLLER_SQUEEZE_BUTTON', 'CONTROLLER_X_BUTTON', 'CONTROLLER_Y_BUTTON', 'CONTROLLER_A_BUTTON', 'CONTROLLER_B_BUTTON', 'CONTROLLER_TRIGGER_BUTTON'):
+    for _nazwa in ('CONTROLLER_SQUEEZE_BUTTON', 'CONTROLLER_X_BUTTON', 'CONTROLLER_Y_BUTTON', 'CONTROLLER_A_BUTTON', 'CONTROLLER_B_BUTTON',
+                   'CONTROLLER_TRIGGER_BUTTON', 'CONTROLLER_THUMBSTICK_BUTTON', 'CONTROLLER_THUMBSTICK_TOUCH', 'CONTROLLER_THUMBSTICK_UP'):
         check(hasattr(display[1], _nazwa), 'OpenXR zna przycisk ' + _nazwa)
+    teleport = Teleport()
 
 def kopanie_wcisniete():
     if not DESK:
@@ -3367,6 +3481,8 @@ def gra_klatka(dt, czas):
     dzw.petla_do('kopanie', .25 / .35 if kopie else 0.0, .08)
     if dziennik.otwarty or stan['trzymany']:
         pomoc('')
+    elif stan['etap'] in ('refleksja', 'outro') and stan.get('kino_tekst'):
+        pomoc(stan['kino_tekst'])
     elif kontekst:
         pomoc(*kontekst)
     else:
@@ -3450,6 +3566,8 @@ def klatka():
     if t == 'gra' or (t == 'koniec' and False):
         gra_klatka(dt, czas)
     trzymany_klatka(dt, czas)
+    if teleport is not None:
+        teleport.klatka()
     if not DESK and t == 'gra':
         if vr_wejscie.nowe('L', 'CONTROLLER_X_BUTTON'):
             akcja()
