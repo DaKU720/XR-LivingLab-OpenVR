@@ -93,7 +93,10 @@ def tekstury():
     # błysk nad kopcem i poświata odkrycia: rgba(255,250,220,1) -> rgba(255,230,150,.5) 25% -> 0
     r = np.sqrt((xx - .5) ** 2 + (yy - .5) ** 2) * 2
     a = schodki(r, [(0, 1), (.25, .5), (1, 0), (9, 0)])
-    zapisz_png('blysk.png', kolor((255, 242, 200), a)[::4, ::4])
+    # kolor wygaszany razem z alfą: przy alfie 0 piksel jest czarny, więc żaden tryb mieszania nie pokaże kwadratu
+    b = kolor((255, 242, 200), a)
+    b[..., :3] *= np.sqrt(a)[..., None]
+    zapisz_png('blysk.png', b[::4, ::4])
     # ślad stopy: miękki owal (kolor i przezroczystość nadaje main.py)
     zapisz_png('slad.png', kolor((255, 255, 255), schodki(r, [(0, 1), (.6, .8), (1, 0), (9, 0)]))[::8, ::8])
     # pigułka podpowiedzi ruchu: tło rgba(12,9,4,.6), obwódka rgba(243,230,200,.35), zaokrąglenie 999px

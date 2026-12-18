@@ -23,15 +23,16 @@ A = os.path.join(KATALOG, 'assets', 'wyspa')
 WYJ = os.path.join(A, 'vizard', 'modele')
 MAKS_PX = 1024
 
-# Rozjaśnienie tekstury koloru według rodzaju modelu (dobrane do zrzutów z Vizarda z 18.12.2026).
+# Rozjaśnienie tekstury koloru według rodzaju modelu (dobrane do zrzutów z Vizarda z 18.12.2026,
+# podniesione razem z mocniejszym słońcem).
 def jasnosc(sciezka):
     if sciezka.startswith('palmy'):
-        return 1.45
+        return 1.6
     if any(n in sciezka for n in ('fern', 'anthurium', 'calathea', 'pachira')):
-        return 1.35
+        return 1.5
     if sciezka.startswith('otoczenie'):
-        return 1.2
-    return 1.1
+        return 1.3
+    return 1.15
 
 
 def wczytaj(sciezka):

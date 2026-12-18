@@ -413,11 +413,14 @@ GLOS_MUZYKI = 1.0          # muzyka.volume .35 w web: kanał „muzyka” ma ju�
 ladowanie('niebo, światło, mgła')
 SLONCE = (-.317, .375, .871)          # kierunek do słońca (web: 22° nad horyzontem, azymut 200°, z odwróconą osią z)
 viz.clearcolor(.74, .86, .95)
-proba('headlight', lambda: viz.MainView.getHeadLight().intensity(.45))
+# Moc słońca (prośba Stevena 18.12: „mocniejsze światło ze słońca”). Działa na piasek, kopce i wodę; modele GLB są bez
+# oświetlenia, ich jasność ustawia narzedzia/modele_vizard.py (współczynniki w jasnosc()).
+SLONCE_MOC = 1.6
+proba('headlight', lambda: viz.MainView.getHeadLight().intensity(.3))
 slonce = viz.addDirectionalLight()
 slonce.setEuler(euler_na([0, 0, 0], [-SLONCE[0], -SLONCE[1], -SLONCE[2]]))
-slonce.color([1.0, .86, .68])
-slonce.intensity(.9)
+slonce.color([1.0, .93, .8])
+slonce.intensity(SLONCE_MOC)
 try:
     viz.MainScene.fogColor([.74, .86, .95])
     viz.MainScene.fog(90, 520)
@@ -478,14 +481,25 @@ slonce_tarcza = viz.addTexQuad()
 if TEX['blysk']:
     slonce_tarcza.texture(TEX['blysk'])
 slonce_tarcza.setPosition([SLONCE[0] * 1300, SLONCE[1] * 1300, SLONCE[2] * 1300])
-slonce_tarcza.setScale([260, 260, 1])
+slonce_tarcza.setScale([420, 420, 1])
 slonce_tarcza.billboard(viz.BILLBOARD_VIEW)
-slonce_tarcza.color([1, .95, .82])
+slonce_tarcza.color([1, 1, .92])
 slonce_tarcza.disable(viz.LIGHTING)
 proba('słońce bez mgły', slonce_tarcza.disable, viz.FOG)
 proba('słońce za sceną', slonce_tarcza.drawOrder, -99)
 
 # =================== Teren i morze ===================
+def kolor_piasku(y):
+    # Suchy piasek jasny, mokry przy linii wody ciemniejszy (ten sam wzór dla terenu i kopców).
+    m = 1 - smooth(-.1, .45, y)
+    return (.98 * (1 - .35 * m), .93 * (1 - .32 * m), .84 * (1 - .25 * m))
+
+def normalna_terenu(x, z):
+    nx = wysokosc(x - .3, z) - wysokosc(x + .3, z)
+    nz = wysokosc(x, z - .3) - wysokosc(x, z + .3)
+    dl = math.sqrt(nx * nx + .36 + nz * nz)
+    return (nx / dl, .6 / dl, nz / dl)
+
 def zbuduj_teren():
     # Siatka nad całą wyspą, wysokość z wysokosc(); mokry piasek przy linii wody jest ciemniejszy (jak w web).
     N, R = 120, R_WYSPY * 1.6
@@ -493,12 +507,7 @@ def zbuduj_teren():
     def p(i, j):
         x, z = -R + i * krok, -R + j * krok
         y = wysokosc(x, z)
-        nx = wysokosc(x - .3, z) - wysokosc(x + .3, z)
-        nz = wysokosc(x, z - .3) - wysokosc(x, z + .3)
-        dl = math.sqrt(nx * nx + .36 + nz * nz)
-        m = 1 - smooth(-.1, .45, y)
-        kol = (.98 * (1 - .35 * m), .93 * (1 - .32 * m), .84 * (1 - .25 * m))
-        return (x, y, z), (nx / dl, .6 / dl, nz / dl), (x / 3.0, z / 3.0), kol
+        return (x, y, z), normalna_terenu(x, z), (x / 3.0, z / 3.0), kolor_piasku(y)
     siatka = [[p(i, j) for j in range(N + 1)] for i in range(N + 1)]
     viz.startLayer(viz.TRIANGLES)
     for i in range(N):
@@ -994,21 +1003,56 @@ def zakop(f):
     u.setPosition([f['x'], f['y_zakop'], f['z']])
     u.setEuler(poza)
     u.setScale([1, 1, 1])
-    f['kopiec'].setPosition([f['x'], y0 - .04, f['z']])
-    f['kopiec'].setScale([1.25, .4, 1.25])
+    f['kopiec_s'].setScale([1, 1, 1])
     f['kopiec'].visible(viz.ON)
-    f['blysk'].setPosition([f['x'], y0 + .5, f['z']])
+    f['blysk'].setPosition([f['x'], y0 + KOPIEC_H + .6, f['z']])    # nad szczytem: kwadrat poświaty nie wchodzi w kopiec
     f['blysk'].visible(viz.ON)
     f.update(stan='zakopany', postep=0.0, odkryty=False, sekret_znany=False, przeczytany=False, ponownie=False, miejsce=None, anim=None)
+
+KOPIEC_R, KOPIEC_H = 1.5, .38
+
+def zbuduj_kopiec(f):
+    # Wzgórek z piasku jak teren: ta sama tekstura w tej samej skali (UV ze współrzędnych świata), ten sam kolor
+    # i oświetlenie. Brzeg schodzi 5 cm pod piasek, więc nie ma krawędzi. Grupa zewnętrzna jest pochylona
+    # jak teren pod kopcem, wewnętrzna spłaszcza się przy kopaniu (setScale na y).
+    x0, z0 = f['x'], f['z']
+    y0 = wysokosc(x0, z0)
+    zew = viz.addGroup()
+    wew = viz.addGroup(parent=zew)
+    PIER, SEG = 14, 40
+    def v(i, j):
+        r = KOPIEC_R * i / PIER
+        a = 2 * math.pi * j / SEG
+        dx, dz = r * math.sin(a), r * math.cos(a)
+        y = KOPIEC_H * (.5 + .5 * math.cos(math.pi * r / KOPIEC_R)) - .05 * smooth(.7 * KOPIEC_R, KOPIEC_R, r)
+        d = -KOPIEC_H * .5 * math.pi / KOPIEC_R * math.sin(math.pi * r / KOPIEC_R)
+        n = (-d * math.sin(a), 1.0, -d * math.cos(a))
+        dl = math.sqrt(sum(c * c for c in n))
+        return (dx, y, dz), tuple(c / dl for c in n), ((x0 + dx) / 3.0, (z0 + dz) / 3.0), kolor_piasku(y0 + y)
+    viz.startLayer(viz.TRIANGLES)
+    for i in range(PIER):
+        for j in range(SEG):
+            a, b, c, d = v(i, j), v(i + 1, j), v(i + 1, j + 1), v(i, j + 1)
+            for w in ((a, b, c, a, c, d) if i else (a, b, c)):
+                viz.vertexColor(*w[3])
+                viz.normal(*w[1])
+                viz.texCoord(*w[2])
+                viz.vertex(*w[0])
+    k = viz.endLayer()
+    k.disable(viz.CULL_FACE)
+    if PIASEK:
+        k.texture(PIASEK)
+    k.setParent(wew)
+    zew.setPosition([x0, y0, z0])
+    t = vizmat.Transform()
+    proba('pochylenie kopca (makeVecRotVec)', lambda: t.makeVecRotVec([0, 1, 0], list(normalna_terenu(x0, z0))))
+    proba('pochylenie kopca (setQuat)', zew.setQuat, list(t.getQuat()))
+    f['kopiec'], f['kopiec_s'] = zew, wew
 
 ladowanie('znaleziska i kopce')
 for f in ZNALEZISKA:
     f['uchwyt'] = zbuduj_znalezisko(f)
-    k = vizshape.addSphere(radius=1.0, slices=28, stacks=14)
-    k.color([.98, .92, .8])
-    if PIASEK:
-        k.texture(PIASEK)
-    f['kopiec'] = k
+    zbuduj_kopiec(f)
     b = viz.addTexQuad()
     if TEX['blysk']:
         b.texture(TEX['blysk'])
@@ -2762,7 +2806,7 @@ def kop(f, dt):
     if int(przed * 10 / 7 * 4) != int(f['postep'] * 10 / 7 * 4):
         log('Kopanie %d: %d%%' % (f['id'], min(100, int(f['postep'] / .7 * 100))))
     e = min(1.0, f['postep'] / .7)
-    f['kopiec'].setScale([1.25 + .15 * e, max(.03, .4 * (1 - e)), 1.25 + .15 * e])
+    f['kopiec_s'].setScale([1, max(.03, 1 - e), 1])
     y0 = wysokosc(f['x'], f['z'])
     f['uchwyt'].setPosition([f['x'], f['y_zakop'] + (y0 + .05 - f['y_zakop']) * e * .6, f['z']])
     oko = viz.MainView.getPosition()
