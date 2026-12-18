@@ -512,7 +512,8 @@ class Napis:
         else:
             self.t = viz.addText('', viz.SCREEN)
             self.t.alignment(viz.ALIGN_CENTER_CENTER if srodek else viz.ALIGN_LEFT_TOP)
-            self.t.setPosition(gdzie)
+            # Vizard wymaga trzech współrzędnych także dla tekstu na ekranie (z = 0).
+            self.t.setPosition(list(gdzie) + [0])
             self.t.fontSize(30 if srodek else 24)
         self.t.color([1, .98, .92])
         self.t.setBackdrop(viz.BACKDROP_OUTLINE)
