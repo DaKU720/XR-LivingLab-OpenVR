@@ -97,6 +97,11 @@ def tekstury():
     b = kolor((255, 242, 200), a)
     b[..., :3] *= np.sqrt(a)[..., None]
     zapisz_png('blysk.png', b[::4, ::4])
+    # teleport: pierścień (celownik i znacznik na piasku), biały, kolor nadaje main.py; RGB wygaszane z alfą
+    p = schodki(r, [(0, 0), (.62, 0), (.7, 1), (.84, 1), (.94, 0), (9, 0)]) + schodki(r, [(0, .9), (.1, .9), (.16, 0), (9, 0)])
+    pi = kolor((255, 255, 255), np.clip(p, 0, 1))
+    pi[..., :3] *= np.clip(p, 0, 1)[..., None]
+    zapisz_png('pierscien.png', pi[::4, ::4])
     # ślad stopy: miękki owal (kolor i przezroczystość nadaje main.py)
     zapisz_png('slad.png', kolor((255, 255, 255), schodki(r, [(0, 1), (.6, .8), (1, 0), (9, 0)]))[::8, ::8])
     # pigułka podpowiedzi ruchu: tło rgba(12,9,4,.6), obwódka rgba(243,230,200,.35), zaokrąglenie 999px

@@ -472,7 +472,7 @@ def tekstura(sciezka, powtarzaj=False):
 UI = os.path.join(AV, 'ui')
 TEX = {n: tekstura(os.path.join(UI, n + '.png')) for n in
        ('ekran_lewo', 'pauza', 'ciemne', 'podswietlenie', 'koniec', 'tytul', 'winieta', 'blysk', 'slad',
-        'pigulka', 'lupa', 'klawisz', 'ramka_klawisza', 'kartka')}
+        'pigulka', 'lupa', 'klawisz', 'ramka_klawisza', 'kartka', 'pierscien')}
 check(all(TEX.values()), 'tekstury interfejsu wczytane (%d z %d)' % (len([t for t in TEX.values() if t]), len(TEX)))
 PIASEK = tekstura(os.path.join(A, 'coast_sand_01', 'coast_sand_01_diff_1k.jpg'), True)
 
@@ -1672,6 +1672,10 @@ class Interfejs:
         self.w_wid = Plynnie(0.0)
         self.cel_cien = Kwadrat(TEX['slad'], (0, 0, 0), .35, 10)
         self.cel = Kwadrat(TEX['slad'], (1, 1, 1), .85, 11)
+        # celownik teleportu: pierścień wokół kropki, niebieski = można stanąć, czerwony = nie
+        self.cel_tp = Kwadrat(TEX['pierscien'], (.55, .95, 1.0), .95, 11)
+        self.cel_tp_v = Plynnie(0.0)
+        self.tp_zaslona = Kwadrat(None, (0, 0, 0), 1.0, 85)
         self.cel_wid = Plynnie(0.0)
         # HUD (prawy górny róg)
         self.h_et = Tekst(F_UI_B, 13, ACC, 'pg', 12, cien=True)
@@ -1787,6 +1791,15 @@ class Interfejs:
         self.cel_cien.alfa(cv)
         self.cel.prostokat(e.w / 2 - 4, e.h / 2 - 4, 8, 8)
         self.cel.alfa(cv)
+        tp = teleport_mysz
+        self.cel_tp_v.do(1.0 if (tp is not None and tp.celuje) else 0.0, .12)
+        tv = self.cel_tp_v.klatka(dt)
+        r = 17 + 5 * tv + (2 * math.sin(time.monotonic() * 6) if tv > .5 else 0)
+        self.cel_tp.prostokat(e.w / 2 - r, e.h / 2 - r, 2 * r, 2 * r)
+        self.cel_tp.kolor([.55, .95, 1.0] if (tp is not None and tp.ok) else [1.0, .45, .35])
+        self.cel_tp.alfa(tv * cv)
+        self.tp_zaslona.prostokat(0, 0, e.w, e.h)
+        self.tp_zaslona.alfa(tp.zaslona() if tp is not None else 0.0)
         # HUD
         hv = self.hud_wid.klatka(dt)
         x = e.w - 28
@@ -1896,7 +1909,8 @@ class PlanszaSterowania:
     # #sterowanie z web: ciemne tło, nagłówek, dwie kolumny (Ruch, Sesja | Znaleziska, Menu), klawisze w ramkach.
     SEKCJE = [
         [('Ruch', [(['W', 'A', 'S', 'D'], 'chodzenie', 'pierwsze naciśnięcie łapie mysz'), (['Mysz'], 'rozglądanie', ''),
-                   (['Shift'], 'sprint', 'tylko do przodu'), (['Spacja'], 'skok', 'przez niskie kamienie i kłody')]),
+                   (['Shift'], 'sprint', 'tylko do przodu'), (['Spacja'], 'skok', 'przez niskie kamienie i kłody'),
+                   (['PPM'], 'teleport', 'przytrzymaj, wyceluj w piasek, puść')]),
          ('Sesja', [(['ESC'], 'pauza', 'wznów, zacznij od nowa, głośność, czułość myszy, wyjście do menu'), (['E'], 'zakończ wcześniej', ''),
                     (['R'], 'zacznij od nowa', ''), (['M'], 'wycisz dźwięk', ''), (['T'], 'marker testowy BIOPAC', '')])],
         [('Znaleziska', [(['LPM'], 'kopanie', 'przytrzymaj przy kopcu z błyskiem'), (['F'], 'podnieś znalezisko', ''),
@@ -2608,6 +2622,8 @@ def wejscie_do_gry():
     dzw.graj('pomoc', 1.0, 'ui')
     stan['ruch_start'] = (gracz['x'], gracz['z'], time.monotonic())
     wskaz('Rozejrzyj się za błyskiem nad piaskiem i podejdź bliżej.', 7, lambda: not stan['ruch_start'])
+    if DESK:
+        wskaz('Daleko? Przytrzymaj [PPM], wyceluj w piasek i puść, żeby się przenieść.', 7)
     if not DESK:
         wskaz('Celuj prawym kontrolerem w piasek i kliknij gałką, żeby się przenieść.', 8)
         wskaz('Przy kopcu spójrz na niego i przytrzymaj grip, żeby kopać. X podnosi znalezisko, Y odkłada.', 9)
@@ -3210,7 +3226,14 @@ def mysz_ruch(e):
 
 @zapis_bledow
 def mysz_wcisnieta(przycisk):
+    if przycisk == viz.MOUSEBUTTON_RIGHT:
+        if teleport_mysz is not None:
+            teleport_mysz.start()
+        return
     if przycisk != viz.MOUSEBUTTON_LEFT:
+        return
+    if teleport_mysz is not None and teleport_mysz.celuje:
+        teleport_mysz.anuluj('LPM')                   # klik lewym w trakcie celowania przerywa, nie kopie
         return
     stan['lpm'] = True
     stan['lpm_nowy'] = True
@@ -3246,6 +3269,8 @@ def mysz_wcisnieta(przycisk):
 def mysz_puszczona(przycisk):
     if przycisk == viz.MOUSEBUTTON_LEFT:
         stan['lpm'] = False
+    elif przycisk == viz.MOUSEBUTTON_RIGHT and teleport_mysz is not None:
+        teleport_mysz.pusc()
 
 @zapis_bledow
 def kolko(kier):
@@ -3280,6 +3305,21 @@ class WejscieVR:
         return teraz and not bylo
 
 vr_wejscie = WejscieVR() if not DESK else None
+
+def miejsce_ok(x, z):
+    # Czy da się tu stanąć po teleporcie (mysz i gogle): na wyspie i nie w wodzie, z dala od granicy, przy której
+    # ruch() zawraca gracza, nie w przeszkodzie (okręgi KOLIZJE mają już promień gracza), nie w kopcu ani w dole,
+    # nie na odłożonym znalezisku.
+    if math.hypot(x, z) > R_WYSPY * .93 - .3 or wysokosc(x, z) <= .15:
+        return False
+    if any(math.hypot(kx - x, kz - z) < kr for kx, kz, kr, _ in KOLIZJE):
+        return False
+    for f in ZNALEZISKA:
+        if f['stan'] in ('zakopany', 'odkopywany') and math.hypot(f['x'] - x, f['z'] - z) < 1.3:
+            return False
+        if f['stan'] == 'odlozony' and f['miejsce'] and math.hypot(f['miejsce'][0] - x, f['miejsce'][1] - z) < .8:
+            return False
+    return True
 
 class Teleport:
     # Teleport w goglach (prośba prowadzącego): wychyl gałkę prawego kontrolera albo jej dotknij, celuj w piasek,
@@ -3342,10 +3382,7 @@ class Teleport:
             x, y, z = start[0] + k[0] * t, start[1] + k[1] * t, start[2] + k[2] * t
             g = wysokosc(x, z)
             if y <= g:
-                ok = (math.hypot(x, z) < R_WYSPY * .93 and g > .12
-                      and not any(math.hypot(f['x'] - x, f['z'] - z) < 1.0 for f in ZNALEZISKA if f['stan'] in ('zakopany', 'odkopywany'))
-                      and not any(math.hypot(kx - x, kz - z) < kr - PROMIEN_GRACZA for kx, kz, kr, _ in KOLIZJE))
-                return start, [x, g, z], ok
+                return start, [x, g, z], miejsce_ok(x, z)
         return start, [start[0] + k[0] * self.ZASIEG, start[1] + k[1] * self.ZASIEG, start[2] + k[2] * self.ZASIEG], False
     def klatka(self):
         if stan['tryb'] != 'gra' or stan['trzymany'] is not None or dziennik.otwarty:
@@ -3388,6 +3425,105 @@ if not DESK:
                    'CONTROLLER_TRIGGER_BUTTON', 'CONTROLLER_THUMBSTICK_BUTTON', 'CONTROLLER_THUMBSTICK_TOUCH', 'CONTROLLER_THUMBSTICK_UP'):
         check(hasattr(display[1], _nazwa), 'OpenXR zna przycisk ' + _nazwa)
     teleport = Teleport()
+
+class TeleportMysz:
+    # Teleport na monitorze: przytrzymaj prawy przycisk myszy (PPM), celuj celownikiem w piasek, puść.
+    # Działa tylko przy wolnym chodzeniu (mozna()); każda zmiana stanu w trakcie celowania przerywa celowanie,
+    # a przeniesienie robi krótkie wyciemnienie, w którego połowie zmienia się pozycja.
+    ZASIEG = 12.0
+    CZAS = .32
+    def __init__(self):
+        self.celuje = False
+        self.ok = False
+        self.cel = None
+        self.anim = None
+        self.blokada_do = 0.0
+        self.znacznik = viz.addTexQuad()
+        if TEX['pierscien']:
+            self.znacznik.texture(TEX['pierscien'])
+        self.znacznik.disable(viz.LIGHTING)
+        self.znacznik.disable(viz.CULL_FACE)
+        proba('znacznik teleportu bez zapisu głębi', self.znacznik.disable, viz.DEPTH_WRITE)
+        self.znacznik.visible(viz.OFF)
+    def mozna(self):
+        return (stan['tryb'] == 'gra' and stan['przelot'] is None and stan['etap'] not in (None, 'koniec')
+                and stan['trzymany'] is None and not dziennik.otwarty and not stan['lpm']
+                and stan['skok_h'] == 0 and stan['skok_v'] == 0 and self.anim is None)
+    def start(self):
+        if not self.mozna() or stan['czas'] < self.blokada_do:
+            return
+        self.celuje = True
+        self.ok, self.cel = False, None
+        log('Teleport: celowanie')
+    def anuluj(self, powod):
+        if self.celuje:
+            log('Teleport: celowanie przerwane (%s)' % powod)
+        self.celuje = False
+        self.ok, self.cel = False, None
+        self.znacznik.visible(viz.OFF)
+    def pusc(self):
+        if not self.celuje:
+            return
+        ok, cel = self.ok and self.mozna(), self.cel
+        self.celuje = False
+        self.znacznik.visible(viz.OFF)
+        if not ok or cel is None:
+            log('Teleport: nie tutaj')
+            return
+        self.anim = {'t': 0.0, 'cel': cel, 'przeniesiony': False}
+    def trafienie(self):
+        # Promień z oczu w stronę celownika, krok 10 cm, do pierwszego punktu pod piaskiem.
+        oko = viz.MainView.getPosition()
+        fw = viz.MainView.getMatrix().getForward()
+        if fw[1] > -.02:
+            return None                                   # patrzysz w niebo albo w horyzont
+        for i in range(8, int(self.ZASIEG / .1) + 1):
+            t = i * .1
+            x, y, z = oko[0] + fw[0] * t, oko[1] + fw[1] * t, oko[2] + fw[2] * t
+            if y <= wysokosc(x, z):
+                return x, z
+        return None
+    def zaslona(self):
+        if self.anim is None:
+            return 0.0
+        return .8 * math.sin(math.pi * min(1.0, self.anim['t'] / self.CZAS))
+    def klatka(self, dt):
+        a = self.anim
+        if a is not None:
+            a['t'] += dt
+            if not a['przeniesiony'] and a['t'] >= self.CZAS / 2:
+                a['przeniesiony'] = True
+                x, z = a['cel']
+                if stan['tryb'] == 'gra' and miejsce_ok(x, z):          # stan mógł się zmienić w trakcie wyciemnienia
+                    gracz['x'], gracz['z'] = x, z
+                    stan['skok_h'] = stan['skok_v'] = 0.0
+                    stan['pol_krok'] = None
+                    dzw.graj('krok_suchy', 1.3, 'master', 0, losowo=True)
+                    dodaj_slad(gracz['yaw'])
+                    log('Teleport do (%.1f, %.1f)' % (x, z))
+            if a['t'] >= self.CZAS:
+                self.anim = None
+                self.blokada_do = stan['czas'] + .25           # czas gry (viz.tick), jak reszta animacji
+        if not self.celuje:
+            return
+        if not self.mozna():
+            self.anuluj('zmiana stanu gry')
+            return
+        pkt = self.trafienie()
+        if pkt is None:
+            self.ok, self.cel = False, None
+            self.znacznik.visible(viz.OFF)
+            return
+        x, z = pkt
+        self.ok, self.cel = miejsce_ok(x, z), (x, z)
+        s = .9 + .08 * math.sin(time.monotonic() * 6)
+        self.znacznik.setPosition([x, wysokosc(x, z) + .04, z])
+        self.znacznik.setEuler([0, 90, 0])
+        self.znacznik.setScale([s, s, 1])
+        self.znacznik.color([.55, .95, 1.0] if self.ok else [1.0, .45, .35])
+        self.znacznik.visible(viz.ON)
+
+teleport_mysz = TeleportMysz() if DESK else None
 
 def kopanie_wcisniete():
     if not DESK:
@@ -3525,6 +3661,8 @@ def gra_klatka(dt, czas):
     dzw.petla_do('kopanie', .25 / .35 if kopie else 0.0, .08)
     if dziennik.otwarty or stan['trzymany']:
         pomoc('')
+    elif teleport_mysz is not None and teleport_mysz.celuje:
+        pomoc('Puść [PPM], żeby się przenieść.' if teleport_mysz.ok else 'Tu nie można stanąć. Wyceluj w piasek.', 'teleport')
     elif stan['etap'] in ('refleksja', 'outro') and stan.get('kino_tekst'):
         pomoc(stan['kino_tekst'])
     elif kontekst:
@@ -3612,6 +3750,8 @@ def klatka():
     trzymany_klatka(dt, czas)
     if teleport is not None:
         teleport.klatka()
+    if teleport_mysz is not None:
+        teleport_mysz.klatka(dt)
     if not DESK and t == 'gra':
         if vr_wejscie.nowe('L', 'CONTROLLER_X_BUTTON'):
             akcja()

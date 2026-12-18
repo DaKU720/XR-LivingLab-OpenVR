@@ -97,6 +97,7 @@ Markery z szablonu: 1 START, 2 END, 3 TEST, 4 ABORT, 5 RESET.
 | mysz | rozglądanie |
 | LPM (przytrzymany przy kopcu) | kopanie |
 | SPACJA | skok |
+| PPM (przytrzymany) | teleport, tylko w Vizardzie: celuj celownikiem w piasek (niebieski pierścień = można, czerwony = nie), puść, żeby się przenieść. Działa tylko przy wolnym chodzeniu |
 | F | podnieś znalezisko / otwórz dziennik / odłóż na plażę |
 | przeciąganie LPM | obracanie trzymanego przedmiotu |
 | kółko myszy | przybliżanie trzymanego przedmiotu |
